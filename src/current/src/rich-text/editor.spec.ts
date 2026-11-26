@@ -11,13 +11,13 @@ import {
 } from "prosekit/core"
 import { undo } from "prosekit/pm/history"
 
-import { createRichTextEditor, richText } from "./index.ts"
+import { createRichTextEditor, richTextDefinition } from "./index.ts"
 
 test.each([
-  { name: "inline", definition: richText.inline(), child: "inlineBlock" },
+  { name: "inline", definition: richTextDefinition.inline(), child: "inlineBlock" },
   {
     name: "block",
-    definition: richText.block({ blocks: { paragraph: true } }),
+    definition: richTextDefinition.block({ blocks: { paragraph: true } }),
     child: "paragraph",
   },
 ])("creates an empty local $name editor without optional arguments", ({ definition, child }) => {
@@ -27,10 +27,10 @@ test.each([
 })
 
 test.each([
-  { name: "inline", definition: richText.inline(), child: "inlineBlock" },
+  { name: "inline", definition: richTextDefinition.inline(), child: "inlineBlock" },
   {
     name: "block",
-    definition: richText.block({ blocks: { paragraph: true } }),
+    definition: richTextDefinition.block({ blocks: { paragraph: true } }),
     child: "paragraph",
   },
 ])("loads default content in a local $name editor", ({ definition, child }) => {
@@ -52,7 +52,7 @@ test.each([
     ],
   }
   const editor = createRichTextEditor({
-    definition: richText.inline({ marks }),
+    definition: richTextDefinition.inline({ marks }),
     defaultContent: content,
   })
 
@@ -61,7 +61,7 @@ test.each([
 
 test("loads configured heading content", () => {
   const editor = createRichTextEditor({
-    definition: richText.block({ blocks: { paragraph: true, heading: true } }),
+    definition: richTextDefinition.block({ blocks: { paragraph: true, heading: true } }),
     defaultContent: textContent("heading", "Title"),
   })
 
@@ -78,7 +78,7 @@ test.each([
   },
 ])("loads $name lists with default kind", ({ blocks, kind }) => {
   const editor = createRichTextEditor({
-    definition: richText.block({ blocks }),
+    definition: richTextDefinition.block({ blocks }),
     defaultContent: {
       type: "doc",
       content: [
@@ -96,7 +96,7 @@ test.each([
 test("loads custom-node default content using the combined extension schema", () => {
   const content = textContent("customBlock", "Custom")
   const editor = createRichTextEditor({
-    definition: richText.block({ blocks: { paragraph: true } }),
+    definition: richTextDefinition.block({ blocks: { paragraph: true } }),
     defaultContent: content,
     extensions: [defineNodeSpec({ name: "customBlock", content: "inline*", group: "block" })],
   })
@@ -114,11 +114,13 @@ test.each<NodeJSON>([
     ],
   },
 ])("rejects unknown nodes or marks in default content: %j", (defaultContent) => {
-  expect(() => createRichTextEditor({ definition: richText.inline(), defaultContent })).toThrow()
+  expect(() =>
+    createRichTextEditor({ definition: richTextDefinition.inline(), defaultContent }),
+  ).toThrow()
 })
 
 test("keeps instances and caller-owned content independent", () => {
-  const definition = richText.inline()
+  const definition = richTextDefinition.inline()
   const content = textContent("inlineBlock", "Initial")
   const before = structuredClone(content)
   const first = createRichTextEditor({ definition, defaultContent: content })
@@ -172,7 +174,7 @@ describe("mounted editors", () => {
   test("runs custom commands and local history without an update callback", () => {
     let commands = 0
     const editor = createRichTextEditor({
-      definition: richText.inline(),
+      definition: richTextDefinition.inline(),
       extensions: [
         defineHistory(),
         defineCommands({
@@ -199,7 +201,7 @@ describe("mounted editors", () => {
     const updates: string[] = []
     const extensionUpdates: string[] = []
     const editor = createRichTextEditor({
-      definition: richText.inline(),
+      definition: richTextDefinition.inline(),
       extensions: [
         defineUpdateHandler((view) => {
           extensionUpdates.push(view.state.doc.textContent)

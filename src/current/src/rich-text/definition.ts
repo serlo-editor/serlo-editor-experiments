@@ -41,7 +41,7 @@ export type RichTextDefinition =
   | { readonly mode: "inline"; readonly config: InlineConfig }
   | { readonly mode: "block"; readonly config: BlockConfig }
 
-export const richText = {
+export const richTextDefinition = {
   inline(config: InlineConfig = {}): Extract<RichTextDefinition, { mode: "inline" }> {
     return { mode: "inline", config }
   },

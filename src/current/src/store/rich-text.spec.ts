@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test"
 
-import { richText as definition, type RichTextEditor, type RichTextJSON } from "@editor/rich-text"
+import { richTextDefinition, type RichTextEditor, type RichTextJSON } from "@editor/rich-text"
 import { array, richText } from "@editor/schema"
 import { openRoot } from "@editor/schema"
 import { describeWithStores } from "@editor/test-utils"
@@ -15,7 +15,7 @@ import * as Y from "yjs"
 
 import { FlatNodeStore, ReadonlyNodeStore, YjsNodeStore } from "./index.ts"
 
-const options = { definition: definition.inline({ marks: { bold: true } }) }
+const options = { definition: richTextDefinition.inline({ marks: { bold: true } }) }
 
 function content(text: string): RichTextJSON {
   return { type: "doc", content: [{ type: "inlineBlock", content: [{ type: "text", text }] }] }

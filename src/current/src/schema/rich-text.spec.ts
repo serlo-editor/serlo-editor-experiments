@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test"
 
-import { richText as definition, type RichTextJSON } from "@editor/rich-text"
+import { richTextDefinition, type RichTextJSON } from "@editor/rich-text"
 import { describeWithStores } from "@editor/test-utils"
 import { defineNodeSpec } from "prosekit/core"
 
 import { array, object, richText } from "./index.ts"
 import { openRoot } from "./root.ts"
 
-const options = { definition: definition.inline({ marks: { bold: true } }) }
+const options = { definition: richTextDefinition.inline({ marks: { bold: true } }) }
 
 function content(text: string): RichTextJSON {
   return { type: "doc", content: [{ type: "inlineBlock", content: [{ type: "text", text }] }] }
@@ -16,8 +16,8 @@ function content(text: string): RichTextJSON {
 describeWithStores("rich-text schemas", (getStore) => {
   test("builds valid empty documents for inline and block rich text", () => {
     const schema = object({
-      inline: richText({ definition: definition.inline() }),
-      block: richText({ definition: definition.block({ blocks: { paragraph: true } }) }),
+      inline: richText({ definition: richTextDefinition.inline() }),
+      block: richText({ definition: richTextDefinition.block({ blocks: { paragraph: true } }) }),
     })
     const initial = schema.defaultValue()
     expect(initial).toEqual({
@@ -79,7 +79,7 @@ describeWithStores("rich-text schemas", (getStore) => {
 
   test("imports custom nodes using caller extensions", () => {
     const schema = richText({
-      definition: definition.block({ blocks: { paragraph: true } }),
+      definition: richTextDefinition.block({ blocks: { paragraph: true } }),
       extensions: [defineNodeSpec({ name: "customBlock", content: "inline*", group: "block" })],
     })
     const initial: RichTextJSON = {

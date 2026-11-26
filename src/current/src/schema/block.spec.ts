@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { richText as definition } from "@editor/rich-text"
+import { richTextDefinition } from "@editor/rich-text"
 import { describeWithStores } from "@editor/test-utils"
 
 import { object, richText, string, array, boolean, block } from "./index.ts"
@@ -82,7 +82,7 @@ describeWithStores("block schemas", (getStore) => {
   test("composes rich-text fields without exporting internal editor IDs", () => {
     const schema = block({
       type: "text",
-      fields: { body: richText({ definition: definition.inline() }) },
+      fields: { body: richText({ definition: richTextDefinition.inline() }) },
       render: () => null,
     })
     const body = { type: "doc", content: [{ type: "inlineBlock" }] }
