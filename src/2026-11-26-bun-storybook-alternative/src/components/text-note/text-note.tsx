@@ -11,18 +11,19 @@ export function TextNote({
   const id = useId()
 
   return (
-    <section className="text-note">
-      <label htmlFor={id}>Note</label>
+    <section className="exercise-card text-note">
+      <span className="exercise-kind">
+        Freitext <span aria-hidden="true">ⓘ</span>
+      </span>
+      <label htmlFor={id}>Wie war dein Tag heute?</label>
       <textarea
         id={id}
         rows={5}
+        placeholder="Deine Antwort"
         value={text}
         readOnly={readOnly}
         onChange={(event) => setText(event.target.value)}
       />
-      <p>{text.length} characters</p>
-      <h3>Preview</h3>
-      <p className="text-note-preview">{text || "Nothing written yet."}</p>
     </section>
   )
 }

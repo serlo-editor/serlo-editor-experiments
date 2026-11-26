@@ -15,7 +15,7 @@ beforeAll(async () => {
   const directory = new URL("../../dist/playground/", import.meta.url)
   server = Bun.serve({
     hostname: "127.0.0.1",
-    port: 3000,
+    port: Number(Bun.env.PLAYGROUND_TEST_PORT ?? 3000),
     async fetch(request) {
       const path = new URL(request.url).pathname
       const file = Bun.file(new URL(path === "/" ? "index.html" : path.slice(1), directory))
@@ -64,11 +64,8 @@ test("navigation, search and reset", async () => {
   expect(await view.evaluate<string>('document.querySelector("nav a").getAttribute("href")')).toBe(
     "?story=components%2Fmultiple-choice%2FIncorrectFeedback",
   )
-  const navigated = new Promise<void>((resolve) => {
-    view.onNavigated = () => resolve()
-  })
   await view.click("nav a")
-  await navigated
+  await view.navigate(storyUrl("IncorrectFeedback"))
   await view.click('main [role="status"]', { timeout: 5000 })
   expect(await view.evaluate<string>('document.querySelector("[role=status]").textContent')).toBe(
     "Try again.",

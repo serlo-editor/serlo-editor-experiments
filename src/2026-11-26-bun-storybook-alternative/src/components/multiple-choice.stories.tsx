@@ -13,9 +13,9 @@ export function Feedback() {
 }
 
 export function PrefilledAnswer() {
-  return <MultipleChoice mode="answer" initialSelection={["2"]} />
+  return <MultipleChoice mode="answer" initialSelection={["Bearberries"]} />
 }
 
 export function IncorrectFeedback() {
-  return <MultipleChoice mode="feedback" initialSelection={["4"]} />
+  return <MultipleChoice mode="feedback" initialSelection={["Wolfberries"]} />
 }
