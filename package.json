@@ -18,7 +18,7 @@
     "fix": "bun run fix:lint && bun run fix:format && bun run check",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix",
-    "test": "bun test --only-failures"
+    "test": "bun test --only-failures --path-ignore-patterns='**/*.e2e.test.ts'"
   },
   "devDependencies": {
     "@tsconfig/bun": "^1.0.11",

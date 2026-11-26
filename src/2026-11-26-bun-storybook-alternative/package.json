@@ -9,10 +9,14 @@
     "check:lint": "oxlint",
     "check:tsc": "tsc --noEmit",
     "dev": "bun --watch src/index.html",
+    "playground": "bun run playground:prepare && bun --hot playground/index.html",
+    "playground:prepare": "bun playground/generate-stories.ts",
+    "playground:build": "bun run playground:prepare && bun build playground/index.html --target=browser --minify --outdir=dist/playground",
+    "test:e2e": "bun test --timeout 60000 --only-failures src/components/multiple-choice.e2e.test.ts",
     "fix": "bun run fix:lint && bun run fix:format && bun run check",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix",
-    "test": "bun test --only-failures"
+    "test": "bun test --only-failures --path-ignore-patterns='**/*.e2e.test.ts'"
   },
   "dependencies": {
     "react": "^19.2.8",
