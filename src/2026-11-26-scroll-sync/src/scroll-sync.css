@@ -4,7 +4,14 @@
   min-height: 0;
 }
 
+.scroll-sync__frame {
+  min-width: 0;
+  min-height: 0;
+}
+
 .scroll-sync__pane {
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;

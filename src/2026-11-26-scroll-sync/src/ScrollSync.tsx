@@ -112,11 +112,15 @@ export function ScrollSync({ children }: { children: [ReactNode, ReactNode] }) {
 
   return (
     <div className="scroll-sync">
-      <div ref={left} className="scroll-sync__pane">
-        {children[0]}
+      <div className="scroll-sync__frame">
+        <div ref={left} className="scroll-sync__pane">
+          {children[0]}
+        </div>
       </div>
-      <div ref={right} className="scroll-sync__pane">
-        {children[1]}
+      <div className="scroll-sync__frame">
+        <div ref={right} className="scroll-sync__pane">
+          {children[1]}
+        </div>
       </div>
     </div>
   )
