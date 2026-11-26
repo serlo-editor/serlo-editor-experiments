@@ -77,7 +77,8 @@ textarea {
   height: min(43rem, calc(100% - 4rem));
   justify-self: center;
   align-self: center;
-  padding: 2px;
+  /* Keep scrollbar track inside straight sides, clear of rounded bezel at top and bottom. */
+  padding: 1.5rem 2px;
   border: 7px solid #404040;
   border-radius: 3rem;
   background: #fff;
