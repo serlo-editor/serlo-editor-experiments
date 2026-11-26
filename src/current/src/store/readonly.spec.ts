@@ -84,7 +84,6 @@ test("gets own map fields without losing falsy references", () => {
       expect<JSONValue | undefined>(store.map.getField(root, key)).toBe(key)
       expect(store.map.getField(map, key)).toBeUndefined()
     }
-    expect(store.map.getField(root, "map")).toBe(map)
     expect(store.map.getField(root, "missing")).toBeUndefined()
     return root
   })

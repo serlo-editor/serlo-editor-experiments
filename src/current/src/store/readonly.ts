@@ -26,17 +26,17 @@ export class ReadonlyNodeStore implements ReadonlyNodeStoreContract {
   private readonly editors = new Map<RichTextId, RichTextEditor>()
 
   readonly cell: ReadonlyNodeStoreContract["cell"] = {
-    create: (value) => this.create(structuredClone(value)),
+    create: (value) => this.create(value),
     get: (ref) => ref,
   }
 
   readonly array: ReadonlyNodeStoreContract["array"] = {
-    create: (items) => this.create([...items]),
+    create: (items) => this.create(items),
     get: (ref) => ref,
   }
 
   readonly map: ReadonlyNodeStoreContract["map"] = {
-    create: (fields) => this.create({ ...fields }),
+    create: (fields) => this.create(fields),
     get: (ref) => ref,
     getField: (ref, field) => (Object.hasOwn(ref, field) ? ref[field] : undefined),
   }
@@ -92,7 +92,7 @@ export class ReadonlyNodeStore implements ReadonlyNodeStoreContract {
   private create<Value extends JSONValue>(value: Value): Value & Ref {
     if (!this.initializing) return readOnlyError()
     // Branding only: refs are the frozen values themselves, including primitives.
-    return freezeJSON(value) as Value & Ref
+    return freezeJSON(structuredClone(value)) as Value & Ref
   }
 }
 
