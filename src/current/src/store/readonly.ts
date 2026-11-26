@@ -12,7 +12,7 @@ import type { NodeStore, NodeWriter, Ref, RichTextId } from "./types.ts"
 type ReadonlyNodeRef = JSONValue & Ref
 
 type ReadonlyNodeRefs = {
-  cell: JSONValue & Ref
+  cell: ReadonlyNodeRef
   array: readonly ReadonlyNodeRef[] & Ref
   map: Readonly<Record<string, ReadonlyNodeRef>> & Ref
 }
@@ -47,7 +47,9 @@ export class ReadonlyNodeStore implements ReadonlyNodeStoreContract {
       if (this.initializing) throw new Error("Root initialization already in progress.")
       this.initializing = true
       try {
-        return (this.rootRef = create())
+        const ref = create()
+        this.rootRef = ref
+        return ref
       } finally {
         this.initializing = false
       }
@@ -108,16 +110,16 @@ function createReadonlyEditor(options: RichTextEditorOptions): RichTextEditor {
       ...(options.extensions ?? []),
       definePlugin(plugin),
       defineMountHandler((view) => {
-        const updateState = view.updateState.bind(view)
+        const originalUpdateState = view.updateState.bind(view)
         view.updateState = (state) => {
           checkState(state)
-          updateState(state)
+          originalUpdateState(state)
         }
         // setProps() also accepts a replacement state, bypassing updateState().
-        const update = view.update.bind(view)
+        const originalUpdate = view.update.bind(view)
         view.update = (props) => {
           checkState(props.state)
-          update(props)
+          originalUpdate(props)
         }
       }),
     ],
@@ -127,10 +129,10 @@ function createReadonlyEditor(options: RichTextEditorOptions): RichTextEditor {
   // ProseMirror JSON may share attribute objects with its document.
   const getDocJSON = editor.getDocJSON
   editor.getDocJSON = () => structuredClone(getDocJSON())
-  const updateState = editor.updateState
+  const originalUpdateState = editor.updateState
   editor.updateState = (state) => {
     checkState(state)
-    updateState(state)
+    originalUpdateState(state)
   }
   // ProseKit setContent() creates a new state without applying transactions.
   editor.setContent = readOnlyError

@@ -160,12 +160,8 @@ export class YjsNodeStore implements YjsNodeStoreContract {
 
   private hasStorageChanges(transaction: Y.Transaction): boolean {
     for (const [name, type] of this.doc.share) {
-      if (
-        (name === this.rootName || name.startsWith(this.richTextPrefix)) &&
-        (transaction.changed.has(type) || transaction.changedParentTypes.has(type))
-      ) {
-        return true
-      }
+      if (name !== this.rootName && !name.startsWith(this.richTextPrefix)) continue
+      if (transaction.changed.has(type) || transaction.changedParentTypes.has(type)) return true
     }
     return false
   }

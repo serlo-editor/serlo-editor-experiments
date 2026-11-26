@@ -51,18 +51,18 @@ export class FlatNodeStore implements FlatNodeStoreContract {
     create: (options) => {
       const id: RichTextId = `rich-text:${crypto.randomUUID()}`
       let editor: RichTextEditor | undefined
-      let previousDoc: ProseMirrorNode | undefined
-      let pending = false
+      let lastPublishedDoc: ProseMirrorNode | undefined
+      let changeScheduled = false
 
       // Plugin state hooks also run for headless commands and setContent(). Notify
       // after state installation, coalescing changes within one microtask.
       const scheduleChange = () => {
-        if (pending) return
-        pending = true
+        if (changeScheduled) return
+        changeScheduled = true
         queueMicrotask(() => {
-          pending = false
-          if (!editor || !previousDoc || previousDoc.eq(editor.state.doc)) return
-          previousDoc = editor.state.doc
+          changeScheduled = false
+          if (!editor || !lastPublishedDoc || lastPublishedDoc.eq(editor.state.doc)) return
+          lastPublishedDoc = editor.state.doc
           this.changes.publish()
         })
       }
@@ -87,8 +87,8 @@ export class FlatNodeStore implements FlatNodeStoreContract {
           ),
         ],
       })
-      previousDoc = editor.state.doc
-      previousDoc.check()
+      lastPublishedDoc = editor.state.doc
+      lastPublishedDoc.check()
       this.editors.set(id, editor)
       return id
     },
