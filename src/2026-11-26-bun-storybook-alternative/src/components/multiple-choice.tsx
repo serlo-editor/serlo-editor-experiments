@@ -2,9 +2,17 @@ import { useState } from "react"
 
 const options = ["2", "4", "7"]
 
-export function MultipleChoice({ mode }: { mode: "edit" | "answer" | "feedback" }) {
+export function MultipleChoice({
+  mode,
+  initialSelection,
+}: {
+  mode: "edit" | "answer" | "feedback"
+  initialSelection?: readonly string[]
+}) {
   const [question, setQuestion] = useState("Which numbers are prime?")
-  const [selected, setSelected] = useState<string[]>(mode === "feedback" ? ["2", "7"] : [])
+  const [selected, setSelected] = useState<string[]>(() =>
+    initialSelection ? [...initialSelection] : mode === "feedback" ? ["2", "7"] : [],
+  )
   const [submitted, setSubmitted] = useState(mode === "feedback")
 
   return (

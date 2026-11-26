@@ -90,6 +90,20 @@ button {
   width: 1.1rem;
   height: 1.1rem;
 }
+dialog {
+  max-width: min(30rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+}
+dialog::backdrop {
+  background: #0f172a99;
+}
+dialog form {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
 [role="alert"] {
   color: #b91c1c;
 }

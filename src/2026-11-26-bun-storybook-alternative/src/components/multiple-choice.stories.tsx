@@ -11,3 +11,11 @@ export function Answer() {
 export function Feedback() {
   return <MultipleChoice mode="feedback" />
 }
+
+export function PrefilledAnswer() {
+  return <MultipleChoice mode="answer" initialSelection={["2"]} />
+}
+
+export function IncorrectFeedback() {
+  return <MultipleChoice mode="feedback" initialSelection={["4"]} />
+}

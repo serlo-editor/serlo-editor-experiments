@@ -59,10 +59,10 @@ test("navigation, search and reset", async () => {
     await view.evaluate<boolean>('document.querySelector("input[type=checkbox]").checked'),
   ).toBe(false)
   await view.click('input[aria-label="Search stories"]')
-  await view.type("Feedback")
+  await view.type("IncorrectFeedback")
   expect(await view.evaluate<number>('document.querySelectorAll("nav a").length')).toBe(1)
   expect(await view.evaluate<string>('document.querySelector("nav a").getAttribute("href")')).toBe(
-    "?story=components%2Fmultiple-choice%2FFeedback",
+    "?story=components%2Fmultiple-choice%2FIncorrectFeedback",
   )
   const navigated = new Promise<void>((resolve) => {
     view.onNavigated = () => resolve()
@@ -71,7 +71,7 @@ test("navigation, search and reset", async () => {
   await navigated
   await view.click('main [role="status"]', { timeout: 5000 })
   expect(await view.evaluate<string>('document.querySelector("[role=status]").textContent')).toBe(
-    "Correct!",
+    "Try again.",
   )
 })
 
