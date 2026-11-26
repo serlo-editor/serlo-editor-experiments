@@ -3,7 +3,7 @@ import {
   type RichTextEditor,
   type RichTextEditorOptions,
 } from "@editor/rich-text"
-import type { JSONValue } from "@editor/utils"
+import { type JSONValue, freezeJSON } from "@editor/utils"
 import { defineMountHandler, definePlugin } from "prosekit/core"
 import { Plugin, type EditorState } from "prosekit/pm/state"
 
@@ -91,7 +91,6 @@ export class ReadonlyNodeStore implements ReadonlyNodeStoreContract {
 
   private create<Value extends JSONValue>(value: Value): Value & Ref {
     if (!this.initializing) return readOnlyError()
-    // Branding only: refs are the frozen values themselves, including primitives.
     return freezeJSON(structuredClone(value)) as Value & Ref
   }
 }
@@ -141,14 +140,6 @@ function createReadonlyEditor(options: RichTextEditorOptions): RichTextEditor {
   function checkState(state: EditorState): void {
     if (!doc.eq(state.doc) || !state.plugins.includes(plugin)) readOnlyError()
   }
-}
-
-function freezeJSON<Value extends JSONValue>(value: Value): Value {
-  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    Object.values(value).forEach(freezeJSON)
-    Object.freeze(value)
-  }
-  return value
 }
 
 function readOnlyError(): never {
