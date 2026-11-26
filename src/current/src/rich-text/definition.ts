@@ -42,10 +42,10 @@ export type RichTextDefinition =
   | { readonly mode: "block"; readonly config: BlockConfig }
 
 export const richText = {
-  inline(config: InlineConfig = {}): RichTextDefinition {
+  inline(config: InlineConfig = {}): Extract<RichTextDefinition, { mode: "inline" }> {
     return { mode: "inline", config }
   },
-  block(config: BlockConfig): RichTextDefinition {
+  block(config: BlockConfig): Extract<RichTextDefinition, { mode: "block" }> {
     return { mode: "block", config }
   },
 }

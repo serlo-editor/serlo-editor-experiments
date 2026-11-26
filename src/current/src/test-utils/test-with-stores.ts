@@ -16,6 +16,7 @@ export function describeWithStores(
       beforeEach(() => {
         store = new FlatNodeStore()
       })
+      afterEach(() => store.dispose())
       callback(() => store)
     })
 
@@ -27,7 +28,10 @@ export function describeWithStores(
         doc = new Y.Doc()
         store = new YjsNodeStore({ doc, awareness: new Awareness(doc), storeName: "test" })
       })
-      afterEach(() => doc.destroy())
+      afterEach(() => {
+        store.dispose()
+        doc.destroy()
+      })
       callback(() => store)
     })
   })
