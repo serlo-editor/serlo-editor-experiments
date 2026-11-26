@@ -1,0 +1,175 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react"
+
+import { mapScrollPosition, type AnchorPair } from "./scroll-position"
+
+import "./scroll-sync.css"
+
+export function ScrollSync({ children }: { children: [ReactNode, ReactNode] }) {
+  const left = useRef<HTMLDivElement>(null)
+  const right = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const panes = [left.current, right.current]
+    if (!panes[0] || !panes[1]) return
+    const [first, second] = panes
+    const cached: [AnchorPair[], AnchorPair[]] = [[], []]
+    const expected: [number | null, number | null] = [null, null]
+    const observed = new Set<Element>()
+    let active = 0
+    let dirty = true
+    let frame = 0
+
+    const resize = new ResizeObserver(() => invalidate())
+    const mutations = new MutationObserver(() => invalidate())
+    for (const pane of [first, second]) {
+      mutations.observe(pane, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["data-sync-id", "style", "class"],
+      })
+    }
+
+    function invalidate() {
+      dirty = true
+      schedule()
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(sync)
+    }
+
+    function sync() {
+      frame = 0
+      if (dirty) {
+        cached[0] = measure(first, second)
+        cached[1] = measure(second, first)
+        dirty = false
+
+        const elements = new Set<Element>([
+          first,
+          second,
+          ...first.querySelectorAll("[data-sync-id]"),
+          ...second.querySelectorAll("[data-sync-id]"),
+          ...first.children,
+          ...second.children,
+        ])
+        for (const element of observed) {
+          if (!elements.has(element)) {
+            resize.unobserve(element)
+            observed.delete(element)
+          }
+        }
+        for (const element of elements) {
+          if (!observed.has(element)) {
+            resize.observe(element)
+            observed.add(element)
+          }
+        }
+      }
+
+      const source = active === 0 ? first : second
+      const target = active === 0 ? second : first
+      const targetIndex = active === 0 ? 1 : 0
+      const targetMax = maxScroll(target)
+      const next = mapScrollPosition(
+        source.scrollTop,
+        active === 0 ? cached[0] : cached[1],
+        targetMax,
+      )
+      if (Math.abs(next - target.scrollTop) > 0.5) {
+        expected[targetIndex] = next
+        target.scrollTop = next
+      }
+    }
+
+    function onScroll(index: 0 | 1) {
+      const pane = index === 0 ? first : second
+      if (expected[index] !== null && Math.abs(pane.scrollTop - expected[index]) <= 0.5) {
+        expected[index] = null
+        return
+      }
+      expected[index] = null
+      active = index
+      schedule()
+    }
+
+    const onFirstScroll = () => onScroll(0)
+    const onSecondScroll = () => onScroll(1)
+    first.addEventListener("scroll", onFirstScroll)
+    second.addEventListener("scroll", onSecondScroll)
+    schedule()
+
+    return () => {
+      cancelAnimationFrame(frame)
+      first.removeEventListener("scroll", onFirstScroll)
+      second.removeEventListener("scroll", onSecondScroll)
+      mutations.disconnect()
+      resize.disconnect()
+    }
+  }, [])
+
+  return (
+    <div className="scroll-sync">
+      <div ref={left} className="scroll-sync__pane">
+        {children[0]}
+      </div>
+      <div ref={right} className="scroll-sync__pane">
+        {children[1]}
+      </div>
+    </div>
+  )
+}
+
+function measure(source: HTMLElement, target: HTMLElement): AnchorPair[] {
+  const sourceMax = maxScroll(source)
+  const targetMax = maxScroll(target)
+  const targetById = new Map<string, Element>()
+  for (const element of target.querySelectorAll("[data-sync-id]")) {
+    const id = element.getAttribute("data-sync-id")
+    if (id !== null && !targetById.has(id)) targetById.set(id, element)
+  }
+
+  const candidates: AnchorPair[] = []
+  const seen = new Set<string>()
+  for (const element of source.querySelectorAll("[data-sync-id]")) {
+    const id = element.getAttribute("data-sync-id")
+    if (id === null || seen.has(id)) continue
+    seen.add(id)
+    const match = targetById.get(id)
+    if (!match) continue
+    candidates.push({
+      source: position(element, source, sourceMax),
+      target: position(match, target, targetMax),
+    })
+  }
+  candidates.sort((a, b) => a.source - b.source)
+
+  // Duplicate positions and reordered anchors cannot define invertible intervals.
+  let previous: AnchorPair = { source: 0, target: 0 }
+  const pairs: AnchorPair[] = [previous]
+  for (const pair of candidates) {
+    if (
+      pair.source > previous.source &&
+      pair.source < sourceMax &&
+      pair.target >= previous.target &&
+      pair.target <= targetMax
+    ) {
+      pairs.push(pair)
+      previous = pair
+    }
+  }
+  pairs.push({ source: sourceMax, target: targetMax })
+  return pairs
+}
+
+function position(element: Element, pane: HTMLElement, max: number): number {
+  const offset =
+    element.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop
+  return Math.max(0, Math.min(max, offset))
+}
+
+function maxScroll(pane: HTMLElement): number {
+  return Math.max(0, pane.scrollHeight - pane.clientHeight)
+}
