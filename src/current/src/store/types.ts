@@ -17,8 +17,7 @@ export function isRichTextId(value: unknown): value is RichTextId {
   return typeof value === "string" && value.startsWith("rich-text:") && value.length > 10
 }
 
-// TODO: Rename to "DocumentStore"?!
-export interface NodeStore<Refs extends NodeRefs = NodeRefs> {
+export interface DocumentStore<Refs extends NodeRefs = NodeRefs> {
   // TODO: Idea: Distinguish "create" between initialization and subsequent writes.
   readonly cell: { create(value: JSONValue): Refs["cell"]; get(ref: Refs["cell"]): JSONValue }
   readonly array: {

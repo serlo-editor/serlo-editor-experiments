@@ -7,7 +7,7 @@ import { type JSONValue, freezeJSON } from "@editor/utils"
 import { defineMountHandler, definePlugin } from "prosekit/core"
 import { Plugin, type EditorState } from "prosekit/pm/state"
 
-import type { NodeStore, NodeWriter, Ref, RichTextId } from "./types.ts"
+import type { DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
 
 type ReadonlyNodeRef = JSONValue & Ref
 
@@ -16,7 +16,7 @@ type ReadonlyNodeRefs = {
   array: readonly ReadonlyNodeRef[] & Ref
   map: Readonly<Record<string, ReadonlyNodeRef>> & Ref
 }
-type ReadonlyNodeStoreContract = NodeStore<ReadonlyNodeRefs>
+type ReadonlyNodeStoreContract = DocumentStore<ReadonlyNodeRefs>
 
 // TODO: Add proper read-only storage and schema value types.
 /** Immutable nested JSON; initialization is setup, not an observable change. */

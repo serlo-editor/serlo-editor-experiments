@@ -5,7 +5,7 @@ import type { Node as ProseMirrorNode } from "prosekit/pm/model"
 import { Plugin } from "prosekit/pm/state"
 
 import { ChangeTracker } from "./change-tracker.ts"
-import type { NodeKind, NodeStore, NodeWriter, Ref, RichTextId } from "./types.ts"
+import type { NodeKind, DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
 import { withWriter } from "./writer.ts"
 
 type FlatNodeRefs = {
@@ -13,7 +13,7 @@ type FlatNodeRefs = {
 }
 type FlatNodeRef = FlatNodeRefs[NodeKind]
 
-type FlatNodeStoreContract = NodeStore<FlatNodeRefs>
+type FlatNodeStoreContract = DocumentStore<FlatNodeRefs>
 
 export class FlatNodeStore implements FlatNodeStoreContract {
   private readonly editors = new Map<RichTextId, RichTextEditor>()

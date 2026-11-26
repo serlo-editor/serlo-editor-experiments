@@ -7,7 +7,7 @@ import * as Y from "yjs"
 
 import { ChangeTracker } from "./change-tracker.ts"
 import { createEditorSpecificAwareness } from "./editor-awareness.ts"
-import type { NodeKind, NodeStore, NodeWriter, Ref, RichTextId } from "./types.ts"
+import type { NodeKind, DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
 import { withWriter } from "./writer.ts"
 
 type YArray = Y.Array<YjsNodeRef>
@@ -16,7 +16,7 @@ type YMap = Y.Map<YjsNodeRef>
 type YjsNodeRefs = { cell: Y.Map<JSONValue> & Ref; array: YArray & Ref; map: YMap & Ref }
 type YjsNodeRef = YjsNodeRefs[NodeKind]
 
-type YjsNodeStoreContract = NodeStore<YjsNodeRefs>
+type YjsNodeStoreContract = DocumentStore<YjsNodeRefs>
 
 export class YjsNodeStore implements YjsNodeStoreContract {
   private readonly rootName: string
