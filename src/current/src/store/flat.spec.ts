@@ -2,13 +2,13 @@ import { expect, test } from "bun:test"
 
 import { FlatNodeStore } from "./flat.ts"
 
-test("FlatNodeStore keeps references distinct across stores and node kinds", () => {
+test("FlatNodeStore accepts its own references and rejects references from another store", () => {
   const first = new FlatNodeStore()
   const second = new FlatNodeStore()
-  const foreignRef = first.cell.create(null)
-  const firstRefs = [foreignRef, first.array.create([]), first.map.create({})]
-  const secondRefs = [second.cell.create(null), second.array.create([]), second.map.create({})]
+  const foreignRef = first.cell.create("Foreign")
+  const localRef = second.cell.create("Local")
 
-  expect(new Set([...firstRefs, ...secondRefs]).size).toBe(6)
-  expect(() => second.transact((write) => write.root.save(foreignRef))).toThrow()
+  expect(second.transact((write) => write.root.save(localRef))).toBe(localRef)
+  expect(() => second.transact((write) => write.root.save(foreignRef))).toThrow(Error)
+  expect(second.root.getOrCreate(() => second.cell.create("Unused"))).toBe(localRef)
 })

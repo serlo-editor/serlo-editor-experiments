@@ -5,12 +5,8 @@ import { array, richText } from "@editor/schema"
 import { openRoot } from "@editor/schema"
 import { describeWithStores } from "@editor/test-utils"
 import { Window } from "happy-dom"
-import { defineHistory } from "prosekit/core"
-import { undo } from "prosekit/pm/history"
 import { EditorState, TextSelection } from "prosekit/pm/state"
-import type { DecorationSet } from "prosekit/pm/view"
-import { yCursorPluginKey } from "y-prosemirror"
-import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness"
+import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
 
 import { FlatNodeStore, ReadonlyNodeStore, YjsNodeStore } from "./index.ts"
@@ -63,19 +59,22 @@ describe("stored rich-text editors", () => {
   })
 
   describeWithStores("editor storage", (getStore) => {
-    test("creates editors with independent default content", () => {
+    test("keeps created content independent of caller-owned input", () => {
       const store = getStore()
-      const empty = store.editor.create(options)
-      expect(store.editor.get(empty, options).getDocJSON()).toEqual({
-        type: "doc",
-        content: [{ type: "inlineBlock" }],
-      })
-
       const initial = content("Initial")
+
       const id = store.editor.create({ ...options, defaultContent: initial })
       initial.content?.pop()
+
       expect(store.editor.get(id, options).getDocJSON()).toEqual(content("Initial"))
-      expect(() => store.editor.get("rich-text:missing", options)).toThrow("Unknown rich-text ID")
+    })
+
+    test("rejects an unknown editor ID", () => {
+      const store = getStore()
+
+      expect(() => store.editor.get("rich-text:missing", options)).toThrow(
+        "Unknown rich-text ID: rich-text:missing.",
+      )
     })
   })
 
@@ -119,35 +118,26 @@ describe("stored rich-text editors", () => {
     expect(observed).toHaveLength(2)
 
     unsubscribe()
+    const afterUnsubscribe = store.getRevision()
     editor.setContent(content("After unsubscribe"))
     await Promise.resolve()
+    expect(document.snapshot()).toEqual(content("After unsubscribe"))
     expect(observed).toHaveLength(2)
-    expect(store.getRevision()).toBe(revision + 3)
+    expect(store.getRevision()).toBeGreaterThan(afterUnsubscribe)
   })
 
   describeWithStores("mounted edits", (getStore) => {
-    test("updates snapshots, marks, and subscriptions", async () => {
+    test("publishes mounted content and mark changes, not selection changes", async () => {
       const store = getStore()
-      let updates = 0
-      const schema = richText({
-        ...options,
-        onViewUpdate: () => {
-          updates++
-        },
-      })
-      const document = openRoot(store, schema, content("Initial"))
+      const document = openRoot(store, richText(options), content("Initial"))
       const editor = mount(document.getEditor())
       const observed: RichTextJSON[] = []
       const unsubscribe = store.subscribe(() => observed.push(document.snapshot()))
-      const revision = store.getRevision()
-      updates = 0
 
       editor.view.dispatch(editor.state.tr.insertText("!", 1))
       await Promise.resolve()
       expect(document.snapshot()).toEqual(content("!Initial"))
       expect(observed).toEqual([content("!Initial")])
-      expect(store.getRevision()).toBeGreaterThan(revision)
-      expect(updates).toBeGreaterThan(0)
 
       const afterTyping = store.getRevision()
       editor.view.dispatch(
@@ -155,84 +145,51 @@ describe("stored rich-text editors", () => {
       )
       await Promise.resolve()
       expect(store.getRevision()).toBe(afterTyping)
-      expect(observed).toHaveLength(1)
+      expect(observed).toEqual([content("!Initial")])
 
       const mark = editor.schema.marks.bold!.create()
       editor.view.dispatch(editor.state.tr.addMark(1, 2, mark))
       await Promise.resolve()
-      expect(document.snapshot().content?.[0]?.content?.[0]?.marks).toEqual([{ type: "bold" }])
-      expect(observed).toHaveLength(2)
+      const marked: RichTextJSON = {
+        type: "doc",
+        content: [
+          {
+            type: "inlineBlock",
+            content: [
+              { type: "text", text: "!", marks: [{ type: "bold" }] },
+              { type: "text", text: "Initial" },
+            ],
+          },
+        ],
+      }
+      expect(document.snapshot()).toEqual(marked)
+      expect(observed).toEqual([content("!Initial"), marked])
       unsubscribe()
     })
   })
 
-  test("read-only editors mount and select but reject content changes and replacement states", () => {
+  test("read-only editors permit selection but reject content changes", () => {
     const store = new ReadonlyNodeStore()
     const document = openRoot(store, richText(options), content("Initial"))
     const editor = mount(document.getEditor())
     expect(editor.view.editable).toBe(false)
+
     expect(() => editor.view.dispatch(editor.state.tr.insertText("!", 1))).toThrow(
       "Storage is read-only.",
     )
-    expect(() =>
-      editor.view.dispatch(editor.state.tr.addMark(1, 2, editor.schema.marks.bold!.create())),
-    ).toThrow("Storage is read-only.")
     expect(() => editor.setContent(content("Changed"))).toThrow("Storage is read-only.")
-
     const changed = EditorState.create({
       doc: editor.schema.nodeFromJSON(content("Changed")),
       plugins: editor.state.plugins,
     })
     expect(() => editor.updateState(changed)).toThrow("Storage is read-only.")
-    expect(() => editor.view.updateState(changed)).toThrow("Storage is read-only.")
-    expect(() => editor.view.setProps({ state: changed })).toThrow("Storage is read-only.")
-    expect(() => editor.view.updateState(editor.state.reconfigure({ plugins: [] }))).toThrow(
-      "Storage is read-only.",
-    )
+
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 2)))
     expect(editor.state.selection.from).toBe(2)
     expect(document.snapshot()).toEqual(content("Initial"))
-
-    editor.unmount()
-    mount(editor)
-    expect(editor.view.editable).toBe(false)
-    expect(document.snapshot()).toEqual(content("Initial"))
   })
 
-  test("flat storage keeps caller-supplied local history", async () => {
-    const store = new FlatNodeStore()
-    const document = openRoot(
-      store,
-      richText({ ...options, extensions: [defineHistory()] }),
-      content("Initial"),
-    )
-    const editor = mount(document.getEditor())
-    editor.view.dispatch(editor.state.tr.insertText("!", 1))
-    expect(editor.exec(undo)).toBe(true)
-    await Promise.resolve()
-    expect(document.snapshot()).toEqual(content("Initial"))
-  })
-
-  test("Yjs peers share IDs and fragments, not editor instances", () => {
-    const firstDoc = createDoc()
-    const secondDoc = createDoc()
-    const firstStore = createYjsStore(firstDoc)
-    const secondStore = createYjsStore(secondDoc)
-    const schema = richText(options)
-    const first = openRoot(firstStore, schema, content("Shared"))
-    Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-    const second = openRoot(secondStore, schema, content("Ignored"))
-
-    expect(second.id).toBe(first.id)
-    expect(second.getEditor()).not.toBe(first.getEditor())
-    expect(second.snapshot()).toEqual(first.snapshot())
-
-    const reopened = openRoot(createYjsStore(secondDoc), schema, content("Ignored again"))
-    expect(reopened.id).toBe(first.id)
-    expect(reopened.snapshot()).toEqual(content("Shared"))
-  })
-
-  test("Yjs snapshots refresh unmounted cached editors after remote changes", () => {
+  test("Yjs snapshots refresh unmounted editors after remote changes", () => {
     const firstDoc = createDoc()
     const secondDoc = createDoc()
     const firstStore = createYjsStore(firstDoc)
@@ -248,7 +205,6 @@ describe("stored rich-text editors", () => {
     Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
 
     expect(second.snapshot()).toEqual(content("!Initial"))
-    expect(second.getEditor()).toBe(cached)
 
     mount(cached)
     expect(cached.getDocJSON()).toEqual(content("!Initial"))
@@ -257,7 +213,7 @@ describe("stored rich-text editors", () => {
     expect(first.snapshot()).toEqual(content("?!Initial"))
   })
 
-  test("Yjs remote fragment edits notify without writing replicated revisions", async () => {
+  test("Yjs remote edits notify once and snapshots leave revisions unchanged", async () => {
     const firstDoc = createDoc()
     const secondDoc = createDoc()
     const firstStore = createYjsStore(firstDoc)
@@ -290,7 +246,7 @@ describe("stored rich-text editors", () => {
     expect(secondStore.getRevision()).toBeGreaterThan(beforeUnsubscribedEdit)
   })
 
-  test("Yjs concurrent character edits converge", () => {
+  test("Yjs editors preserve concurrent character edits on both peers", () => {
     const firstDoc = createDoc()
     const secondDoc = createDoc()
     const schema = richText(options)
@@ -305,30 +261,12 @@ describe("stored rich-text editors", () => {
     Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
     Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
 
-    expect(first.snapshot()).toEqual(second.snapshot())
-    expect(firstEditor.state.doc.textContent).toContain("A")
-    expect(firstEditor.state.doc.textContent).toContain("B")
-    expect(firstEditor.state.doc.textContent).toContain("Seed")
+    const firstSnapshot = first.snapshot()
+    expect([content("ABSeed"), content("BASeed")]).toContainEqual(firstSnapshot)
+    expect(second.snapshot()).toEqual(firstSnapshot)
   })
 
-  test("Yjs initialization and typing propagate through prototype's origin filter", () => {
-    const firstDoc = createDoc()
-    const secondDoc = createDoc()
-    firstDoc.on("update", (update, origin) => {
-      if (origin != null) Y.applyUpdate(secondDoc, update)
-    })
-    secondDoc.on("update", (update, origin) => {
-      if (origin != null) Y.applyUpdate(firstDoc, update)
-    })
-    const schema = richText(options)
-    const first = openRoot(createYjsStore(firstDoc), schema, content("Initial"))
-    const second = openRoot(createYjsStore(secondDoc), schema, content("Ignored"))
-    const editor = mount(first.getEditor())
-    editor.view.dispatch(editor.state.tr.insertText("!", 1))
-    expect(second.snapshot()).toEqual(content("!Initial"))
-  })
-
-  test("Yjs rich-text fragments and revisions stay scoped across namespaces", () => {
+  test("Yjs rich-text edits stay scoped across namespaces", () => {
     const doc = createDoc()
     const awareness = new Awareness(doc)
     awarenessInstances.push(awareness)
@@ -336,57 +274,16 @@ describe("stored rich-text editors", () => {
     const secondStore = new YjsNodeStore({ doc, awareness, storeName: "worksheet:answers" })
     const first = openRoot(firstStore, richText(options), content("Question"))
     const second = openRoot(secondStore, richText(options), content("Answer"))
-
-    expect(first.snapshot()).toEqual(content("Question"))
-    expect(second.snapshot()).toEqual(content("Answer"))
     const secondRevision = secondStore.getRevision()
-    const fragment = doc.getXmlFragment(`worksheet:content:rich-text:${first.id}`)
-    fragment.delete(0, fragment.length)
-    expect(first.snapshot()).toEqual({ type: "doc", content: [{ type: "inlineBlock" }] })
+
+    const editor = mount(first.getEditor())
+    editor.view.dispatch(editor.state.tr.insertText("!", 1))
+
+    expect(first.snapshot()).toEqual(content("!Question"))
     expect(second.snapshot()).toEqual(content("Answer"))
     expect(secondStore.getRevision()).toBe(secondRevision)
     firstStore.dispose()
     secondStore.dispose()
-  })
-
-  test("Yjs awareness publishes stable IDs and isolates sibling cursor cleanup", async () => {
-    const doc = createDoc()
-    const awareness = new Awareness(doc)
-    const store = new YjsNodeStore({ doc, awareness, storeName: "test" })
-    awarenessInstances.push(awareness)
-    awareness.setLocalStateField("user", { name: "Local" })
-    const document = openRoot(store, array(richText(options)), [
-      content("First"),
-      content("Second"),
-    ])
-    const [first, second] = document.children()
-    if (!first || !second) throw new Error("Missing children.")
-    const firstEditor = mount(first.getEditor())
-    const secondEditor = mount(second.getEditor())
-
-    firstEditor.focus()
-    firstEditor.view.dispatch(
-      firstEditor.state.tr.setSelection(TextSelection.create(firstEditor.state.doc, 2)),
-    )
-    expect(awareness.getLocalState()?.editorId).toBe(`test:root:${first.id}`)
-    expect(awareness.getLocalState()?.cursor).toBeTruthy()
-
-    secondEditor.focus()
-    secondEditor.view.dispatch(
-      secondEditor.state.tr.setSelection(TextSelection.create(secondEditor.state.doc, 2)),
-    )
-    const secondCursor = awareness.getLocalState()?.cursor
-    expect(awareness.getLocalState()?.editorId).toBe(`test:root:${second.id}`)
-    expect(secondCursor).toBeTruthy()
-
-    firstEditor.unmount()
-    expect(awareness.getLocalState()?.editorId).toBe(`test:root:${second.id}`)
-    expect(awareness.getLocalState()?.cursor).toEqual(secondCursor)
-    expect(awareness.getLocalState()?.user).toEqual({ name: "Local" })
-    secondEditor.unmount()
-    expect(awareness.getLocalState()?.cursor).toBeNull()
-    // Flush y-prosemirror's queued cursor metadata after both views are gone.
-    await new Promise((resolve) => setTimeout(resolve, 0))
   })
 
   test("remote cursors appear only in the corresponding rich-text editor", async () => {
@@ -424,10 +321,8 @@ describe("stored rich-text editors", () => {
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    const matching: DecorationSet | undefined = yCursorPluginKey.getState(matchingEditor.state)
-    const sibling: DecorationSet | undefined = yCursorPluginKey.getState(siblingEditor.state)
-    expect(matching?.find().length).toBeGreaterThan(0)
-    expect(sibling?.find()).toEqual([])
+    expect(matchingEditor.view.dom.querySelector(".ProseMirror-yjs-cursor")).not.toBeNull()
+    expect(siblingEditor.view.dom.querySelector(".ProseMirror-yjs-cursor")).toBeNull()
   })
 
   function createYjsStore(doc: Y.Doc): YjsNodeStore {

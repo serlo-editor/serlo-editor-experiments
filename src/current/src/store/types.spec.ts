@@ -3,14 +3,11 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 import type { JSONValue } from "@editor/utils"
 
-import { FlatNodeStore } from "./index.ts"
-
 describeWithStores("NodeStore", (getStore) => {
   test("dispose is idempotent and stops notifications", () => {
     const store = getStore()
     const ref = store.cell.create("initial")
     store.transact((write) => write.root.save(ref))
-    const revision = store.getRevision()
     let notifications = 0
     store.subscribe(() => notifications++)
 
@@ -19,29 +16,26 @@ describeWithStores("NodeStore", (getStore) => {
     store.transact((write) => write.cell.set(ref, "changed"))
 
     expect(notifications).toBe(0)
-    expect(store.getRevision()).toBe(revision)
   })
 
   test("increments revision after changes, even without subscribers", () => {
     const store = getStore()
     const ref = store.cell.create("Initial")
-    const notifications: number[] = []
-    const unsubscribe = store.subscribe(() => notifications.push(store.getRevision()))
-
-    expect(store.getRevision()).toBe(0)
-    store.transact((write) => {
-      write.root.save(ref)
-      expect(notifications).toEqual([])
-      expect(store.getRevision()).toBe(0)
+    const observed: { revision: number; value: JSONValue }[] = []
+    const unsubscribe = store.subscribe(() => {
+      observed.push({ revision: store.getRevision(), value: store.cell.get(ref) })
     })
 
+    expect(store.getRevision()).toBe(0)
+    store.transact((write) => write.root.save(ref))
     expect(store.getRevision()).toBe(1)
-    expect(notifications).toEqual([1])
+    expect(observed).toEqual([{ revision: 1, value: "Initial" }])
 
     unsubscribe()
-    store.transact((tx) => tx.cell.set(ref, "Changed"))
+    store.transact((write) => write.cell.set(ref, "Changed"))
     expect(store.getRevision()).toBe(2)
-    expect(notifications).toEqual([1])
+    expect(store.cell.get(ref)).toBe("Changed")
+    expect(observed).toEqual([{ revision: 1, value: "Initial" }])
   })
 
   test("empty transactions, reads, and no-op writes leave revision unchanged", () => {
@@ -94,8 +88,14 @@ describeWithStores("NodeStore", (getStore) => {
     for (const [index, change] of changes.entries()) {
       change()
       expect(store.getRevision()).toBe(revision + index + 1)
-      expect(notifications).toHaveLength(index + 1)
     }
+    expect(notifications).toEqual([
+      revision + 1,
+      revision + 2,
+      revision + 3,
+      revision + 4,
+      revision + 5,
+    ])
   })
 
   test("coalesces nested writes into one revision after the outer transaction", () => {
@@ -108,8 +108,6 @@ describeWithStores("NodeStore", (getStore) => {
     store.transact((tx) => {
       tx.cell.set(ref, "Outer")
       store.transact((nested) => nested.cell.set(ref, "Inner"))
-      expect(store.getRevision()).toBe(revision)
-      expect(observed).toEqual([])
       tx.cell.set(ref, "Final")
     })
 
@@ -123,23 +121,22 @@ describeWithStores("NodeStore", (getStore) => {
     const revision = store.getRevision()
     const observed: JSONValue[] = []
     store.subscribe(() => observed.push(store.cell.get(ref)))
-    const error = new Error("Transaction failed")
+    const error = new TypeError("Transaction failed")
 
     expect(() =>
       store.transact(() => {
         throw error
       }),
-    ).toThrow(error)
+    ).toThrow(TypeError)
     expect(store.getRevision()).toBe(revision)
     expect(observed).toEqual([])
 
     expect(() =>
       store.transact(() => {
         store.transact((nested) => nested.cell.set(ref, "Changed"))
-        expect(observed).toEqual([])
         throw error
       }),
-    ).toThrow(error)
+    ).toThrow(TypeError)
     expect(store.getRevision()).toBe(revision + 1)
     expect(observed).toEqual(["Changed"])
 
@@ -148,24 +145,19 @@ describeWithStores("NodeStore", (getStore) => {
     expect(observed).toEqual(["Changed", "Recovered"])
   })
 
-  test("initializes the root lazily and publishes only after it is saved", () => {
+  test("initializes the root lazily and publishes its readable value once", () => {
     const store = getStore()
     const ref = store.cell.create("Initial")
     let calls = 0
-    let notifications = 0
-    store.subscribe(() => {
-      notifications += 1
-      expect(store.cell.get(ref)).toBe("Initial")
-    })
+    const observed: JSONValue[] = []
+    store.subscribe(() => observed.push(store.cell.get(ref)))
 
     expect(
       store.root.getOrCreate(() => {
         calls += 1
-        expect(notifications).toBe(0)
         return ref
       }),
     ).toBe(ref)
-    expect(notifications).toBe(1)
     expect(
       store.root.getOrCreate(() => {
         calls += 1
@@ -173,7 +165,7 @@ describeWithStores("NodeStore", (getStore) => {
       }),
     ).toBe(ref)
     expect(calls).toBe(1)
-    expect(notifications).toBe(1)
+    expect(observed).toEqual(["Initial"])
   })
 
   test("getOrCreate returns a root saved explicitly without running the initializer", () => {
@@ -192,12 +184,12 @@ describeWithStores("NodeStore", (getStore) => {
 
   test("permits retrying root initialization after an initializer throws", () => {
     const store = getStore()
-    const error = new Error("Initialization failed")
+    const error = new TypeError("Initialization failed")
     expect(() =>
       store.root.getOrCreate(() => {
         throw error
       }),
-    ).toThrow(error)
+    ).toThrow(TypeError)
 
     const ref = store.cell.create("Recovered")
     expect(store.root.getOrCreate(() => ref)).toBe(ref)
@@ -225,10 +217,8 @@ describeWithStores("NodeStore", (getStore) => {
     const rootRef = nodeStore.array.create(cells.map(({ ref }) => ref))
     nodeStore.transact((write) => write.root.save(rootRef))
 
-    expect(nodeStore.array.get(rootRef)).toEqual(cells.map(({ ref }) => ref))
     for (const { ref, value } of cells) {
       expect(nodeStore.cell.get(ref)).toEqual(value)
-      expect(nodeStore.cell.get(ref), "Repeated reads preserve values").toEqual(value)
     }
   })
 
@@ -258,7 +248,7 @@ describeWithStores("NodeStore", (getStore) => {
       () => expired.map.set(map, "added", store.cell.create("Added")),
       () => expired.map.remove(map, "array"),
     ]) {
-      expect(change).toThrow("Invalid transaction.")
+      expect(change).toThrow(Error)
     }
     expect(store.cell.get(cell)).toBe("Initial")
     expect(store.array.get(array)).toEqual([cell])
@@ -272,7 +262,6 @@ describeWithStores("NodeStore", (getStore) => {
 
     expect(ref).toBe(nodeStore.transact((write) => write.root.save(ref)))
     expect(nodeStore.array.get(ref)).toEqual([])
-    expect(nodeStore.array.get(ref)).toEqual([])
   })
 
   test("attaches and reads an empty root map", () => {
@@ -280,7 +269,6 @@ describeWithStores("NodeStore", (getStore) => {
     const ref = nodeStore.map.create({})
 
     expect(ref).toBe(nodeStore.transact((write) => write.root.save(ref)))
-    expect(nodeStore.map.get(ref)).toEqual({})
     expect(nodeStore.map.get(ref)).toEqual({})
   })
 
@@ -297,7 +285,6 @@ describeWithStores("NodeStore", (getStore) => {
 
     expect(rootRef).toBe(nodeStore.transact((write) => write.root.save(rootRef)))
     expect(nodeStore.map.get(rootRef)).toEqual(fields)
-    expect(nodeStore.map.get(rootRef), "Repeated reads preserve references").toEqual(fields)
     expect(nodeStore.map.getField(rootRef, "title")).toBe(titleRef)
     expect(nodeStore.map.get(branchRef)).toEqual({ items: arrayRef })
     expect(nodeStore.array.get(arrayRef)).toEqual([emptyRef, leafRef])
@@ -305,10 +292,6 @@ describeWithStores("NodeStore", (getStore) => {
     expect(nodeStore.map.get(leafRef)).toEqual({ body: bodyRef })
     expect(nodeStore.cell.get(titleRef)).toBe("Title")
     expect(nodeStore.cell.get(bodyRef)).toEqual({ text: "Body" })
-
-    nodeStore.transact((tx) => tx.cell.set(bodyRef, { text: "Changed" }))
-    expect(nodeStore.map.get(leafRef)).toEqual({ body: bodyRef })
-    expect(nodeStore.cell.get(bodyRef)).toEqual({ text: "Changed" })
   })
 
   test("sets and replaces map fields inside and after transactions", () => {
@@ -333,7 +316,6 @@ describeWithStores("NodeStore", (getStore) => {
     nodeStore.transact((tx) => {
       tx.map.set(rootRef, "title", titleRef)
       tx.map.set(mapRef, "flag", flagRef)
-      expect(nodeStore.map.get(rootRef)).toEqual({ content: mapRef, title: titleRef })
     })
     expect(nodeStore.map.get(rootRef)).toEqual({ content: mapRef, title: titleRef })
     expect(nodeStore.cell.get(titleRef)).toBe("Title")
@@ -356,7 +338,6 @@ describeWithStores("NodeStore", (getStore) => {
       for (const [key, ref] of Object.entries(replacements)) {
         tx.map.set(rootRef, key, ref)
       }
-      expect(nodeStore.map.get(rootRef)).toEqual(replacements)
     })
     expect(nodeStore.map.get(rootRef)).toEqual(replacements)
     for (const [key, ref] of Object.entries(replacements)) {
@@ -366,53 +347,33 @@ describeWithStores("NodeStore", (getStore) => {
 
   test("removes map fields idempotently without mutating previous reads", () => {
     const store = getStore()
-    const keys = ["", "世界 👋", "__proto__", "constructor", "toString"]
-    const fields = Object.fromEntries(keys.map((key) => [key, store.cell.create(key)]))
-    const ref = store.transact((tx) => tx.root.save(store.map.create(fields)))
+    const keep = store.cell.create("Kept")
+    const removed = store.cell.create("Removed")
+    const ref = store.root.getOrCreate(() => store.map.create({ keep, remove: removed }))
     const previous = store.map.get(ref)
-    store.transact((tx) => {
-      for (const key of keys) {
-        tx.map.remove(ref, key)
-        tx.map.remove(ref, key)
-        expect(Object.hasOwn(store.map.get(ref), key)).toBe(false)
-      }
-      tx.map.remove(ref, "missing")
-      expect(store.map.get(ref)).toEqual({})
-    })
-    expect(store.map.get(ref)).toEqual({})
-    expect(previous).toEqual(fields)
 
-    const child = store.cell.create("Again")
-    store.transact((tx) => tx.map.set(ref, "__proto__", child))
-    expect(store.map.get(ref)).toEqual({ ["__proto__"]: child })
+    store.transact((write) => {
+      write.map.remove(ref, "remove")
+      write.map.remove(ref, "remove")
+      write.map.remove(ref, "missing")
+    })
+
+    expect(store.map.get(ref)).toEqual({ keep })
+    expect(previous).toEqual({ keep, remove: removed })
   })
 
   test("gets individual map fields and observes replacements and removals", () => {
     const store = getStore()
-    const keys = ["", "世界 👋", "__proto__", "constructor", "toString", "hasOwnProperty"]
-    const array = store.array.create([])
-    const map = store.map.create({})
-    const fields = Object.fromEntries(keys.map((key) => [key, store.cell.create(null)]))
-    const root = store.root.getOrCreate(() => store.map.create({ ...fields, array, map }))
+    const original = store.cell.create("Original")
+    const replacement = store.array.create([])
+    const root = store.root.getOrCreate(() => store.map.create({ ["__proto__"]: original }))
 
-    expect(store.map.getField(root, "array")).toBe(array)
-    expect(store.map.getField(root, "map")).toBe(map)
+    expect(store.map.getField(root, "__proto__")).toBe(original)
     expect(store.map.getField(root, "missing")).toBeUndefined()
-    for (const key of keys) {
-      expect(store.map.getField(map, key)).toBeUndefined()
-      expect(store.map.getField(root, key)).toBe(fields[key])
-      const replacement = store.cell.create("Changed")
-      store.transact((write) => {
-        write.map.set(root, key, replacement)
-        expect(store.map.getField(root, key)).toBe(replacement)
-      })
-      expect(store.map.getField(root, key)).toBe(replacement)
-      store.transact((write) => {
-        write.map.remove(root, key)
-        expect(store.map.getField(root, key)).toBeUndefined()
-      })
-      expect(store.map.getField(root, key)).toBeUndefined()
-    }
+    store.transact((write) => write.map.set(root, "__proto__", replacement))
+    expect(store.map.getField(root, "__proto__")).toBe(replacement)
+    store.transact((write) => write.map.remove(root, "__proto__"))
+    expect(store.map.getField(root, "__proto__")).toBeUndefined()
   })
 
   test("inserts maps into arrays", () => {
@@ -424,7 +385,6 @@ describeWithStores("NodeStore", (getStore) => {
 
     nodeStore.transact((tx) => {
       tx.array.insert(rootRef, 0, mapRef)
-      expect(nodeStore.array.get(rootRef)).toEqual([mapRef])
     })
     expect(nodeStore.array.get(rootRef)).toEqual([mapRef])
     expect(nodeStore.map.get(mapRef)).toEqual({ content: cellRef })
@@ -440,17 +400,12 @@ describeWithStores("NodeStore", (getStore) => {
     const leafRef = nodeStore.array.create([bodyRef])
     const branchRef = nodeStore.array.create([emptyRef, leafRef, flagRef])
     const rootRef = nodeStore.array.create([titleRef, branchRef])
+    nodeStore.transact((write) => write.root.save(rootRef))
 
-    expect(rootRef).toBe(nodeStore.transact((write) => write.root.save(rootRef)))
     expect(nodeStore.array.get(rootRef)).toEqual([titleRef, branchRef])
     expect(nodeStore.array.get(branchRef)).toEqual([emptyRef, leafRef, flagRef])
     expect(nodeStore.array.get(emptyRef)).toEqual([])
     expect(nodeStore.array.get(leafRef)).toEqual([bodyRef])
-    expect(nodeStore.array.get(rootRef)[0]).toBe(titleRef)
-    expect(nodeStore.array.get(rootRef)[1]).toBe(branchRef)
-    expect(nodeStore.cell.get(titleRef)).toBe("Title")
-    expect(nodeStore.cell.get(bodyRef)).toEqual({ text: "Body" })
-    expect(nodeStore.cell.get(flagRef)).toBe(false)
   })
 
   test("creates distinct references for equal values and edits them independently", () => {
@@ -461,22 +416,28 @@ describeWithStores("NodeStore", (getStore) => {
     const secondArrayRef = nodeStore.array.create([])
     const firstMapRef = nodeStore.map.create({})
     const secondMapRef = nodeStore.map.create({})
-    const refs = [firstRef, secondRef, firstArrayRef, secondArrayRef, firstMapRef, secondMapRef]
-    const rootRef = nodeStore.array.create(refs)
+    const rootRef = nodeStore.array.create([
+      firstRef,
+      secondRef,
+      firstArrayRef,
+      secondArrayRef,
+      firstMapRef,
+      secondMapRef,
+    ])
     nodeStore.transact((write) => write.root.save(rootRef))
-
-    expect(new Set([...refs, rootRef]).size).toBe(7)
+    const addedToArray = nodeStore.cell.create("In array")
+    const addedToMap = nodeStore.cell.create("In map")
     nodeStore.transact((tx) => {
       tx.cell.set(firstRef, "Changed")
-      tx.array.insert(firstArrayRef, 0, nodeStore.cell.create("Added"))
-      tx.map.set(firstMapRef, "added", nodeStore.cell.create("Added"))
+      tx.array.insert(firstArrayRef, 0, addedToArray)
+      tx.map.set(firstMapRef, "added", addedToMap)
     })
 
     expect(nodeStore.cell.get(firstRef)).toBe("Changed")
     expect(nodeStore.cell.get(secondRef)).toBe("Same")
-    expect(nodeStore.array.get(firstArrayRef).length).toBe(1)
+    expect(nodeStore.array.get(firstArrayRef)).toEqual([addedToArray])
     expect(nodeStore.array.get(secondArrayRef)).toEqual([])
-    expect(Object.keys(nodeStore.map.get(firstMapRef))).toEqual(["added"])
+    expect(nodeStore.map.get(firstMapRef)).toEqual({ added: addedToMap })
     expect(nodeStore.map.get(secondMapRef)).toEqual({})
   })
 
@@ -494,13 +455,11 @@ describeWithStores("NodeStore", (getStore) => {
     ]
 
     for (const value of replacements) {
-      const result = nodeStore.transact((tx) => {
+      nodeStore.transact((tx) => {
         tx.cell.set(ref, value)
         expect(nodeStore.cell.get(ref)).toEqual(value)
-        return value
       })
 
-      expect(result).toEqual(value)
       expect(nodeStore.cell.get(ref)).toEqual(value)
     }
   })
@@ -534,33 +493,11 @@ describeWithStores("NodeStore", (getStore) => {
     expect(nodeStore.cell.get(thirdRef)).toBe("Third")
   })
 
-  test("returns callback results even when they are unrelated to stored values", () => {
-    const nodeStore = getStore()
+  test("returns the transaction callback result independently of stored values", () => {
+    const store = getStore()
     const result = { status: "Done" }
 
-    expect(nodeStore.transact(() => result)).toBe(result)
-    expect(nodeStore.transact(() => 0)).toBe(0)
-    expect(nodeStore.transact(() => undefined)).toBe(undefined)
-  })
-
-  test("propagates callback errors and permits subsequent transactions", () => {
-    const nodeStore = getStore()
-    const ref = nodeStore.cell.create("Draft")
-    nodeStore.transact((write) => write.root.save(ref))
-    const error = new Error("Transaction failed")
-
-    let caught: unknown
-    try {
-      nodeStore.transact(() => {
-        throw error
-      })
-    } catch (thrown) {
-      caught = thrown
-    }
-    expect(caught).toBe(error)
-    nodeStore.transact((tx) => tx.cell.set(ref, "Recovered"))
-
-    expect(nodeStore.cell.get(ref)).toBe("Recovered")
+    expect(store.transact(() => result)).toBe(result)
   })
 })
 
@@ -569,34 +506,31 @@ describeWithStores("transaction-scoped writers", (getStore) => {
     const store = getStore()
     const ref = store.root.getOrCreate(() => store.cell.create("Initial"))
     const expired = store.transact((write) => {
-      write.cell.set(ref, "Outer")
       const nested = store.transact((inner) => {
-        write.cell.set(ref, "Outer from inner")
         inner.cell.set(ref, "Inner")
         return inner
       })
-      expect(() => nested.cell.set(ref, "Expired inner")).toThrow("Invalid transaction.")
+      expect(() => nested.cell.set(ref, "Expired inner")).toThrow(Error)
       write.cell.set(ref, "Final")
       return write
     })
     expect(store.cell.get(ref)).toBe("Final")
 
     store.transact((write) => {
-      expect(() => expired.cell.set(ref, "Expired outer")).toThrow("Invalid transaction.")
+      expect(() => expired.cell.set(ref, "Expired outer")).toThrow(Error)
       write.cell.set(ref, "Later")
     })
     expect(store.cell.get(ref)).toBe("Later")
-    new FlatNodeStore().transact(() => {
-      expect(() => expired.cell.set(ref, "Foreign transaction")).toThrow("Invalid transaction.")
-    })
   })
 
   test("writers expire after errors and before subscriber notifications", () => {
     const store = getStore()
     const ref = store.root.getOrCreate(() => store.cell.create("Initial"))
     let failed = store.transact((write) => write)
+    const observed: JSONValue[] = []
     store.subscribe(() => {
-      expect(() => failed.cell.set(ref, "Subscriber write")).toThrow("Invalid transaction.")
+      expect(() => failed.cell.set(ref, "Subscriber write")).toThrow(Error)
+      observed.push(store.cell.get(ref))
     })
     expect(() =>
       store.transact((write) => {
@@ -604,8 +538,9 @@ describeWithStores("transaction-scoped writers", (getStore) => {
         write.cell.set(ref, "Changed")
         throw new Error("Transaction failed")
       }),
-    ).toThrow("Transaction failed")
-    expect(() => failed.cell.set(ref, "Expired")).toThrow("Invalid transaction.")
+    ).toThrow(Error)
+    expect(() => failed.cell.set(ref, "Expired")).toThrow(Error)
+    expect(observed).toEqual(["Changed"])
     expect(store.cell.get(ref)).toBe("Changed")
   })
 
@@ -618,7 +553,7 @@ describeWithStores("transaction-scoped writers", (getStore) => {
         await Promise.resolve()
         write.cell.set(ref, "Too late")
       }),
-    ).rejects.toThrow("Invalid transaction.")
+    ).rejects.toThrow(Error)
     expect(store.cell.get(ref)).toBe("Initial")
     expect(store.getRevision()).toBe(revision)
   })

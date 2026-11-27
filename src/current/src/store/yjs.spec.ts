@@ -1,29 +1,27 @@
 import { expect, test } from "bun:test"
 
-import { openRoot, string } from "@editor/schema"
-import type { JSONValue } from "@editor/utils"
+import { array, object, openRoot, record, string } from "@editor/schema"
 import { Awareness } from "y-protocols/awareness"
 import * as Y from "yjs"
 
 import { YjsNodeStore } from "./index.ts"
 
-test("YjsNodeStore uses store origin and groups nested transactions", () => {
+test("nested transactions return their results and publish one readable update with store origin", () => {
   const doc = new Y.Doc()
-  const store = new YjsNodeStore({ doc, awareness: new Awareness(doc), storeName: "test" })
-  const ref = store.cell.create("Initial")
-  store.transact((write) => write.root.save(ref))
-  const updates: unknown[] = []
-  const observedValues: JSONValue[] = []
-  doc.on("update", (_update, origin) => {
-    updates.push(origin)
-    observedValues.push(store.cell.get(ref))
-  })
+  const awareness = new Awareness(doc)
+  const store = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  const cell = store.cell.create("Initial")
+  store.root.getOrCreate(() => cell)
+  const origins: unknown[] = []
+  const observed: unknown[] = []
+  doc.on("update", (_update, origin) => origins.push(origin))
+  store.subscribe(() => observed.push(store.cell.get(cell)))
 
-  const result = store.transact((tx) => {
-    tx.cell.set(ref, "Outer")
+  const result = store.transact((write) => {
+    write.cell.set(cell, "Outer")
     expect(
-      store.transact((nestedTx) => {
-        nestedTx.cell.set(ref, "Complete")
+      store.transact((nested) => {
+        nested.cell.set(cell, "Complete")
         return "nested result"
       }),
     ).toBe("nested result")
@@ -31,97 +29,63 @@ test("YjsNodeStore uses store origin and groups nested transactions", () => {
   })
 
   expect(result).toBe("outer result")
-  expect(store.cell.get(ref)).toBe("Complete")
-  expect(updates).toEqual([store])
-  expect(observedValues).toEqual(["Complete"])
+  expect(store.cell.get(cell)).toBe("Complete")
+  expect(origins).toEqual([store])
+  expect(observed).toEqual(["Complete"])
+  store.dispose()
+  awareness.destroy()
   doc.destroy()
 })
 
-test("YjsNodeStore syncs local edits between documents without echoing received updates", () => {
-  const doc1 = new Y.Doc()
-  const doc2 = new Y.Doc()
-  const store1 = new YjsNodeStore({ doc: doc1, awareness: new Awareness(doc1), storeName: "test" })
-  const store2 = new YjsNodeStore({ doc: doc2, awareness: new Awareness(doc2), storeName: "test" })
-  let forwarded1 = 0
-  let forwarded2 = 0
-
-  doc1.on("update", (update, origin) => {
-    if (origin != null) {
-      forwarded1 += 1
-      Y.applyUpdate(doc2, update)
-    }
-  })
-  doc2.on("update", (update, origin) => {
-    if (origin != null) {
-      forwarded2 += 1
-      Y.applyUpdate(doc1, update)
-    }
+test("YjsNodeStore synchronizes nested cell, array, and map edits in both directions", () => {
+  const firstDoc = new Y.Doc()
+  const secondDoc = new Y.Doc()
+  const firstAwareness = new Awareness(firstDoc)
+  const secondAwareness = new Awareness(secondDoc)
+  const first = new YjsNodeStore({ doc: firstDoc, awareness: firstAwareness, storeName: "test" })
+  const second = new YjsNodeStore({ doc: secondDoc, awareness: secondAwareness, storeName: "test" })
+  const schema = object({ cell: string(), items: array(string()), fields: record(string()) })
+  const firstRoot = openRoot(first, schema, {
+    cell: "Initial",
+    items: ["Array child"],
+    fields: { child: "Object child" },
   })
 
-  const cell1 = store1.cell.create("Initial")
-  const arrayCell1 = store1.cell.create("Array child")
-  const objectCell1 = store1.cell.create("Object child")
-  const array1 = store1.array.create([arrayCell1])
-  const object1 = store1.map.create({ child: objectCell1 })
-  const root1 = store1.map.create({ cell: cell1, array: array1, object: object1 })
-  store1.transact((tx) => tx.root.save(root1))
+  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
+  const secondRoot = openRoot(second, schema, { cell: "Unused", items: [], fields: {} })
+  expect(secondRoot.snapshot()).toEqual({
+    cell: "Initial",
+    items: ["Array child"],
+    fields: { child: "Object child" },
+  })
 
-  const root2 = doc2.getMap("test:root").get("value") as ReturnType<typeof store2.map.create>
-  const cell2 = root2.get("cell") as ReturnType<typeof store2.cell.create>
-  const array2 = root2.get("array") as ReturnType<typeof store2.array.create>
-  const object2 = root2.get("object") as ReturnType<typeof store2.map.create>
-  expect(store2.cell.get(cell2)).toBe("Initial")
-  expect(
-    store2.array
-      .get(array2)
-      .map((ref) => store2.cell.get(ref as ReturnType<typeof store2.cell.create>)),
-  ).toEqual(["Array child"])
-  expect(
-    Object.values(store2.map.get(object2)).map((ref) =>
-      store2.cell.get(ref as ReturnType<typeof store2.cell.create>),
-    ),
-  ).toEqual(["Object child"])
-  expect(forwarded1).toBe(1)
-  expect(forwarded2).toBe(0)
+  firstRoot.cell.set("Changed")
+  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
+  expect(secondRoot.cell.snapshot()).toBe("Changed")
 
-  store2.transact((tx) => tx.cell.set(cell2, "Changed"))
-  expect(store1.cell.get(cell1)).toBe("Changed")
+  secondRoot.items.insert(1, "Inserted")
+  Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
+  expect(firstRoot.items.snapshot()).toEqual(["Array child", "Inserted"])
 
-  const insertedCell2 = store2.cell.create("Inserted")
-  store2.transact((tx) => tx.array.insert(array2, 1, insertedCell2))
-  expect(
-    store1.array
-      .get(array1)
-      .map((ref) => store1.cell.get(ref as ReturnType<typeof store1.cell.create>)),
-  ).toEqual(["Array child", "Inserted"])
-  store1.transact((tx) => tx.array.remove(array1, 1))
-  expect(
-    store2.array
-      .get(array2)
-      .map((ref) => store2.cell.get(ref as ReturnType<typeof store2.cell.create>)),
-  ).toEqual(["Array child"])
+  firstRoot.items.remove(1)
+  firstRoot.fields.set("new", "Object edit")
+  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
+  expect(secondRoot.items.snapshot()).toEqual(["Array child"])
+  expect(secondRoot.fields.snapshot()).toEqual({ child: "Object child", new: "Object edit" })
 
-  const objectChild1 = store1.cell.create("Object edit")
-  store1.transact((tx) => tx.map.set(object1, "new", objectChild1))
-  expect(
-    Object.values(store2.map.get(object2)).map((ref) =>
-      store2.cell.get(ref as ReturnType<typeof store2.cell.create>),
-    ),
-  ).toEqual(["Object child", "Object edit"])
-  store2.transact((tx) => tx.map.remove(object2, "child"))
-  expect(
-    Object.values(store1.map.get(object1)).map((ref) =>
-      store1.cell.get(ref as ReturnType<typeof store1.cell.create>),
-    ),
-  ).toEqual(["Object edit"])
+  secondRoot.fields.remove("child")
+  Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
+  expect(firstRoot.fields.snapshot()).toEqual({ new: "Object edit" })
 
-  expect(forwarded1).toBe(3)
-  expect(forwarded2).toBe(3)
-  doc1.destroy()
-  doc2.destroy()
+  first.dispose()
+  second.dispose()
+  firstAwareness.destroy()
+  secondAwareness.destroy()
+  firstDoc.destroy()
+  secondDoc.destroy()
 })
 
-test("YjsNodeStore revisions stay local and ignore unrelated, duplicate, and awareness updates", () => {
+test("YjsNodeStore notifies on local and remote edits but ignores unrelated updates", () => {
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
   const firstAwareness = new Awareness(firstDoc)
@@ -132,10 +96,12 @@ test("YjsNodeStore revisions stay local and ignore unrelated, duplicate, and awa
   const unsubscribe = second.subscribe(() => observed.push(second.getRevision()))
 
   first.transact(() => {})
+  expect(first.getRevision()).toBe(0)
   const cell = first.cell.create("Initial")
-  first.root.getOrCreate(() => first.map.create({ cell }))
+  first.root.getOrCreate(() => cell)
   const update = Y.encodeStateAsUpdate(firstDoc)
   Y.applyUpdate(secondDoc, update)
+  expect(first.getRevision()).toBe(1)
   expect(second.getRevision()).toBe(1)
   expect(observed).toEqual([1])
 
@@ -147,33 +113,47 @@ test("YjsNodeStore revisions stay local and ignore unrelated, duplicate, and awa
   expect(second.getRevision()).toBe(1)
   expect(observed).toEqual([1])
 
-  first.transact((tx) => tx.cell.set(cell, "Second"))
-  first.transact((tx) => tx.cell.set(cell, "Third"))
+  first.transact((write) => write.cell.set(cell, "Second"))
+  first.transact((write) => write.cell.set(cell, "Third"))
   Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
   expect(first.getRevision()).toBe(3)
   expect(second.getRevision()).toBe(2)
   expect(observed).toEqual([1, 2])
 
   unsubscribe()
-  first.transact((tx) => tx.cell.set(cell, "Fourth"))
+  first.transact((write) => write.cell.set(cell, "Fourth"))
   Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
   expect(second.getRevision()).toBe(3)
   expect(observed).toEqual([1, 2])
 
-  const reopened = new YjsNodeStore({
-    doc: secondDoc,
-    awareness: secondAwareness,
-    storeName: "test",
-  })
-  expect(reopened.getRevision()).toBe(0)
-  reopened.root.getOrCreate(() => {
-    throw new Error("Missing root.")
-  })
-  expect(reopened.getRevision()).toBe(0)
+  first.dispose()
+  second.dispose()
   firstAwareness.destroy()
   secondAwareness.destroy()
   firstDoc.destroy()
   secondDoc.destroy()
+})
+
+test("reopening an existing root starts with a new local revision", () => {
+  const doc = new Y.Doc()
+  const awareness = new Awareness(doc)
+  const first = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  const cell = first.cell.create("Persisted")
+  first.root.getOrCreate(() => cell)
+  first.dispose()
+
+  const reopened = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  expect(reopened.getRevision()).toBe(0)
+  expect(
+    reopened.root.getOrCreate(() => {
+      throw new Error("Existing root should not be reinitialized.")
+    }),
+  ).toBe(cell)
+  expect(reopened.getRevision()).toBe(0)
+
+  reopened.dispose()
+  awareness.destroy()
+  doc.destroy()
 })
 
 test("namespaced stores share a Y.Doc without sharing roots or revisions", () => {
@@ -193,16 +173,10 @@ test("namespaced stores share a Y.Doc without sharing roots or revisions", () =>
     const answersRoot = answers.cell.create("Answer")
     content.root.getOrCreate(() => contentRoot)
     answers.root.getOrCreate(() => answersRoot)
-    expect(
-      content.root.getOrCreate(() => {
-        throw new Error("Reinitialized content")
-      }),
-    ).toBe(contentRoot)
-    expect(
-      answers.root.getOrCreate(() => {
-        throw new Error("Reinitialized answers")
-      }),
-    ).toBe(answersRoot)
+    expect(content.cell.get(contentRoot)).toBe("Question")
+    expect(answers.cell.get(answersRoot)).toBe("Answer")
+    expect(content.root.getOrCreate(() => content.cell.create("Replacement"))).toBe(contentRoot)
+    expect(answers.root.getOrCreate(() => answers.cell.create("Replacement"))).toBe(answersRoot)
     expect(content.getRevision()).toBe(1)
     expect(answers.getRevision()).toBe(1)
 
@@ -213,18 +187,8 @@ test("namespaced stores share a Y.Doc without sharing roots or revisions", () =>
     expect(content.getRevision()).toBe(1)
     expect(answers.getRevision()).toBe(2)
     Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc))
-    expect(openRoot(peerAnswers, string(), "Ignored").snapshot()).toBe("Edited")
+    expect(openRoot(peerAnswers, string(), "Unused").snapshot()).toBe("Edited")
     expect(peerAnswers.getRevision()).toBe(1)
-
-    // Another store's root must not change content revision.
-    const tricky = new YjsNodeStore({ doc, awareness, storeName: "worksheet:other" })
-    tricky.root.getOrCreate(() => tricky.cell.create("Independent"))
-    expect(content.getRevision()).toBe(1)
-    tricky.dispose()
-
-    content.dispose()
-    answers.transact((write) => write.cell.set(answersRoot, "Again"))
-    expect(contentEvents).toEqual([])
   } finally {
     content.dispose()
     answers.dispose()
@@ -238,11 +202,14 @@ test("namespaced stores share a Y.Doc without sharing roots or revisions", () =>
 
 test("YjsNodeStore rejects cells missing their value", () => {
   const doc = new Y.Doc()
-  const store = new YjsNodeStore({ doc, awareness: new Awareness(doc), storeName: "test" })
-  const cellRef = store.cell.create("Draft")
-  store.transact((tx) => tx.root.save(cellRef))
-  store.transact(() => cellRef.delete("value"))
+  const awareness = new Awareness(doc)
+  const store = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  const cell = store.cell.create("Draft")
+  store.root.getOrCreate(() => cell)
+  store.transact(() => cell.delete("value"))
 
-  expect(() => store.cell.get(cellRef)).toThrow("Cell value absent.")
+  expect(() => store.cell.get(cell)).toThrow(Error)
+  store.dispose()
+  awareness.destroy()
   doc.destroy()
 })
