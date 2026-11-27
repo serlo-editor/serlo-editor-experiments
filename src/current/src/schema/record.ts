@@ -1,6 +1,6 @@
 import { ReadonlyNodeStore } from "@editor/store/index.ts"
 
-import { openRoot } from "./root.ts"
+import { openRoot } from "./open-root.ts"
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 
 export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue<

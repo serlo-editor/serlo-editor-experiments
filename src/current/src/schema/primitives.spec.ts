@@ -2,8 +2,8 @@ import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
+import { openRoot } from "./open-root.ts"
 import { boolean, string } from "./primitives.ts"
-import { openRoot } from "./root.ts"
 
 describeWithStores("primitive schemas", (getStore) => {
   test("reads and edits string documents", () => {

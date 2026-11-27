@@ -3,7 +3,7 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { object, string, array, boolean, block } from "./index.ts"
-import { openRoot } from "./root.ts"
+import { openRoot } from "./open-root.ts"
 
 function choice() {
   return block({

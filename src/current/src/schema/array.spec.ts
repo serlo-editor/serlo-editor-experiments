@@ -4,8 +4,8 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { array } from "./array.ts"
 import { object } from "./object.ts"
+import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
-import { openRoot } from "./root.ts"
 
 describeWithStores("array schemas", (getStore) => {
   test("reads children and maps them with their indexes", () => {

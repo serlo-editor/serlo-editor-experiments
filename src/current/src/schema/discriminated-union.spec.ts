@@ -4,8 +4,8 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { array } from "./array.ts"
 import { discriminatedUnion } from "./discriminated-union.ts"
+import { openRoot } from "./open-root.ts"
 import { boolean, string } from "./primitives.ts"
-import { openRoot } from "./root.ts"
 import { taggedObject } from "./tagged-object.ts"
 import type { SnapshotOf } from "./types.ts"
 

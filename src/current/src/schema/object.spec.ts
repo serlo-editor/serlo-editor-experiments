@@ -3,7 +3,7 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, object, string } from "./index.ts"
-import { openRoot } from "./root.ts"
+import { openRoot } from "./open-root.ts"
 import type { SnapshotOf } from "./types.ts"
 
 describeWithStores("object schemas", (getStore) => {

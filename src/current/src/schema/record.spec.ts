@@ -6,7 +6,7 @@ import { Awareness } from "y-protocols/awareness"
 import * as Y from "yjs"
 
 import { array, boolean, object, record, string } from "./index.ts"
-import { openRoot } from "./root.ts"
+import { openRoot } from "./open-root.ts"
 
 describeWithStores("record schemas", (getStore) => {
   test("defaults to an empty record", () => {

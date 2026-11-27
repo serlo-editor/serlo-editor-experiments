@@ -5,7 +5,7 @@ import { describeWithStores } from "@editor/test-utils"
 import { defineNodeSpec } from "prosekit/core"
 
 import { array, object, richText } from "./index.ts"
-import { openRoot } from "./root.ts"
+import { openRoot } from "./open-root.ts"
 
 const options = { definition: richTextDefinition.inline({ marks: { bold: true } }) }
 

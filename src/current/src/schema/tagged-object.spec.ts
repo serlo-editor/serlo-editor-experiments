@@ -2,8 +2,8 @@ import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
+import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
-import { openRoot } from "./root.ts"
 import { isTaggedObject, taggedObject } from "./tagged-object.ts"
 import type { SnapshotOf } from "./types.ts"
 

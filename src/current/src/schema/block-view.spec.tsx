@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { array, string, block, BlockView } from "./index.ts"
-import { openRoot } from "./root.ts"
+import { openRoot } from "./open-root.ts"
 
 describeWithStores("BlockView", (getStore) => {
   test("remounts renderer state when a same-type child is replaced", async () => {
