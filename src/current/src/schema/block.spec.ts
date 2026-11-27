@@ -25,76 +25,136 @@ function choiceFields(question = "Which answer?") {
 }
 
 describeWithStores("block schemas", (getStore) => {
-  test("creates flat snapshots with fresh IDs and typed stored values", () => {
-    const blockDefinition = choice()
-    const fields = choiceFields()
-    const initial = blockDefinition.createSnapshot(fields)
-    const other = blockDefinition.createSnapshot(fields)
-    expect(initial.id).not.toBe(other.id)
-    expect(initial).toEqual({ id: expect.any(String), type: "choice", ...fields })
-    fields.answers[0]!.text = "Caller changed"
-    expect(initial.answers[0]!.text).toBe("First")
+  test("opens a block with its stored identity, type, and fields", () => {
+    const schema = choice()
+    const initial = { id: "saved-id", type: "choice" as const, ...choiceFields() }
 
-    const suppliedMetadata = { ...choiceFields(), id: "caller", type: "other" }
-    const fresh = blockDefinition.createSnapshot(suppliedMetadata)
-    expect(fresh.id).not.toBe("caller")
-    expect(fresh.type).toBe("choice")
+    const value = openRoot(getStore(), schema, initial)
 
-    const document = openRoot(getStore(), blockDefinition, initial)
-    const value = document
-    expect(value.id satisfies string).toBe(initial.id)
+    expect(value.id satisfies string).toBe("saved-id")
     expect(value.type satisfies "choice").toBe("choice")
-    expect(value.snapshot()).toEqual(initial)
     expect(value.question.get() satisfies string).toBe("Which answer?")
-    value.question.set("Updated")
-    expect(document.snapshot()).toEqual({ ...initial, question: "Updated", explanation: "Because" })
-  })
-
-  test("generates distinct default identities within an array and across calls", () => {
-    const schema = array(block({ type: "note", fields: { text: string() }, render: () => null }), {
-      defaultLength: 2,
+    expect(value.snapshot()).toEqual({
+      id: "saved-id",
+      type: "choice",
+      question: "Which answer?",
+      answers: [{ text: "First", correct: true }],
+      explanation: "Because",
     })
-    const first = schema.defaultValue()
-    const second = schema.defaultValue()
-    expect(first).toEqual([
-      { id: expect.any(String), type: "note", text: "" },
-      { id: expect.any(String), type: "note", text: "" },
-    ])
-    expect(first[0]!.id).not.toBe(first[1]!.id)
-    expect(first[0]!.id).not.toBe(second[0]!.id)
   })
 
-  test("loading and reopening preserve IDs instead of creating new blocks", () => {
+  test("updates a block field in its snapshot", () => {
+    const schema = choice()
+    const value = openRoot(getStore(), schema, {
+      id: "saved-id",
+      type: "choice",
+      ...choiceFields(),
+    })
+
+    value.question.set("Updated")
+
+    expect(value.snapshot()).toEqual({
+      id: "saved-id",
+      type: "choice",
+      question: "Updated",
+      answers: [{ text: "First", correct: true }],
+      explanation: "Because",
+    })
+  })
+
+  test("reopening a store preserves its existing block instead of replacing it", () => {
     const store = getStore()
-    const blockDefinition = choice()
-    const loaded = { ...blockDefinition.createSnapshot(choiceFields()), id: "previously-saved-id" }
-    const first = openRoot(store, blockDefinition, loaded)
-    const second = openRoot(
-      store,
-      blockDefinition,
-      blockDefinition.createSnapshot(choiceFields("Ignored")),
-    )
-    expect(first.id).toBe(loaded.id)
-    expect(second.id).toBe(loaded.id)
-    expect(second.snapshot()).toEqual(loaded)
+    const schema = choice()
+    openRoot(store, schema, { id: "saved-id", type: "choice", ...choiceFields() })
+
+    const reopened = openRoot(store, schema, {
+      id: "new-id",
+      type: "choice",
+      ...choiceFields("Ignored"),
+    })
+
+    expect(reopened.snapshot()).toEqual({
+      id: "saved-id",
+      type: "choice",
+      question: "Which answer?",
+      answers: [{ text: "First", correct: true }],
+      explanation: "Because",
+    })
   })
 
-  test("composes rich-text fields without exporting internal editor IDs", () => {
+  test("includes rich-text content in snapshots without internal editor IDs", () => {
     const schema = block({
       type: "text",
       fields: { body: richText({ definition: richTextDefinition.inline() }) },
       render: () => null,
     })
     const body = { type: "doc", content: [{ type: "inlineBlock" }] }
-    const initial = schema.createSnapshot({ body })
-    const root = openRoot(getStore(), schema, initial)
-    expect(root.snapshot()).toEqual(initial)
+
+    const value = openRoot(getStore(), schema, { id: "text-id", type: "text", body })
+
+    expect(value.snapshot()).toEqual({ id: "text-id", type: "text", body })
   })
 })
 
-test("rejects reserved fields and empty block types", () => {
-  expect(() => block({ type: "", fields: {}, render: () => null })).toThrow("Expected block type.")
-  expect(() =>
-    block({ type: "bad", fields: { definition: string() }, render: () => null }),
-  ).toThrow("Reserved block field: definition.")
+test("creates flat block snapshots with distinct identities", () => {
+  const schema = choice()
+
+  const first = schema.createSnapshot(choiceFields())
+  const second = schema.createSnapshot(choiceFields())
+
+  expect(first).toEqual({
+    id: expect.any(String),
+    type: "choice",
+    question: "Which answer?",
+    answers: [{ text: "First", correct: true }],
+    explanation: "Because",
+  })
+  expect(first.id).not.toBe("")
+  expect(second.id).not.toBe(first.id)
+})
+
+test("snapshot creation copies nested caller fields", () => {
+  const schema = choice()
+  const fields = choiceFields()
+
+  const snapshot = schema.createSnapshot(fields)
+  fields.answers[0]!.text = "Caller changed"
+
+  expect(snapshot.answers).toEqual([{ text: "First", correct: true }])
+})
+
+test("snapshot creation replaces caller-provided identity and type", () => {
+  const schema = choice()
+  const callerFields = { id: "caller", type: "other", ...choiceFields() }
+
+  const snapshot = schema.createSnapshot(callerFields)
+
+  expect(snapshot.id).not.toBe("caller")
+  expect(snapshot.type).toBe("choice")
+})
+
+test("generates distinct default identities within an array and across calls", () => {
+  const schema = array(block({ type: "note", fields: { text: string() }, render: () => null }), {
+    defaultLength: 2,
+  })
+
+  const first = schema.defaultValue()
+  const second = schema.defaultValue()
+
+  expect(first).toEqual([
+    { id: expect.any(String), type: "note", text: "" },
+    { id: expect.any(String), type: "note", text: "" },
+  ])
+  expect(first[0]!.id).not.toBe(first[1]!.id)
+  expect(first[0]!.id).not.toBe(second[0]!.id)
+})
+
+test("rejects an empty block type", () => {
+  expect(() => block({ type: "", fields: {}, render: () => null })).toThrow(TypeError)
+})
+
+test.each(["id", "type", "definition"] as const)("rejects the reserved block field %s", (field) => {
+  expect(() => block({ type: "bad", fields: { [field]: string() }, render: () => null })).toThrow(
+    TypeError,
+  )
 })

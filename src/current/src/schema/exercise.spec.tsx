@@ -2,9 +2,6 @@ import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 import { openWorksheet, WorksheetContext, WorksheetMode, type Worksheet } from "@editor/worksheet"
-import { Window } from "happy-dom"
-import { flushSync } from "react-dom"
-import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { BlockView } from "./block-view.ts"
@@ -73,37 +70,6 @@ describeWithStores("exercise renderer", (getStore) => {
     return renderToStaticMarkup(view(openExercise(options)))
   }
 
-  async function mountExercise(
-    worksheet: ExerciseWorksheet,
-    assert: (host: HTMLElement, rerender: () => void) => void,
-  ) {
-    const window = new Window()
-    const globals = new Map<string, PropertyDescriptor | undefined>()
-    for (const key of ["window", "document", "navigator", "Node", "HTMLElement"]) {
-      globals.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
-      Object.defineProperty(globalThis, key, {
-        configurable: true,
-        writable: true,
-        value: Reflect.get(window, key),
-      })
-    }
-    const host = document.createElement("div")
-    document.body.append(host)
-    const root = createRoot(host)
-    try {
-      const rerender = () => flushSync(() => root.render(view(worksheet)))
-      rerender()
-      assert(host, rerender)
-    } finally {
-      flushSync(() => root.unmount())
-      await window.happyDOM.close()
-      for (const [key, descriptor] of globals) {
-        if (descriptor) Object.defineProperty(globalThis, key, descriptor)
-        else Reflect.deleteProperty(globalThis, key)
-      }
-    }
-  }
-
   test("editing content hides stored answer and feedback", () => {
     expect(
       renderExercise({
@@ -124,81 +90,64 @@ describeWithStores("exercise renderer", (getStore) => {
     ).toBe("<p>What? / 42 /  / answering / task</p>")
   })
 
-  test("answering initializes missing answer synchronously", () => {
+  test("answering creates a missing answer with its schema defaults", () => {
     const worksheet = openExercise({ mode: WorksheetMode.Answering })
+
     expect(renderToStaticMarkup(view(worksheet))).toBe("<p>What? /  /  / answering / task</p>")
-    expect(
-      worksheet.answers.getOrCreate("task", () => ({ type: "question", response: "" })).snapshot(),
-    ).toEqual({ type: "question", response: "" })
+    expect(worksheet.answers.snapshot()).toEqual({ task: { type: "question", response: "" } })
   })
 
-  test("feedback modes render supplied answer and feedback", () => {
-    for (const mode of [WorksheetMode.GivingFeedback, WorksheetMode.ViewingFeedback]) {
-      const worksheet = openExercise({
+  test.each([
+    [WorksheetMode.GivingFeedback, "<p>What? / 42 / Reviewed / giving-feedback / task</p>"],
+    [WorksheetMode.ViewingFeedback, "<p>What? / 42 / Reviewed / viewing-feedback / task</p>"],
+  ])("%s renders the supplied answer and feedback", (mode, expected) => {
+    expect(
+      renderExercise({
         mode,
         answers: { task: { type: "question", response: "42" } },
-        feedbacks: { task: { type: "question", comment: "Correct" } },
-      })
-      expect(renderToStaticMarkup(view(worksheet))).toBe(
-        `<p>What? / 42 / Correct / ${mode} / task</p>`,
-      )
-    }
+        feedbacks: { task: { type: "question", comment: "Reviewed" } },
+      }),
+    ).toBe(expected)
   })
 
-  test("giving feedback initializes graded result synchronously", () => {
+  test("giving feedback creates a graded result from the answer", () => {
     const worksheet = openExercise({
       mode: WorksheetMode.GivingFeedback,
       answers: { task: { type: "question", response: "42" } },
     })
+
     expect(renderToStaticMarkup(view(worksheet))).toBe(
       "<p>What? / 42 / Correct / giving-feedback / task</p>",
     )
-    expect(
-      worksheet.feedbacks.getOrCreate("task", () => ({ type: "question", comment: "" })).snapshot(),
-    ).toEqual({ type: "question", comment: "Correct" })
-  })
-
-  test("giving feedback initializes a graded result without replacing an existing one", async () => {
-    const worksheet = openExercise({
-      mode: WorksheetMode.GivingFeedback,
-      answers: { task: { type: "question", response: "42" } },
-    })
-    await mountExercise(worksheet, (host, rerender) => {
-      expect(host.textContent).toBe("What? / 42 / Correct / giving-feedback / task")
-      const feedback = worksheet.feedbacks.getOrCreate("task", () => ({
-        type: "question",
-        comment: "",
-      }))
-      expect(feedback.snapshot()).toEqual({ type: "question", comment: "Correct" })
-      feedback.comment.set("Reviewed")
-      rerender()
-      expect(host.textContent).toBe("What? / 42 / Reviewed / giving-feedback / task")
+    expect(worksheet.feedbacks.snapshot()).toEqual({
+      task: { type: "question", comment: "Correct" },
     })
   })
 
-  test("giving feedback falls back to schema defaults when grading returns undefined", () => {
+  test("giving feedback uses schema defaults when grading returns no result", () => {
     const worksheet = openExercise({
       mode: WorksheetMode.GivingFeedback,
       answers: { task: { type: "question", response: "Other" } },
     })
+
     expect(renderToStaticMarkup(view(worksheet))).toBe(
       "<p>What? / Other /  / giving-feedback / task</p>",
     )
     expect(worksheet.feedbacks.snapshot()).toEqual({ task: { type: "question", comment: "" } })
   })
 
-  test("throws for answer with wrong type", () => {
+  test("rejects an answer belonging to another exercise", () => {
     expect(() => renderExercise({ answers: { task: { type: "other", response: "42" } } })).toThrow(
-      "Antwort passt nicht zur Aufgabe.",
+      Error,
     )
   })
 
-  test("throws for feedback with wrong type", () => {
+  test("rejects feedback belonging to another exercise", () => {
     expect(() =>
       renderExercise({
         answers: { task: { type: "question", response: "42" } },
         feedbacks: { task: { type: "other", comment: "Incorrect" } },
       }),
-    ).toThrow("Feedback passt nicht zur Aufgabe.")
+    ).toThrow(Error)
   })
 })

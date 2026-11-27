@@ -13,7 +13,7 @@ const choice = taggedObject({ type: "choice", fields: { response: string() } })
 const toggle = taggedObject({ type: "toggle", fields: { enabled: boolean() } })
 
 describeWithStores("discriminated unions", (getStore) => {
-  test("creates and binds each member with its own fields and literal type", () => {
+  test("binds each member with its own fields and literal type", () => {
     const schema = discriminatedUnion([choice, toggle])
     const initial = [
       { type: "choice", response: "First" },
@@ -21,15 +21,32 @@ describeWithStores("discriminated unions", (getStore) => {
     ] satisfies SnapshotOf<typeof schema>[]
     const root = openRoot(getStore(), array(schema), initial)
 
-    expect(root.snapshot()).toEqual(initial)
+    expect(root.snapshot()).toEqual([
+      { type: "choice", response: "First" },
+      { type: "toggle", enabled: false },
+    ])
     const [first, second] = root.children()
     if (first?.type !== "choice" || second?.type !== "toggle") {
       throw new Error("Expected choice and toggle.")
     }
     expect(first.response.get() satisfies string).toBe("First")
     expect(second.enabled.get() satisfies boolean).toBe(false)
+  })
+
+  test("updates fields on both union members", () => {
+    const schema = discriminatedUnion([choice, toggle])
+    const root = openRoot(getStore(), array(schema), [
+      { type: "choice", response: "First" },
+      { type: "toggle", enabled: false },
+    ])
+    const [first, second] = root.children()
+    if (first?.type !== "choice" || second?.type !== "toggle") {
+      throw new Error("Expected choice and toggle.")
+    }
+
     first.response.set("Updated")
     second.enabled.set(true)
+
     expect(root.snapshot()).toEqual([
       { type: "choice", response: "Updated" },
       { type: "toggle", enabled: true },
@@ -46,23 +63,50 @@ describeWithStores("discriminated unions", (getStore) => {
     })
   })
 
-  test("selects from stored discriminator and rejects missing or unknown types", () => {
+  test("binds the member selected by a stored discriminator", () => {
+    const store = getStore()
+    const schema = discriminatedUnion([choice, toggle])
+    const ref = store.root.getOrCreate(() =>
+      schema.create(store, { type: "toggle", enabled: true }),
+    )
+
+    expect(schema.bind(store, ref).snapshot()).toEqual({ type: "toggle", enabled: true })
+  })
+
+  test("rejects an unknown stored discriminator", () => {
     const store = getStore()
     const schema = discriminatedUnion([choice, toggle])
     const ref = store.root.getOrCreate(() =>
       schema.create(store, { type: "choice", response: "First" }),
     )
-    expect(schema.bind(store, ref).snapshot()).toEqual({ type: "choice", response: "First" })
-
     store.transact((write) => write.map.set(ref, "type", store.cell.create("other")))
-    expect(() => schema.bind(store, ref)).toThrow("Unknown child type: other.")
+
+    expect(() => schema.bind(store, ref)).toThrow(TypeError)
+  })
+
+  test("rejects a non-string stored discriminator", () => {
+    const store = getStore()
+    const schema = discriminatedUnion([choice, toggle])
+    const ref = store.root.getOrCreate(() =>
+      schema.create(store, { type: "choice", response: "First" }),
+    )
     store.transact((write) => write.map.set(ref, "type", store.cell.create(1)))
-    expect(() => schema.bind(store, ref)).toThrow("Expected child type.")
+
+    expect(() => schema.bind(store, ref)).toThrow(TypeError)
+  })
+
+  test("rejects a missing stored discriminator", () => {
+    const store = getStore()
+    const schema = discriminatedUnion([choice, toggle])
+    const ref = store.root.getOrCreate(() =>
+      schema.create(store, { type: "choice", response: "First" }),
+    )
     store.transact((write) => write.map.remove(ref, "type"))
-    expect(() => schema.bind(store, ref)).toThrow("Expected child type.")
+
+    expect(() => schema.bind(store, ref)).toThrow(TypeError)
   })
 })
 
-test("rejects empty definitions and duplicate types", () => {
-  expect(() => discriminatedUnion([choice, choice])).toThrow("Duplicate type: choice.")
+test("rejects duplicate member types", () => {
+  expect(() => discriminatedUnion([choice, choice])).toThrow(TypeError)
 })

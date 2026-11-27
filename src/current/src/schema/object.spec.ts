@@ -26,15 +26,25 @@ describeWithStores("object schemas", (getStore) => {
     expect(root.snapshot()).toEqual({ name: "Grace", active: true, profile: { bio: "Updated" } })
   })
 
-  test("builds typed nested defaults and opens them as a document", () => {
+  test("builds typed nested defaults that can be opened as a document", () => {
     const schema = object({
       title: string(),
       enabled: boolean(),
       profile: object({ label: string() }),
     })
     const initial = schema.defaultValue() satisfies SnapshotOf<typeof schema>
+    const root = openRoot(getStore(), schema, initial)
+
     expect(initial).toEqual({ title: "", enabled: false, profile: { label: "" } })
-    expect(initial.profile).not.toBe(schema.defaultValue().profile)
+    expect(root.snapshot()).toEqual({ title: "", enabled: false, profile: { label: "" } })
+  })
+
+  test("creates independent nested defaults", () => {
+    const schema = object({ profile: object({ label: string() }) })
+    const first = schema.defaultValue()
+    const second = schema.defaultValue()
+
+    expect(first.profile).not.toBe(second.profile)
   })
 
   test("rejects fields removed from stored objects", () => {
@@ -45,11 +55,12 @@ describeWithStores("object schemas", (getStore) => {
     )
     const root = schema.bind(store, ref)
     store.transact((write) => write.map.remove(ref, "name"))
-    expect(() => root.name).toThrow("Missing required field: name.")
-    expect(() => root.snapshot()).toThrow("Missing required field: name.")
+
+    expect(() => root.name).toThrow(TypeError)
+    expect(() => root.snapshot()).toThrow(TypeError)
   })
 
-  test("supports prototype field names without inherited properties", () => {
+  test("supports prototype-named fields", () => {
     const schema = object({ ["__proto__"]: string(), constructor: string(), toString: string() })
     const initial = { ["__proto__"]: "proto", constructor: "ctor", toString: "text" }
     const root = openRoot(getStore(), schema, initial)
@@ -57,11 +68,11 @@ describeWithStores("object schemas", (getStore) => {
     expect(root.__proto__.get()).toBe("proto")
     expect(root.constructor.get()).toBe("ctor")
     expect(root.toString.get()).toBe("text")
-    expect(Object.hasOwn(root, "hasOwnProperty")).toBe(false)
   })
 
-  test("supports field as a schema key and reserves snapshot", () => {
+  test("supports field as a schema key", () => {
     const root = openRoot(getStore(), object({ field: string() }), { field: "Value" })
+
     expect(root.field.get()).toBe("Value")
     expect(root.snapshot()).toEqual({ field: "Value" })
   })

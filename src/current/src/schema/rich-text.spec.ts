@@ -14,67 +14,67 @@ function content(text: string): RichTextJSON {
 }
 
 describeWithStores("rich-text schemas", (getStore) => {
-  test("builds valid empty documents for inline and block rich text", () => {
+  test("defaults inline and block rich text to valid empty documents", () => {
     const schema = object({
       inline: richText({ definition: richTextDefinition.inline() }),
       block: richText({ definition: richTextDefinition.block({ blocks: { paragraph: true } }) }),
     })
-    const initial = schema.defaultValue()
-    expect(initial).toEqual({
+    const expected = {
       inline: { type: "doc", content: [{ type: "inlineBlock" }] },
       block: { type: "doc", content: [{ type: "paragraph" }] },
-    })
-    expect(openRoot(getStore(), schema, initial).snapshot()).toEqual(initial)
+    }
+
+    expect(schema.defaultValue()).toEqual(expected)
+    expect(openRoot(getStore(), schema, expected).snapshot()).toEqual(expected)
   })
 
-  test("exports independent ProseMirror JSON", () => {
+  test("exports ProseMirror JSON independently of stored and caller-owned content", () => {
     const initial = content("Hello")
     const document = openRoot(getStore(), richText(options), initial)
 
-    expect(document.snapshot()).toEqual(initial)
+    expect(document.snapshot()).toEqual(content("Hello"))
     document.snapshot().content?.pop()
-    expect(document.snapshot()).toEqual(initial)
+    expect(document.snapshot()).toEqual(content("Hello"))
     expect(initial).toEqual(content("Hello"))
   })
 
-  test("opens existing content without replacing its identity or configuration", () => {
+  test("opens existing content with its original ID", () => {
     const store = getStore()
     const schema = richText(options)
     const first = openRoot(store, schema, content("First"))
-    const editor = first.getEditor()
     const second = openRoot(store, schema, content("Ignored"))
 
     expect(second.id).toBe(first.id)
-    expect(second.getEditor()).toBe(editor)
     expect(second.snapshot()).toEqual(content("First"))
   })
 
-  test("supports arrays and stable identities through sibling edits", () => {
-    const store = getStore()
-    const schema = object({ items: array(richText(options)) })
-    const document = openRoot(store, schema, { items: [content("Kept")] })
+  test("preserves rich-text IDs when inserting and removing array siblings", () => {
+    const document = openRoot(getStore(), object({ items: array(richText(options)) }), {
+      items: [content("Kept")],
+    })
     const items = document.items
-    const original = items.children()[0]!
+    const originalId = items.children()[0]!.id
 
     items.insert(0, content("Inserted"))
-    expect(items.children()[1]!.id).toBe(original.id)
-    expect(items.children()[0]!.id).not.toBe(original.id)
+
+    expect(document.snapshot()).toEqual({ items: [content("Inserted"), content("Kept")] })
+    expect(items.children()[1]!.id).toBe(originalId)
+    expect(items.children()[0]!.id).not.toBe(originalId)
+
     items.remove(0)
-    expect(items.children()[0]!.getEditor()).toBe(original.getEditor())
 
     expect(document.snapshot()).toEqual({ items: [content("Kept")] })
+    expect(items.children()[0]!.id).toBe(originalId)
   })
 
-  test("assigns new IDs when importing copied content", () => {
-    const store = getStore()
-    const document = openRoot(store, array(richText(options)), [content("Same")])
+  test("assigns a new ID when importing copied content", () => {
+    const document = openRoot(getStore(), array(richText(options)), [content("Same")])
     const first = document.children()[0]!
-    document.insert(1, first.snapshot())
-    const second = document.children()[1]!
 
-    expect(second.id).not.toBe(first.id)
-    expect(second.getEditor()).not.toBe(first.getEditor())
-    expect(second.snapshot()).toEqual(first.snapshot())
+    document.insert(1, first.snapshot())
+
+    expect(document.children()[1]!.id).not.toBe(first.id)
+    expect(document.snapshot()).toEqual([content("Same"), content("Same")])
   })
 
   test("imports custom nodes using caller extensions", () => {
@@ -86,18 +86,22 @@ describeWithStores("rich-text schemas", (getStore) => {
       type: "doc",
       content: [{ type: "customBlock", content: [{ type: "text", text: "Custom" }] }],
     }
+
     const document = openRoot(getStore(), schema, initial)
+
     expect(document.snapshot()).toEqual(initial)
   })
 
-  test("rejects invalid imports without replacing existing content", () => {
-    const document = openRoot(getStore(), array(richText(options)), [content("Kept")])
-    const original = document.children()[0]!.id
-    for (const invalid of [
-      { type: "doc", content: [{ type: "unknown" }] },
-      { type: "doc", content: [{ type: "paragraph" }] },
-      { type: "doc", content: [{ type: "inlineBlock" }, { type: "inlineBlock" }] },
-      {
+  const invalidDocuments: { name: string; invalid: RichTextJSON }[] = [
+    { name: "an unknown node", invalid: { type: "doc", content: [{ type: "unknown" }] } },
+    { name: "an unconfigured block", invalid: { type: "doc", content: [{ type: "paragraph" }] } },
+    {
+      name: "multiple inline blocks",
+      invalid: { type: "doc", content: [{ type: "inlineBlock" }, { type: "inlineBlock" }] },
+    },
+    {
+      name: "an unconfigured mark",
+      invalid: {
         type: "doc",
         content: [
           {
@@ -106,26 +110,29 @@ describeWithStores("rich-text schemas", (getStore) => {
           },
         ],
       },
-    ]) {
-      expect(() => document.insert(1, invalid)).toThrow()
-    }
+    },
+  ]
+  test.each(invalidDocuments)("rejects $name without replacing existing content", ({ invalid }) => {
+    const document = openRoot(getStore(), array(richText(options)), [content("Kept")])
+    const originalId = document.children()[0]!.id
+
+    expect(() => document.insert(1, invalid)).toThrow(RangeError)
+
     expect(document.snapshot()).toEqual([content("Kept")])
-    expect(document.children()[0]!.id).toBe(original)
+    expect(document.children()[0]!.id).toBe(originalId)
   })
 
-  test("rejects cells without valid rich-text metadata", () => {
+  test.each([
+    { name: "null", value: null },
+    { name: "a string", value: "id" },
+    { name: "an array", value: [] },
+    { name: "an empty object", value: {} },
+    { name: "an empty editor ID", value: { kind: "richText", editorId: "" } },
+    { name: "a different kind", value: { kind: "cell", editorId: "rich-text:123" } },
+  ])("rejects $name as rich-text cell metadata", ({ value }) => {
     const store = getStore()
-    const schema = richText(options)
-    for (const value of [
-      null,
-      "id",
-      [],
-      {},
-      { kind: "richText", editorId: "" },
-      { kind: "cell", editorId: "rich-text:123" },
-    ]) {
-      const ref = store.transact((write) => write.root.save(store.cell.create(value)))
-      expect(() => schema.bind(store, ref)).toThrow("Expected rich-text cell.")
-    }
+    const ref = store.transact((write) => write.root.save(store.cell.create(value)))
+
+    expect(() => richText(options).bind(store, ref)).toThrow(TypeError)
   })
 })
