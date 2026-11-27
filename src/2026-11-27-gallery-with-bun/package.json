@@ -1,0 +1,33 @@
+{
+  "name": "2026-11-27-gallery-with-bun",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run playground:build",
+    "check": "bun run check:tsc && bun run test && bun run check:format && bun run check:lint",
+    "check:format": "oxfmt --check",
+    "check:lint": "oxlint",
+    "check:tsc": "tsc --noEmit",
+    "dev": "bun run playground",
+    "playground": "bun run src/generate-stories.ts && bun --hot src/index.html --port 3000",
+    "playground:build": "bun run src/generate-stories.ts && bun build src/index.html --target=browser --outdir dist --minify",
+    "fix": "bun run fix:lint && bun run fix:format && bun run check",
+    "fix:format": "oxfmt",
+    "fix:lint": "oxlint --fix",
+    "test": "bun test src --only-failures",
+    "test:e2e": "bun test e2e"
+  },
+  "dependencies": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@tsconfig/bun": "^1.0.11",
+    "@types/bun": "^1.4.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "oxfmt": "^0.71.0",
+    "oxlint": "^1.75.0",
+    "typescript": "^7.0.2"
+  }
+}
