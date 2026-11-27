@@ -10,7 +10,7 @@
     "check:tsc": "tsc --noEmit",
     "fix": "bun run fix:lint && bun run fix:format && bun run check",
     "fix:format": "oxfmt",
-    "fix:lint": "oxlint --fix",
+    "fix:lint": "oxlint --fix-dangerously --format=agent",
     "test": "bun test --only-failures"
   },
   "dependencies": {
