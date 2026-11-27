@@ -17,7 +17,10 @@ function StoryNavigation({ items, selectedId }: { items: Story[]; selectedId?: s
   const root: Group = { name: "", groups: new Map(), stories: [] }
   for (const story of items) {
     let group = root
+    let previousPart = ""
     for (const part of story.group.split("/")) {
+      if (part === previousPart) continue
+      previousPart = part
       let child = group.groups.get(part)
       if (!child) {
         child = { name: part, groups: new Map(), stories: [] }
@@ -86,28 +89,37 @@ function App() {
 
   return (
     <div className="playground">
-      <aside className="playground-sidebar">
-        <h1>Editor Playground</h1>
-        <input
-          type="search"
-          placeholder="Search stories..."
-          aria-label="Search stories"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <StoryNavigation key={search} items={filtered} selectedId={selected?.id} />
-      </aside>
+      <h1 className="sr-only">Editor Playground</h1>
       <main className="playground-main">
-        {selected && (
-          <header>
-            <h2>
-              {selected.group} / {selected.name}
-            </h2>
-            <button onClick={() => setRevision((value) => value + 1)}>Reset</button>
-            <a href={storyHref(selected.id, true)}>Standalone preview</a>
-          </header>
-        )}
-        {content}
+        <header className="playground-toolbar">
+          <details className="playground-navigation">
+            <summary>
+              ☰ <span>Stories</span>
+            </summary>
+            <div className="playground-navigation-panel">
+              <input
+                type="search"
+                placeholder="Search stories..."
+                aria-label="Search stories"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <StoryNavigation key={search} items={filtered} selectedId={selected?.id} />
+            </div>
+          </details>
+          {selected && (
+            <>
+              <h2>
+                {selected.group.split("/").at(-1)} / {selected.name}
+              </h2>
+              <div className="playground-actions">
+                <button onClick={() => setRevision((value) => value + 1)}>Reset</button>
+                <a href={storyHref(selected.id, true)}>Standalone preview ↗</a>
+              </div>
+            </>
+          )}
+        </header>
+        <div className="playground-canvas">{content}</div>
       </main>
     </div>
   )

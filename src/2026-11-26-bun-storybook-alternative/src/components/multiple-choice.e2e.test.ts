@@ -58,6 +58,7 @@ test("navigation, search and reset", async () => {
   expect(
     await view.evaluate<boolean>('document.querySelector("input[type=checkbox]").checked'),
   ).toBe(false)
+  await view.click(".playground-navigation > summary")
   await view.click('input[aria-label="Search stories"]')
   await view.type("IncorrectFeedback")
   expect(await view.evaluate<number>('document.querySelectorAll("nav a").length')).toBe(1)
