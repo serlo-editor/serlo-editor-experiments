@@ -8,7 +8,7 @@
     "check:format": "oxfmt --check",
     "check:lint": "oxlint",
     "check:tsc": "tsc --noEmit",
-    "fix": "bun run fix:lint && bun run fix:format && bun run check",
+    "fix": "bun run fix:lint && bun run fix:format && bun run check:tsc && bun run test",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
     "test": "bun test --only-failures"
