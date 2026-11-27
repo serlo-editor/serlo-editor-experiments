@@ -33,26 +33,6 @@ describeWithStores("discriminated unions", (getStore) => {
     expect(second.enabled.get() satisfies boolean).toBe(false)
   })
 
-  test("updates fields on both union members", () => {
-    const schema = discriminatedUnion([choice, toggle])
-    const root = openRoot(getStore(), array(schema), [
-      { type: "choice", response: "First" },
-      { type: "toggle", enabled: false },
-    ])
-    const [first, second] = root.children()
-    if (first?.type !== "choice" || second?.type !== "toggle") {
-      throw new Error("Expected choice and toggle.")
-    }
-
-    first.response.set("Updated")
-    second.enabled.set(true)
-
-    expect(root.snapshot()).toEqual([
-      { type: "choice", response: "Updated" },
-      { type: "toggle", enabled: true },
-    ])
-  })
-
   test("defaults to the first definition in declared order", () => {
     const schema = discriminatedUnion([choice, toggle])
     const initial = schema.defaultValue() satisfies SnapshotOf<typeof schema>

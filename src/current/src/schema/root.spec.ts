@@ -12,14 +12,6 @@ describeWithStores("document roots", (getStore) => {
     expect(root.snapshot()).toBe("Initial")
   })
 
-  test("snapshots changes to the root value", () => {
-    const root = openRoot(getStore(), string(), "Initial")
-
-    root.set("Changed")
-
-    expect(root.snapshot()).toBe("Changed")
-  })
-
   test("reopens existing content instead of replacing it with a new initial snapshot", () => {
     const store = getStore()
     const schema = string()

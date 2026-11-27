@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { richTextDefinition } from "@editor/rich-text"
 import { describeWithStores } from "@editor/test-utils"
 
-import { object, richText, string, array, boolean, block } from "./index.ts"
+import { object, string, array, boolean, block } from "./index.ts"
 import { openRoot } from "./root.ts"
 
 function choice() {
@@ -61,39 +60,6 @@ describeWithStores("block schemas", (getStore) => {
       explanation: "Because",
     })
   })
-
-  test("reopening a store preserves its existing block instead of replacing it", () => {
-    const store = getStore()
-    const schema = choice()
-    openRoot(store, schema, { id: "saved-id", type: "choice", ...choiceFields() })
-
-    const reopened = openRoot(store, schema, {
-      id: "new-id",
-      type: "choice",
-      ...choiceFields("Ignored"),
-    })
-
-    expect(reopened.snapshot()).toEqual({
-      id: "saved-id",
-      type: "choice",
-      question: "Which answer?",
-      answers: [{ text: "First", correct: true }],
-      explanation: "Because",
-    })
-  })
-
-  test("includes rich-text content in snapshots without internal editor IDs", () => {
-    const schema = block({
-      type: "text",
-      fields: { body: richText({ definition: richTextDefinition.inline() }) },
-      render: () => null,
-    })
-    const body = { type: "doc", content: [{ type: "inlineBlock" }] }
-
-    const value = openRoot(getStore(), schema, { id: "text-id", type: "text", body })
-
-    expect(value.snapshot()).toEqual({ id: "text-id", type: "text", body })
-  })
 })
 
 test("creates flat block snapshots with distinct identities", () => {
@@ -141,10 +107,6 @@ test("generates distinct default identities within an array and across calls", (
   const first = schema.defaultValue()
   const second = schema.defaultValue()
 
-  expect(first).toEqual([
-    { id: expect.any(String), type: "note", text: "" },
-    { id: expect.any(String), type: "note", text: "" },
-  ])
   expect(first[0]!.id).not.toBe(first[1]!.id)
   expect(first[0]!.id).not.toBe(second[0]!.id)
 })

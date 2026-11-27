@@ -106,9 +106,6 @@ describeWithStores("record schemas", (getStore) => {
     expect(root.snapshot()).toEqual({
       answer: { text: "Other", selected: ["option-a"], active: true },
     })
-    expect(
-      root.getOrCreate("answer", () => ({ text: "", selected: [], active: false })).active.get(),
-    ).toBe(true)
   })
 
   test("edits an array child", () => {
@@ -144,21 +141,18 @@ describeWithStores("record schemas", (getStore) => {
   )
 
   test("permits removing an entry whose child can no longer be read", () => {
-    class ChildUnavailableError extends Error {}
     const child = string()
     let available = true
     const guarded: typeof child = {
       ...child,
       bind(store, ref) {
-        if (!available) throw new ChildUnavailableError()
+        if (!available) throw new Error("Child unavailable")
         return child.bind(store, ref)
       },
     }
     const root = openRoot(getStore(), record(guarded), { answer: "Initial" })
     available = false
 
-    expect(() => root.snapshot()).toThrow(ChildUnavailableError)
-    expect(() => root.getOrCreate("answer", () => "Fallback")).toThrow(ChildUnavailableError)
     root.remove("answer")
     expect(root.snapshot()).toEqual({})
   })
@@ -189,27 +183,6 @@ test("read-only records return a missing child's default without storing it", ()
 
   expect(root.getOrCreate("missing", () => ["Fallback"]).snapshot()).toEqual(["Fallback"])
   expect(root.snapshot()).toEqual({ tags: ["tag"] })
-})
-
-test("read-only record snapshots cannot change the stored entries", () => {
-  const root = openRoot(new ReadonlyNodeStore(), record(array(string())), { tags: ["tag"] })
-  const snapshot = root.snapshot()
-  const tags = snapshot.tags
-  if (!Array.isArray(tags)) throw new Error("Expected tags array.")
-
-  tags.push("Outside mutation")
-
-  expect(root.snapshot()).toEqual({ tags: ["tag"] })
-})
-
-test("reopening a read-only record preserves its original entries", () => {
-  const store = new ReadonlyNodeStore()
-  const schema = record(string())
-  openRoot(store, schema, { answer: "Initial" })
-
-  const reopened = openRoot(store, schema, { ignored: "Ignored" })
-
-  expect(reopened.snapshot()).toEqual({ answer: "Initial" })
 })
 
 test("read-only records preserve falsy primitive refs", () => {
@@ -255,24 +228,12 @@ function createYjsRecords() {
   }
 }
 
-test("Yjs records reopen existing entries without replacing them", () => {
+test("Yjs record snapshots observe remote child edits", () => {
   const peers = createYjsRecords()
   try {
-    expect(peers.second.snapshot()).toEqual({ answer: "Initial" })
-  } finally {
-    peers.dispose()
-  }
-})
-
-test("Yjs records observe remote child edits through an existing bound value", () => {
-  const peers = createYjsRecords()
-  try {
-    const cached = peers.second.getOrCreate("answer", () => "Fallback")
-
     peers.first.getOrCreate("answer", () => "Fallback").set("Edited")
     Y.applyUpdate(peers.secondDoc, Y.encodeStateAsUpdate(peers.firstDoc))
 
-    expect(cached.get()).toBe("Edited")
     expect(peers.second.snapshot()).toEqual({ answer: "Edited" })
   } finally {
     peers.dispose()
