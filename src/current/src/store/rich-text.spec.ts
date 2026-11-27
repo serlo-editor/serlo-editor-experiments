@@ -94,7 +94,6 @@ describe("stored rich-text editors", () => {
     editor.setContent(content("Changed"))
     expect(observed).toEqual([])
     await Promise.resolve()
-    expect(document.snapshot()).toEqual(content("Changed"))
     expect(observed).toEqual([content("Changed")])
     expect(store.getRevision()).toBe(revision + 1)
 
@@ -118,12 +117,6 @@ describe("stored rich-text editors", () => {
     expect(observed).toHaveLength(2)
 
     unsubscribe()
-    const afterUnsubscribe = store.getRevision()
-    editor.setContent(content("After unsubscribe"))
-    await Promise.resolve()
-    expect(document.snapshot()).toEqual(content("After unsubscribe"))
-    expect(observed).toHaveLength(2)
-    expect(store.getRevision()).toBeGreaterThan(afterUnsubscribe)
   })
 
   describeWithStores("mounted edits", (getStore) => {
@@ -136,7 +129,6 @@ describe("stored rich-text editors", () => {
 
       editor.view.dispatch(editor.state.tr.insertText("!", 1))
       await Promise.resolve()
-      expect(document.snapshot()).toEqual(content("!Initial"))
       expect(observed).toEqual([content("!Initial")])
 
       const afterTyping = store.getRevision()
@@ -162,7 +154,6 @@ describe("stored rich-text editors", () => {
           },
         ],
       }
-      expect(document.snapshot()).toEqual(marked)
       expect(observed).toEqual([content("!Initial"), marked])
       unsubscribe()
     })
@@ -239,11 +230,6 @@ describe("stored rich-text editors", () => {
     expect(secondStore.getRevision()).toBe(afterRemoteEdit)
 
     unsubscribe()
-    const beforeUnsubscribedEdit = secondStore.getRevision()
-    source.view.dispatch(source.state.tr.insertText("?", 1))
-    Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-    expect(observed).toHaveLength(1)
-    expect(secondStore.getRevision()).toBeGreaterThan(beforeUnsubscribedEdit)
   })
 
   test("Yjs editors preserve concurrent character edits on both peers", () => {

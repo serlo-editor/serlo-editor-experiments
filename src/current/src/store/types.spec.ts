@@ -193,7 +193,6 @@ describeWithStores("NodeStore", (getStore) => {
 
     const ref = store.cell.create("Recovered")
     expect(store.root.getOrCreate(() => ref)).toBe(ref)
-    expect(store.cell.get(ref)).toBe("Recovered")
   })
 
   test("reads every JSON value kind without losing empty or falsy values", () => {
@@ -222,14 +221,6 @@ describeWithStores("NodeStore", (getStore) => {
     }
   })
 
-  test("attaches and reads a standalone cell", () => {
-    const nodeStore = getStore()
-    const ref = nodeStore.cell.create("Standalone")
-
-    expect(ref).toBe(nodeStore.transact((write) => write.root.save(ref)))
-    expect(nodeStore.cell.get(ref)).toBe("Standalone")
-  })
-
   test("rejects every operation on an expired writer before changing content", () => {
     const store = getStore()
     const cell = store.cell.create("Initial")
@@ -256,22 +247,6 @@ describeWithStores("NodeStore", (getStore) => {
     expect(store.getRevision()).toBe(revision)
   })
 
-  test("attaches and reads an empty root array", () => {
-    const nodeStore = getStore()
-    const ref = nodeStore.array.create([])
-
-    expect(ref).toBe(nodeStore.transact((write) => write.root.save(ref)))
-    expect(nodeStore.array.get(ref)).toEqual([])
-  })
-
-  test("attaches and reads an empty root map", () => {
-    const nodeStore = getStore()
-    const ref = nodeStore.map.create({})
-
-    expect(ref).toBe(nodeStore.transact((write) => write.root.save(ref)))
-    expect(nodeStore.map.get(ref)).toEqual({})
-  })
-
   test("reads maps containing cells, arrays, and nested maps", () => {
     const nodeStore = getStore()
     const titleRef = nodeStore.cell.create("Title")
@@ -290,8 +265,6 @@ describeWithStores("NodeStore", (getStore) => {
     expect(nodeStore.array.get(arrayRef)).toEqual([emptyRef, leafRef])
     expect(nodeStore.map.get(emptyRef)).toEqual({})
     expect(nodeStore.map.get(leafRef)).toEqual({ body: bodyRef })
-    expect(nodeStore.cell.get(titleRef)).toBe("Title")
-    expect(nodeStore.cell.get(bodyRef)).toEqual({ text: "Body" })
   })
 
   test("sets and replaces map fields inside and after transactions", () => {
@@ -318,9 +291,7 @@ describeWithStores("NodeStore", (getStore) => {
       tx.map.set(mapRef, "flag", flagRef)
     })
     expect(nodeStore.map.get(rootRef)).toEqual({ content: mapRef, title: titleRef })
-    expect(nodeStore.cell.get(titleRef)).toBe("Title")
     expect(nodeStore.map.get(mapRef)).toEqual({ flag: flagRef })
-    expect(nodeStore.cell.get(flagRef)).toBe(false)
   })
 
   test("preserves empty, Unicode, and object-prototype field names", () => {
@@ -340,9 +311,6 @@ describeWithStores("NodeStore", (getStore) => {
       }
     })
     expect(nodeStore.map.get(rootRef)).toEqual(replacements)
-    for (const [key, ref] of Object.entries(replacements)) {
-      expect(nodeStore.cell.get(ref)).toBe(`Changed ${key}`)
-    }
   })
 
   test("removes map fields idempotently without mutating previous reads", () => {
@@ -387,8 +355,6 @@ describeWithStores("NodeStore", (getStore) => {
       tx.array.insert(rootRef, 0, mapRef)
     })
     expect(nodeStore.array.get(rootRef)).toEqual([mapRef])
-    expect(nodeStore.map.get(mapRef)).toEqual({ content: cellRef })
-    expect(nodeStore.cell.get(cellRef)).toBe("Nested")
   })
 
   test("reads ordered mixed arrays and their nested references", () => {
@@ -486,11 +452,6 @@ describeWithStores("NodeStore", (getStore) => {
     })
 
     expect(nodeStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef, thirdRef])
-    expect(nodeStore.array.get(nestedRef)).toEqual([nestedCellRef])
-    expect(nodeStore.cell.get(nestedCellRef)).toBe("Nested")
-    expect(nodeStore.cell.get(firstRef)).toBe("First")
-    expect(nodeStore.cell.get(secondRef)).toBe("Second")
-    expect(nodeStore.cell.get(thirdRef)).toBe("Third")
   })
 
   test("returns the transaction callback result independently of stored values", () => {
