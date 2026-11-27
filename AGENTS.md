@@ -9,4 +9,5 @@
 - Do not add runtime checks or tests for invalid arguments that TypeScript already rejects in typed code. Keep runtime validation for data outside TypeScript's guarantees, such as persisted or remote data, and for invalid values allowed by the types.
 - Keep spec files focused on their own module's public behavior. Assert observable results after calls, not implementation details or internals of other modules. Minimize redundant cases; retain type tests where types are the contract (for example, branded types).
 - Run `bun run fix` after every change to check formatting and linting. For experiment changes, run it from the affected package using `bun run --cwd <package-path> fix`.
+- Use port 3000 by default for dev servers.
 - For browser E2E on this workstation, use Bun.WebView with `BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell"` and Chrome backend `argv: ["--no-sandbox", "--disable-dev-shm-usage"]`. This uses the MS Playwright-installed headless-shell binary, not the Playwright API or a separate Chromium installation.
