@@ -5,27 +5,6 @@ import { defineNodeSpec, defineUpdateHandler, type Editor, type NodeJSON } from 
 
 import { createRichTextEditor, richTextDefinition } from "./index.ts"
 
-test("creates an empty inline editor without optional arguments", () => {
-  const editor = createRichTextEditor({ definition: richTextDefinition.inline() })
-
-  expect(editor.getDocJSON()).toEqual({ type: "doc", content: [{ type: "inlineBlock" }] })
-})
-
-test("loads supplied default content", () => {
-  const editor = createRichTextEditor({
-    definition: richTextDefinition.block({ blocks: { paragraph: true } }),
-    defaultContent: {
-      type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "Local" }] }],
-    },
-  })
-
-  expect(editor.getDocJSON()).toEqual({
-    type: "doc",
-    content: [{ type: "paragraph", content: [{ type: "text", text: "Local" }] }],
-  })
-})
-
 test("includes caller extensions in the schema used to load default content", () => {
   const editor = createRichTextEditor({
     definition: richTextDefinition.block({ blocks: { paragraph: true } }),

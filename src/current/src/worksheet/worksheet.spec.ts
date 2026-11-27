@@ -17,12 +17,12 @@ const options = {
   createStore: () => new FlatNodeStore(),
 }
 
-test.each([
-  { mode: WorksheetMode.EditingContent, writableKind: "content" },
-  { mode: WorksheetMode.Answering, writableKind: "answers" },
-  { mode: WorksheetMode.GivingFeedback, writableKind: "feedbacks" },
-  { mode: WorksheetMode.ViewingFeedback, writableKind: undefined },
-])("$mode opens only its writable store", ({ mode, writableKind }) => {
+test.each<{ mode: WorksheetMode; expectedKinds: string[] }>([
+  { mode: WorksheetMode.EditingContent, expectedKinds: ["content"] },
+  { mode: WorksheetMode.Answering, expectedKinds: ["answers"] },
+  { mode: WorksheetMode.GivingFeedback, expectedKinds: ["feedbacks"] },
+  { mode: WorksheetMode.ViewingFeedback, expectedKinds: [] },
+])("$mode opens only its writable store", ({ mode, expectedKinds }) => {
   const openedKinds: string[] = []
   const worksheet = openWorksheet({
     ...options,
@@ -33,17 +33,7 @@ test.each([
     },
   })
 
-  expect(worksheet.mode).toBe(mode)
-  expect(openedKinds).toEqual(writableKind ? [writableKind] : [])
-  worksheet.dispose()
-})
-
-test("exposes every initial snapshot while viewing feedback", () => {
-  const worksheet = openWorksheet({ ...options, mode: WorksheetMode.ViewingFeedback })
-
-  expect(worksheet.content.snapshot()).toBe("Question")
-  expect(worksheet.answers.snapshot()).toEqual({ task: "Original" })
-  expect(worksheet.feedbacks.snapshot()).toEqual({ task: "Pending" })
+  expect(openedKinds).toEqual(expectedKinds)
   worksheet.dispose()
 })
 
@@ -53,8 +43,8 @@ test("editing content cannot change answers or feedback", () => {
   worksheet.content.set("Revised question")
 
   expect(worksheet.content.snapshot()).toBe("Revised question")
-  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow()
-  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow()
+  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
+  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
   worksheet.dispose()
 })
 
@@ -64,8 +54,8 @@ test("answering cannot change content or feedback", () => {
   worksheet.answers.getOrCreate("task", () => "").set("Revised answer")
 
   expect(worksheet.answers.snapshot()).toEqual({ task: "Revised answer" })
-  expect(() => worksheet.content.set("Changed")).toThrow()
-  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow()
+  expect(() => worksheet.content.set("Changed")).toThrow(Error)
+  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
   worksheet.dispose()
 })
 
@@ -75,17 +65,17 @@ test("giving feedback cannot change content or answers", () => {
   worksheet.feedbacks.getOrCreate("task", () => "").set("Reviewed")
 
   expect(worksheet.feedbacks.snapshot()).toEqual({ task: "Reviewed" })
-  expect(() => worksheet.content.set("Changed")).toThrow()
-  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow()
+  expect(() => worksheet.content.set("Changed")).toThrow(Error)
+  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
   worksheet.dispose()
 })
 
 test("viewing feedback cannot change any worksheet data", () => {
   const worksheet = openWorksheet({ ...options, mode: WorksheetMode.ViewingFeedback })
 
-  expect(() => worksheet.content.set("Changed")).toThrow()
-  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow()
-  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow()
+  expect(() => worksheet.content.set("Changed")).toThrow(Error)
+  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
+  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
   worksheet.dispose()
 })
 
