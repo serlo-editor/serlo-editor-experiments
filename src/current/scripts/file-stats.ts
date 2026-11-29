@@ -18,6 +18,8 @@ const packagePath = relative(repoDir, packageDir)
 type Cluster =
   | "Production"
   | "Tests"
+  | "E2E-Tests"
+  | "Stories"
   | "Test support"
   | "Configuration"
   | "Documentation"
@@ -26,6 +28,8 @@ type Cluster =
 const clusters: Cluster[] = [
   "Production",
   "Tests",
+  "E2E-Tests",
+  "Stories",
   "Test support",
   "Configuration",
   "Documentation",
@@ -69,6 +73,8 @@ async function collectStats(current: string[], changes: Change[]): Promise<Recor
   const stats: Record<Cluster, Stats> = {
     Production: emptyStats(),
     Tests: emptyStats(),
+    "E2E-Tests": emptyStats(),
+    Stories: emptyStats(),
     "Test support": emptyStats(),
     Configuration: emptyStats(),
     Documentation: emptyStats(),
@@ -198,6 +204,7 @@ function includedPath(path: string): boolean {
 function classify(path: string): Cluster {
   const local = relative(packageDir, join(repoDir, path))
   const name = basename(local)
+  if (local.startsWith("gallery/")) return "Tooling"
   if (
     path === "AGENTS.md" ||
     path === "README.md" ||
@@ -207,6 +214,8 @@ function classify(path: string): Cluster {
   )
     return "Documentation"
   if (/\.spec\.tsx?$/.test(name)) return "Tests"
+  if (name.endsWith(".stories.e2e.ts")) return "E2E-Tests"
+  if (name.endsWith(".stories.tsx")) return "Stories"
   if (local.startsWith("src/test-utils/")) return "Test support"
   if (
     name === "package.json" ||
