@@ -1,9 +1,8 @@
-import { Editor, SerloEditor, WorksheetMode } from "@editor/worksheet"
-import { useEffect, useState } from "react"
+import type { SnapshotOf } from "@editor/schema"
+import { createEditorStory } from "@editor/test-utils/editor-story"
+import { WorksheetMode } from "@editor/worksheet"
 
 import { RichTextBlock } from "./RichTextBlock.tsx"
-
-const schema = RichTextBlock
 const example = {
   type: "doc",
   content: [
@@ -19,24 +18,18 @@ const example = {
   ],
 }
 
-function RichTextStory({ mode }: { mode: WorksheetMode }) {
-  const [editor, setEditor] = useState<Editor<typeof schema> | null>(null)
-  useEffect(() => {
-    const next = new Editor({
-      schema,
-      mode,
-      initialContent: { id: "test", type: "text", content: example },
-    })
-    setEditor(next)
-    return () => next.dispose()
-  }, [mode])
-  return editor ? <SerloEditor editor={editor} /> : null
-}
+const content = { id: "test", type: "text", content: example } satisfies SnapshotOf<
+  typeof RichTextBlock
+>
 
-export function Authoring() {
-  return <RichTextStory mode={WorksheetMode.EditingContent} />
-}
+export const Authoring = createEditorStory({
+  schema: RichTextBlock,
+  content,
+  mode: WorksheetMode.EditingContent,
+})
 
-export function Learner() {
-  return <RichTextStory mode={WorksheetMode.Answering} />
-}
+export const Learner = createEditorStory({
+  schema: RichTextBlock,
+  content,
+  mode: WorksheetMode.Answering,
+})
