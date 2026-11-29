@@ -1,0 +1,99 @@
+.example h2 {
+  margin: 0;
+}
+
+.example > p {
+  color: var(--color-text-muted);
+}
+
+.labels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.example [data-scroll-sync] {
+  height: 620px;
+  background: var(--color-surface-subtle);
+}
+
+.example [data-scroll-sync-frame]:last-child {
+  position: relative;
+  width: min(380px, calc(100% - 16px));
+  height: min(560px, calc(100% - 32px));
+  justify-self: center;
+  align-self: center;
+  /* Inset scrollbar track to keep it clear of rounded bezel. */
+  padding: 24px 2px;
+  border: 7px solid var(--color-text);
+  border-radius: 48px;
+  background: var(--color-surface);
+}
+
+.example [data-scroll-sync-frame]:last-child::before,
+.example [data-scroll-sync-frame]:last-child::after {
+  position: absolute;
+  left: -11px;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+  background: var(--color-text);
+  content: "";
+}
+
+.example [data-scroll-sync-frame]:last-child::before {
+  top: 12%;
+  height: 7%;
+}
+
+.example [data-scroll-sync-frame]:last-child::after {
+  top: 22%;
+  height: 9%;
+}
+
+.example [data-scroll-sync-frame]:last-child [data-scroll-sync-pane] {
+  overflow-x: hidden;
+  border-radius: 36px;
+  background: var(--color-surface);
+}
+
+.outline,
+.worksheet {
+  padding: 16px;
+}
+
+.outline {
+  background: var(--color-surface-subtle);
+}
+
+.card,
+.article {
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.card {
+  min-height: 160px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.article {
+  min-height: 190px;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.card h3,
+.article h3 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+
+.card p,
+.article p {
+  margin: 0;
+}
