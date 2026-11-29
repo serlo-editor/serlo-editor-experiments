@@ -7,11 +7,5 @@ export {
   type Worksheet,
   type WorksheetOptions,
 } from "./editor.ts"
-export {
-  EditorContext,
-  WorksheetContext,
-  WorksheetRevisionProvider,
-  useEditor,
-  useWorksheet,
-} from "./context.ts"
+export { EditorContext, useEditor } from "./context.ts"
 export { SerloEditor } from "./SerloEditor.tsx"
