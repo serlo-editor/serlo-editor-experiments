@@ -9,12 +9,20 @@ import { $ } from "bun"
 const packageDir = resolve(import.meta.dirname, "..")
 const repoDir = resolve(packageDir, "../..")
 const packagePath = relative(repoDir, packageDir)
-type Cluster = "Production" | "Tests" | "Test support" | "Configuration" | "Tooling" | "Other"
+type Cluster =
+  | "Production"
+  | "Tests"
+  | "Test support"
+  | "Configuration"
+  | "Documentation"
+  | "Tooling"
+  | "Other"
 const clusters: Cluster[] = [
   "Production",
   "Tests",
   "Test support",
   "Configuration",
+  "Documentation",
   "Tooling",
   "Other",
 ]
@@ -30,24 +38,30 @@ type Change = { before?: string; after?: string }
 async function main() {
   const paths = splitNull(
     (
-      await $`git -C ${repoDir} ls-files --cached --others --exclude-standard -z -- ${packagePath}`.quiet()
+      await $`git -C ${repoDir} ls-files --cached --others --exclude-standard -z -- ${packagePath} docs AGENTS.md README.md`.quiet()
     ).stdout,
-  )
+  ).filter(includedPath)
   const existing = await Promise.all(paths.map((path) => Bun.file(join(repoDir, path)).exists()))
   const current = paths.filter((_, index) => existing[index])
   const changes = parseStatus(
     splitNull(
       (
-        await $`git -C ${repoDir} status --porcelain=v1 -z --untracked-files=all -- ${packagePath}`.quiet()
+        await $`git -C ${repoDir} status --porcelain=v1 -z --untracked-files=all -- ${packagePath} docs AGENTS.md README.md`.quiet()
       ).stdout,
     ),
   )
+    .map((change) => ({
+      ...(change.before && includedPath(change.before) ? { before: change.before } : {}),
+      ...(change.after && includedPath(change.after) ? { after: change.after } : {}),
+    }))
+    .filter((change) => change.before || change.after)
   const emptyStats = () => ({ files: 0, deltaFiles: 0, lines: 0, deltaLines: 0, skipped: 0 })
   const stats: Record<Cluster, Stats> = {
     Production: emptyStats(),
     Tests: emptyStats(),
     "Test support": emptyStats(),
     Configuration: emptyStats(),
+    Documentation: emptyStats(),
     Tooling: emptyStats(),
     Other: emptyStats(),
   }
@@ -156,9 +170,27 @@ function formatDelta(value: number): string {
   return color ? `${color}${text}\x1b[39m` : text
 }
 
+function includedPath(path: string): boolean {
+  return (
+    path.startsWith(`${packagePath}/`) ||
+    path === "AGENTS.md" ||
+    path === "README.md" ||
+    (path.startsWith("docs/") && path.endsWith(".md"))
+  )
+}
+
 function classify(path: string): Cluster {
   const local = relative(packageDir, join(repoDir, path))
   const name = basename(local)
+  if (
+    path === "AGENTS.md" ||
+    path === "README.md" ||
+    (path.startsWith("docs/") && name.endsWith(".md")) ||
+    local === "AGENTS.md" ||
+    local === "README.md" ||
+    (local.startsWith("docs/") && name.endsWith(".md"))
+  )
+    return "Documentation"
   if (/\.spec\.tsx?$/.test(name)) return "Tests"
   if (local.startsWith("src/test-utils/")) return "Test support"
   if (
