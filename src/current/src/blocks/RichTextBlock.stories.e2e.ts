@@ -8,8 +8,10 @@ import {
 } from "@editor/test-utils/gallery-e2e"
 
 test("authoring content is editable; learner content is read-only", async () => {
-  const content = "Write formatted learning content."
   await using view = createE2EView()
+
+  const content = "Write formatted learning content."
+
   await navigateToStory(view, "blocks/RichTextBlock/Authoring")
   expect(await waitForContent(view, "[contenteditable=true]", content)).toContain(content)
   expect(await hasElement(view, "[role=toolbar]")).toBe(true)
