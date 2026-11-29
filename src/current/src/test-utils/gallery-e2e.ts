@@ -20,10 +20,6 @@ export async function navigateToStory(view: Bun.WebView, storyId: string) {
   throw new Error(`Story did not render: ${storyId}`)
 }
 
-export function hasElement(view: Bun.WebView, selector: string) {
-  return view.evaluate<boolean>(`document.querySelector(${JSON.stringify(selector)}) !== null`)
-}
-
 export async function waitForContent(view: Bun.WebView, selector: string, content: string) {
   for (let attempt = 0; attempt < 50; attempt++) {
     const text = await view.evaluate<string | null>(
@@ -33,4 +29,8 @@ export async function waitForContent(view: Bun.WebView, selector: string, conten
     await Bun.sleep(100)
   }
   return null
+}
+
+export function hasElement(view: Bun.WebView, selector: string) {
+  return view.evaluate<boolean>(`document.querySelector(${JSON.stringify(selector)}) !== null`)
 }
