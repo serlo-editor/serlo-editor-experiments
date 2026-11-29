@@ -2,6 +2,39 @@ import { expect, test } from "bun:test"
 
 import { createE2EView, navigateToStory } from "@editor/test-utils/gallery-e2e"
 
+test("mode controls show edit, preview, or both panes", async () => {
+  await using view = createE2EView()
+  await navigateToStory(
+    view,
+    "blocks/shared-components/synced-editor-preview/SyncedEditorPreview/Worksheet",
+  )
+
+  const visiblePanes = () =>
+    view.evaluate<boolean[]>(`Array.from(document.querySelectorAll('[data-scroll-sync-frame]'),
+      (frame) => frame.getClientRects().length > 0)`)
+  const selected = (label: string) =>
+    view.evaluate<boolean>(
+      `document.querySelector('button[aria-label="${label}"]').getAttribute('aria-pressed') === 'true'`,
+    )
+  const select = (label: string) =>
+    view.evaluate(`document.querySelector('button[aria-label="${label}"]').click()`)
+
+  expect(await visiblePanes()).toEqual([true, true])
+  expect(await selected("Edit and preview")).toBe(true)
+
+  await select("Edit only")
+  expect(await visiblePanes()).toEqual([true, false])
+  expect(await selected("Edit only")).toBe(true)
+
+  await select("Preview only")
+  expect(await visiblePanes()).toEqual([false, true])
+  expect(await selected("Preview only")).toBe(true)
+
+  await select("Edit and preview")
+  expect(await visiblePanes()).toEqual([true, true])
+  expect(await selected("Edit and preview")).toBe(true)
+})
+
 test("scrolling either pane moves its partner through the worksheet", async () => {
   await using view = createE2EView()
   await navigateToStory(

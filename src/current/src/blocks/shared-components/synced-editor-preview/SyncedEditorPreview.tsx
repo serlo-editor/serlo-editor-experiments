@@ -1,10 +1,21 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { faPen, faTableColumns, faTabletScreenButton } from "@fortawesome/free-solid-svg-icons"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
 
 import styles from "./SyncedEditorPreview.module.css"
 
+type Mode = "edit" | "both" | "preview"
+
+const modes: { mode: Mode; label: string; icon: typeof faPen }[] = [
+  { mode: "edit", label: "Edit only", icon: faPen },
+  { mode: "both", label: "Edit and preview", icon: faTableColumns },
+  { mode: "preview", label: "Preview only", icon: faTabletScreenButton },
+]
+
 export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactNode] }) {
+  const [mode, setMode] = useState<Mode>("both")
   const left = useRef<HTMLDivElement>(null)
   const right = useRef<HTMLDivElement>(null)
 
@@ -112,14 +123,30 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
 
   return (
     <div className={styles.syncedEditorPreview} data-scroll-sync>
-      <div className={styles.frame} data-scroll-sync-frame>
-        <div ref={left} className={styles.pane} data-scroll-sync-pane>
-          {children[0]}
-        </div>
+      <div className={styles.toolbar} role="group" aria-label="Visible panes">
+        {modes.map(({ mode: option, label, icon }) => (
+          <button
+            key={option}
+            type="button"
+            title={label}
+            aria-label={label}
+            aria-pressed={mode === option}
+            onClick={() => setMode(option)}
+          >
+            <FontAwesomeIcon icon={icon} />
+          </button>
+        ))}
       </div>
-      <div className={styles.frame} data-scroll-sync-frame>
-        <div ref={right} className={styles.pane} data-scroll-sync-pane>
-          {children[1]}
+      <div className={styles.frames} data-mode={mode}>
+        <div className={styles.frame} data-scroll-sync-frame hidden={mode === "preview"}>
+          <div ref={left} className={styles.pane} data-scroll-sync-pane>
+            {children[0]}
+          </div>
+        </div>
+        <div className={styles.frame} data-scroll-sync-frame hidden={mode === "edit"}>
+          <div ref={right} className={styles.pane} data-scroll-sync-pane>
+            {children[1]}
+          </div>
         </div>
       </div>
     </div>

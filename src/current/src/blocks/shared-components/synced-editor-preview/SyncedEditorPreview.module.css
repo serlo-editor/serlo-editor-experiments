@@ -1,7 +1,52 @@
 .syncedEditorPreview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.toolbar button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.toolbar button[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.toolbar button:hover:not([aria-pressed="true"]) {
+  background: var(--color-surface-subtle);
+}
+
+.toolbar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.frames {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 0;
+}
+
+.frames[data-mode="edit"],
+.frames[data-mode="preview"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .frame {
