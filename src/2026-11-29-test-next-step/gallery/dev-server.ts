@@ -10,7 +10,7 @@ async function build() {
   const result = await Bun.build({
     entrypoints: ["./gallery/index.html"],
     target: "browser",
-    outdir: "./gallery/dist",
+    outdir: "./dist",
     plugins: [storyRegistryPlugin],
   })
   if (!result.success) {
@@ -54,10 +54,7 @@ const server = Bun.serve({
 
 let timer: ReturnType<typeof setTimeout> | undefined
 const watchers = ["./gallery", "./src"].map((directory) =>
-  watch(directory, { recursive: true }, (_event, filename) => {
-    if (directory === "./gallery" && (filename === "dist" || filename?.startsWith("dist/"))) {
-      return
-    }
+  watch(directory, { recursive: true }, () => {
     clearTimeout(timer)
     timer = setTimeout(() => void build(), 100)
   }),

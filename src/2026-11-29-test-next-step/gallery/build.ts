@@ -3,7 +3,7 @@ import { storyRegistryPlugin } from "./story-registry"
 const result = await Bun.build({
   entrypoints: ["./gallery/index.html"],
   target: "browser",
-  outdir: "./gallery/dist",
+  outdir: "./dist",
   minify: true,
   plugins: [storyRegistryPlugin],
 })
