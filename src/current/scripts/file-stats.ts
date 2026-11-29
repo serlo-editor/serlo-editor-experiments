@@ -118,20 +118,23 @@ async function main() {
     ["Files".padStart(12), ...(showChanges ? ["Δ files".padStart(12)] : [])].join(" "),
     ["Code lines".padStart(12), ...(showChanges ? ["Δ code lines".padStart(12)] : [])].join(" "),
   ]
-  const printRow = (row: Stats & { label: string }) =>
+  const emphasis = Bun.color("white", "ansi") ? "\x1b[1;3m" : ""
+  const printRow = (row: Stats & { label: string }) => {
+    const text = cells([
+      row.label.padEnd(14),
+      [String(row.files).padStart(12), ...(showChanges ? [formatDelta(row.deltaFiles)] : [])].join(
+        " ",
+      ),
+      [String(row.lines).padStart(12), ...(showChanges ? [formatDelta(row.deltaLines)] : [])].join(
+        " ",
+      ),
+    ])
     console.log(
-      cells([
-        row.label.padEnd(14),
-        [
-          String(row.files).padStart(12),
-          ...(showChanges ? [formatDelta(row.deltaFiles)] : []),
-        ].join(" "),
-        [
-          String(row.lines).padStart(12),
-          ...(showChanges ? [formatDelta(row.deltaLines)] : []),
-        ].join(" "),
-      ]),
+      emphasis && (row.label === "Production" || row.label === "Total")
+        ? `${emphasis}${text}\x1b[22;23m`
+        : text,
     )
+  }
 
   console.log(border("┌", "┬", "┐"))
   console.log(cells(heading))
@@ -150,7 +153,7 @@ function formatDelta(value: number): string {
   const text = (value > 0 ? `+${value}` : String(value)).padStart(12)
   if (value === 0) return text
   const color = Bun.color(value > 0 ? "green" : "red", "ansi")
-  return color ? `${color}${text}\x1b[0m` : text
+  return color ? `${color}${text}\x1b[39m` : text
 }
 
 function classify(path: string): Cluster {
