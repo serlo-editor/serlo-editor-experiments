@@ -1,28 +1,12 @@
-.example h2 {
-  margin: 0;
-}
-
-.example > p {
-  color: var(--color-text-muted);
-}
-
-.labels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 8px;
-  font-weight: 700;
-}
-
 .example [data-scroll-sync] {
-  height: 620px;
+  height: max(620px, calc(100dvh - 112px));
   background: var(--color-surface-subtle);
 }
 
 .example [data-scroll-sync-frame]:last-child {
   position: relative;
   width: min(380px, calc(100% - 16px));
-  height: min(560px, calc(100% - 32px));
+  height: calc(100% - 32px);
   justify-self: center;
   align-self: center;
   /* Inset scrollbar track to keep it clear of rounded bezel. */

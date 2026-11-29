@@ -50,12 +50,6 @@ const sections = [
 export function Worksheet() {
   return (
     <div className={styles.example}>
-      <h2>Bee worksheet</h2>
-      <p>Scroll either pane to follow matching sections in the outline and phone preview.</p>
-      <div className={styles.labels} aria-hidden="true">
-        <span>Outline</span>
-        <span>Phone preview</span>
-      </div>
       <SyncedEditorPreview>
         <div className={styles.outline}>
           {sections.map((section) => (
