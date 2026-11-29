@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
 
+/**
+ * Count files and cloc code lines by cluster in src/current and repository documentation.
+ * Show net changes against HEAD for staged, unstaged, and non-ignored untracked files.
+ * Requires Git and cloc; run with `bun run --cwd src/current file-stats`.
+ */
+
 import { mkdtemp, mkdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, dirname, join, relative, resolve } from "node:path"
