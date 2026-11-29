@@ -1,1 +1,1 @@
-export { describeWithStores } from "./test-with-stores.ts"
+export { describeWithStores } from "./describe-with-stores.ts"

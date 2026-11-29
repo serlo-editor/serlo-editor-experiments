@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { FlatDocumentStore } from "./flat.ts"
+import { FlatDocumentStore } from "./flat-document-store.ts"
 
 test("rejects a root reference from another flat store without replacing the current root", () => {
   const first = new FlatDocumentStore()

@@ -5,10 +5,10 @@ import { type Awareness, defineYjs } from "prosekit/extensions/yjs"
 import { prosemirrorToYXmlFragment, yXmlFragmentToProseMirrorRootNode } from "y-prosemirror"
 import * as Y from "yjs"
 
-import { ChangeTracker } from "./change-tracker.ts"
-import { createEditorSpecificAwareness } from "./editor-awareness.ts"
+import { createEditorSpecificAwareness } from "./editor-scoped-awareness.ts"
+import { withWriter } from "./guarded-writer.ts"
+import { ChangeTracker } from "./revision-tracker.ts"
 import type { NodeKind, DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
-import { withWriter } from "./writer.ts"
 
 type YArray = Y.Array<YjsNodeRef>
 type YMap = Y.Map<YjsNodeRef>

@@ -3,7 +3,7 @@ import { expect, test } from "bun:test"
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
 
-import { createEditorSpecificAwareness } from "./editor-awareness.ts"
+import { createEditorSpecificAwareness } from "./editor-scoped-awareness.ts"
 
 // Presence transport is shared; only cursor reads/writes are scoped to an editor.
 test("scopes local cursor updates without erasing other presence", () => {

@@ -4,9 +4,9 @@ import { definePlugin } from "prosekit/core"
 import type { Node as ProseMirrorNode } from "prosekit/pm/model"
 import { Plugin } from "prosekit/pm/state"
 
-import { ChangeTracker } from "./change-tracker.ts"
+import { withWriter } from "./guarded-writer.ts"
+import { ChangeTracker } from "./revision-tracker.ts"
 import type { NodeKind, DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
-import { withWriter } from "./writer.ts"
 
 type FlatNodeRefs = {
   [Kind in NodeKind]: Ref & Branded<string, Kind>
