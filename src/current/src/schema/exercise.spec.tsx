@@ -50,7 +50,7 @@ describeWithStores("exercise renderer", (getStore) => {
     const unit = { ...schema.createSnapshot({ question: "What?" }), id: "task" }
     return openWorksheet({
       mode,
-      createStore: getStore,
+      store: getStore(),
       contentSchema: schema,
       answersSchema,
       feedbacksSchema,

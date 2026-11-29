@@ -26,8 +26,8 @@ export interface WorksheetOptions<
 > {
   /** Controls presentation only; all sections remain writable. */
   mode: WorksheetMode
-  /** Application selects backend and provides a unique root name for shared Y.Doc. */
-  createStore: () => NodeStore<Refs>
+  /** Caller owns this store and its lifetime. */
+  store: NodeStore<Refs>
   contentSchema: ContentSchema
   answersSchema: AnswersSchema
   feedbacksSchema: FeedbacksSchema
@@ -53,7 +53,7 @@ export interface Worksheet<
   feedbacks: Feedbacks
   subscribe(listener: () => void): () => void
   getRevision(): number
-  /** Releases the store opened by this worksheet, not caller-owned Y.Doc or awareness. */
+  /** Detaches worksheet listeners; caller remains responsible for disposing the store. */
   dispose(): void
 }
 
@@ -87,7 +87,7 @@ export function openWorksheet<
   Refs extends NodeRefs,
 >({
   mode,
-  createStore,
+  store,
   contentSchema,
   answersSchema,
   feedbacksSchema,
@@ -97,7 +97,6 @@ export function openWorksheet<
   StoredValueOf<AnswersSchema>,
   StoredValueOf<FeedbacksSchema>
 > {
-  const store = createStore()
   const root = openRoot(
     store,
     object({ content: contentSchema, answers: answersSchema, feedbacks: feedbacksSchema }),
@@ -123,7 +122,6 @@ export function openWorksheet<
     dispose() {
       unsubscribe()
       listeners.clear()
-      store.dispose()
     },
   }
 }

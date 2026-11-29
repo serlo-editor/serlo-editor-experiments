@@ -18,35 +18,22 @@ const options = {
     answers: { task: "Original" },
     feedbacks: { task: "Pending" },
   },
-  createStore: () => new FlatNodeStore(),
 }
 
-test.each(Object.values(WorksheetMode))("%s opens one store for the complete worksheet", (mode) => {
-  let opened = 0
-  const worksheet = openWorksheet({
-    ...options,
-    mode,
-    createStore: () => {
-      opened++
-      return new FlatNodeStore()
-    },
-  })
-
-  expect(opened).toBe(1)
-  worksheet.dispose()
-})
-
 test("opens the initial content, answers, and feedback", () => {
-  const worksheet = openWorksheet({ ...options, mode: WorksheetMode.ViewingFeedback })
+  const store = new FlatNodeStore()
+  const worksheet = openWorksheet({ ...options, store, mode: WorksheetMode.ViewingFeedback })
 
   expect(worksheet.content.snapshot()).toBe("Question")
   expect(worksheet.answers.snapshot()).toEqual({ task: "Original" })
   expect(worksheet.feedbacks.snapshot()).toEqual({ task: "Pending" })
   worksheet.dispose()
+  store.dispose()
 })
 
 test.each(Object.values(WorksheetMode))("%s allows changes to every section", (mode) => {
-  const worksheet = openWorksheet({ ...options, mode })
+  const store = new FlatNodeStore()
+  const worksheet = openWorksheet({ ...options, store, mode })
 
   worksheet.content.set("Revised question")
   worksheet.answers.getOrCreate("task", () => "").set("Revised answer")
@@ -56,10 +43,12 @@ test.each(Object.values(WorksheetMode))("%s allows changes to every section", (m
   expect(worksheet.answers.snapshot()).toEqual({ task: "Revised answer" })
   expect(worksheet.feedbacks.snapshot()).toEqual({ task: "Reviewed" })
   worksheet.dispose()
+  store.dispose()
 })
 
 test("publishes changes from all sections until unsubscribed", () => {
-  const worksheet = openWorksheet({ ...options, mode: WorksheetMode.ViewingFeedback })
+  const store = new FlatNodeStore()
+  const worksheet = openWorksheet({ ...options, store, mode: WorksheetMode.ViewingFeedback })
   const revisions: number[] = []
   const unsubscribe = worksheet.subscribe(() => revisions.push(worksheet.getRevision()))
   const initialRevision = worksheet.getRevision()
@@ -81,6 +70,7 @@ test("publishes changes from all sections until unsubscribed", () => {
 
   expect(revisions).toHaveLength(3)
   worksheet.dispose()
+  store.dispose()
 })
 
 test("switching modes keeps the same store and edited content", async () => {
@@ -97,16 +87,14 @@ test("switching modes keeps the same store and edited content", async () => {
   const host = document.createElement("div")
   document.body.append(host)
   const reactRoot = createRoot(host)
-  let opened = 0
+  const store = new FlatNodeStore()
+  const dispose = spyOn(store, "dispose")
 
   function SessionView() {
     const { worksheet, switchMode } = useWorksheetSession({
       ...options,
       mode: WorksheetMode.EditingContent,
-      createStore: () => {
-        opened++
-        return new FlatNodeStore()
-      },
+      store,
     })
     return createElement(
       "button",
@@ -127,9 +115,10 @@ test("switching modes keeps the same store and edited content", async () => {
     flushSync(() => host.querySelector("button")?.click())
 
     expect(host.textContent).toBe("answering: Revised question")
-    expect(opened).toBe(1)
+    expect(dispose).not.toHaveBeenCalled()
   } finally {
     flushSync(() => reactRoot.unmount())
+    store.dispose()
     await window.happyDOM.close()
     for (const [key, descriptor] of globals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)
@@ -138,16 +127,18 @@ test("switching modes keeps the same store and edited content", async () => {
   }
 })
 
-test("disposing a worksheet releases its store", () => {
+test("disposing a worksheet detaches listeners without disposing the caller's store", () => {
   const store = new FlatNodeStore()
   const dispose = spyOn(store, "dispose")
-  const worksheet = openWorksheet({
-    ...options,
-    mode: WorksheetMode.Answering,
-    createStore: () => store,
-  })
+  const worksheet = openWorksheet({ ...options, store, mode: WorksheetMode.Answering })
+  const revisions: number[] = []
+  worksheet.subscribe(() => revisions.push(worksheet.getRevision()))
 
   worksheet.dispose()
+  worksheet.answers.getOrCreate("task", () => "").set("Edited")
 
-  expect(dispose).toHaveBeenCalledTimes(1)
+  expect(revisions).toEqual([])
+  expect(worksheet.answers.snapshot()).toEqual({ task: "Edited" })
+  expect(dispose).not.toHaveBeenCalled()
+  store.dispose()
 })
