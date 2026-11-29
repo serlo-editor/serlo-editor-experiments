@@ -121,13 +121,17 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
 
       body { margin: 0; }
       main { max-width: 48rem; margin: 0 auto; padding: 48px 24px; }
-      h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
-      h1 a {
-        display: block;
-        padding: 24px;
-        border-radius: 12px;
-        background: var(--color-accent-subtle);
-        color: var(--color-accent);
+      header { padding: 24px; border-radius: 12px; background: var(--color-accent-subtle); }
+      h1 { margin: 0 0 20px; font-size: 2rem; line-height: 1.25; }
+      header a {
+        display: inline-block;
+        padding: 12px 20px;
+        border-radius: 8px;
+        background: var(--color-accent);
+        color: white;
+        font-weight: 700;
+        line-height: 1.4;
+        text-decoration: none;
       }
       h2 { margin: 40px 0 16px; font-size: 1.5rem; line-height: 1.3; }
       ul { margin: 0; padding: 0; list-style: none; }
@@ -142,7 +146,7 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
         overflow-wrap: anywhere;
       }
       li a:hover { background: var(--color-surface-subtle); }
-      h1 a:hover { text-decoration-thickness: 2px; }
+      header a:hover { text-decoration: underline; }
       a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
       @media (max-width: 600px) {
@@ -152,7 +156,10 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
   </head>
   <body>
     <main>
-      <h1><a href="${basePath}current/gallery/">Serlo Editor: Gallery</a></h1>
+      <header>
+        <h1>Serlo Editor: Gallery</h1>
+        <a href="${basePath}current/gallery/">Open gallery <span aria-hidden="true">→</span></a>
+      </header>
       <h2>Experiments</h2>
       <ul>
 ${links}
