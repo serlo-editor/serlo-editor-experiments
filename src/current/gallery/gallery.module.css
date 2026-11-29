@@ -55,10 +55,6 @@
   background: var(--color-surface);
 }
 
-.sidebarHeader {
-  padding: 0 8px 8px;
-}
-
 .eyebrow {
   color: var(--color-accent);
   font-weight: 700;
@@ -67,6 +63,7 @@
 
 .sidebar h1 {
   margin: 0;
+  margin-bottom: 8px;
   font-size: 1.5rem;
 }
 

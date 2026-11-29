@@ -104,9 +104,7 @@ export default function Gallery() {
   return (
     <div className={styles.gallery}>
       <aside className={styles.sidebar} aria-label="Stories">
-        <header className={styles.sidebarHeader}>
-          <h1 className={styles.eyebrow}>Serlo Editor</h1>
-        </header>
+        <h1 className={styles.eyebrow}>Serlo Editor</h1>
         <label className={styles.searchLabel} htmlFor="story-search">
           Search stories
         </label>
