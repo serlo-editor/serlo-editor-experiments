@@ -102,10 +102,10 @@ export default function Gallery() {
   if (preview) return <main className={styles.standalone}>{content}</main>
 
   return (
-    <div className={styles.playground}>
+    <div className={styles.gallery}>
       <aside className={styles.sidebar} aria-label="Stories">
         <header className={styles.sidebarHeader}>
-          <span className={styles.eyebrow}>Component playground</span>
+          <span className={styles.eyebrow}>Component gallery</span>
           <h1>Gallery</h1>
           <p>Explore editor building blocks in isolation.</p>
         </header>

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 let server: Bun.Subprocess
 
 beforeAll(async () => {
-  server = Bun.spawn(["bun", "run", "playground"], {
+  server = Bun.spawn(["bun", "run", "gallery"], {
     cwd: import.meta.dir + "/../..",
     stdout: "ignore",
     stderr: "inherit",

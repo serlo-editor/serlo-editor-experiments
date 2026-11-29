@@ -20,7 +20,7 @@ async function build() {
 
   assets = new Map(result.outputs.map((output) => [`/${basename(output.path)}`, output]))
   version++
-  console.log(`Playground built (version ${version})`)
+  console.log(`Gallery built (version ${version})`)
 }
 
 await build()
@@ -60,7 +60,7 @@ const watchers = ["./gallery", "./src"].map((directory) =>
   }),
 )
 
-console.log(`Playground ready at ${server.url}`)
+console.log(`Gallery ready at ${server.url}`)
 process.on("SIGTERM", () => {
   watchers.forEach((watcher) => watcher.close())
   server.stop()

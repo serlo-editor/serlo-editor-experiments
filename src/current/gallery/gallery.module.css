@@ -2,7 +2,7 @@
   margin: 0;
 }
 
-.playground,
+.gallery,
 .standalone {
   --color-accent: #4f5dbb;
   --color-accent-subtle: #f2f3fc;
@@ -24,23 +24,23 @@
   background: var(--color-surface-subtle);
 }
 
-.playground *,
+.gallery *,
 .standalone * {
   box-sizing: border-box;
 }
 
-.playground button,
-.playground input {
+.gallery button,
+.gallery input {
   font: inherit;
 }
 
-.playground :focus-visible,
+.gallery :focus-visible,
 .standalone :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
 
-.playground {
+.gallery {
   display: grid;
   grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
   min-height: 100vh;
@@ -209,7 +209,7 @@
 }
 
 @media (max-width: 700px) {
-  .playground {
+  .gallery {
     grid-template-columns: minmax(0, 1fr);
   }
 
