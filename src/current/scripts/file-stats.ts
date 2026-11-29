@@ -18,6 +18,8 @@ const packagePath = relative(repoDir, packageDir)
 type Cluster =
   | "Blocks"
   | "Core"
+  | "Production CSS"
+  | "Non-prod CSS"
   | "Tests"
   | "E2E-Tests"
   | "Stories"
@@ -29,6 +31,8 @@ type Cluster =
 const clusters: Cluster[] = [
   "Blocks",
   "Core",
+  "Production CSS",
+  "Non-prod CSS",
   "Tests",
   "E2E-Tests",
   "Stories",
@@ -75,6 +79,8 @@ async function collectStats(current: string[], changes: Change[]): Promise<Recor
   const stats: Record<Cluster, Stats> = {
     Blocks: emptyStats(),
     Core: emptyStats(),
+    "Production CSS": emptyStats(),
+    "Non-prod CSS": emptyStats(),
     Tests: emptyStats(),
     "E2E-Tests": emptyStats(),
     Stories: emptyStats(),
@@ -207,6 +213,12 @@ function includedPath(path: string): boolean {
 function classify(path: string): Cluster {
   const local = relative(packageDir, join(repoDir, path))
   const name = basename(local)
+  if (name.endsWith(".css"))
+    return local.startsWith("src/") &&
+      !name.includes(".stories.") &&
+      !local.startsWith("src/test-utils/")
+      ? "Production CSS"
+      : "Non-prod CSS"
   if (local.startsWith("gallery/")) return "Tooling"
   if (
     path === "AGENTS.md" ||
@@ -228,7 +240,7 @@ function classify(path: string): Cluster {
     return "Configuration"
   if (local.startsWith("scripts/")) return "Tooling"
   if (local.startsWith("src/blocks/")) return "Blocks"
-  if (local.startsWith("src/") && (/\.tsx?$/.test(name) || name.endsWith(".css"))) return "Core"
+  if (local.startsWith("src/") && /\.tsx?$/.test(name)) return "Core"
   return "Other"
 }
 
