@@ -1,5 +1,4 @@
 import { BlockView, type BlockDefinition } from "@editor/schema"
-import type { array } from "@editor/schema"
 import { useSyncExternalStore } from "react"
 
 import { EditorContext } from "./context.ts"
