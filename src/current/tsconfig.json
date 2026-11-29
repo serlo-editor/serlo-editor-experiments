@@ -4,8 +4,8 @@
   "compilerOptions": {
     "lib": ["esnext", "dom", "dom.iterable"],
     "exactOptionalPropertyTypes": true,
-    "paths": { "@editor/*": ["./src/*"] }
+    "paths": { "@editor/*": ["./src/*"] },
+    "types": ["bun"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "gallery/*.ts", "gallery/*.tsx"],
-  "exclude": ["src/**/*.stories.e2e.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "gallery/*.ts", "gallery/*.tsx", "scripts/**/*.ts"]
 }

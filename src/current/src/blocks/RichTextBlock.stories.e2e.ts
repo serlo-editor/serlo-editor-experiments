@@ -1,36 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test"
-import { connect } from "node:net"
-
-let server: Bun.Subprocess | undefined
-
-beforeAll(async () => {
-  const portTaken = await new Promise<boolean>((resolve) => {
-    const socket = connect(3000, "127.0.0.1")
-    socket.once("connect", () => {
-      socket.end()
-      resolve(true)
-    })
-    socket.once("error", () => resolve(false))
-  })
-  if (portTaken) return
-
-  server = Bun.spawn(["bun", "run", "gallery"], {
-    cwd: import.meta.dir + "/../..",
-    stdout: "ignore",
-    stderr: "inherit",
-  })
-  for (let attempt = 0; attempt < 50; attempt++) {
-    try {
-      if ((await fetch("http://localhost:3000/")).ok) return
-    } catch {
-      // Wait for Bun's gallery server.
-    }
-    await Bun.sleep(100)
-  }
-  throw new Error("Gallery server did not start")
-})
-
-afterAll(() => server?.kill())
+import { expect, test } from "bun:test"
 
 test("authoring is editable; learner renders same content without editing controls", async () => {
   await using view = new Bun.WebView({
