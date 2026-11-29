@@ -108,23 +108,38 @@ async function main() {
     }),
     { label: "Total", ...emptyStats() },
   )
-  const columns = [
-    "Cluster",
-    "Files",
-    ...(showChanges ? ["Δ files"] : []),
-    "Code lines",
-    ...(showChanges ? ["Δ code lines"] : []),
+  const groupWidth = showChanges ? 25 : 12
+  const widths = [14, groupWidth, groupWidth]
+  const border = (left: string, middle: string, right: string) =>
+    `${left}${widths.map((width) => "─".repeat(width + 2)).join(middle)}${right}`
+  const cells = (values: string[]) => `│ ${values.join(" │ ")} │`
+  const heading = [
+    "Cluster".padEnd(14),
+    ["Files".padStart(12), ...(showChanges ? ["Δ files".padStart(12)] : [])].join(" "),
+    ["Code lines".padStart(12), ...(showChanges ? ["Δ code lines".padStart(12)] : [])].join(" "),
   ]
-  console.log(columns.map((column, i) => (i ? column.padStart(12) : column.padEnd(14))).join(" "))
-  for (const row of [...rows, total]) {
-    const values = [
-      String(row.files).padStart(12),
-      ...(showChanges ? [formatDelta(row.deltaFiles)] : []),
-      String(row.lines).padStart(12),
-      ...(showChanges ? [formatDelta(row.deltaLines)] : []),
-    ]
-    console.log([row.label.padEnd(14), ...values].join(" "))
-  }
+  const printRow = (row: Stats & { label: string }) =>
+    console.log(
+      cells([
+        row.label.padEnd(14),
+        [
+          String(row.files).padStart(12),
+          ...(showChanges ? [formatDelta(row.deltaFiles)] : []),
+        ].join(" "),
+        [
+          String(row.lines).padStart(12),
+          ...(showChanges ? [formatDelta(row.deltaLines)] : []),
+        ].join(" "),
+      ]),
+    )
+
+  console.log(border("┌", "┬", "┐"))
+  console.log(cells(heading))
+  console.log(border("├", "┼", "┤"))
+  for (const row of rows) printRow(row)
+  console.log(border("├", "┼", "┤"))
+  printRow(total)
+  console.log(border("└", "┴", "┘"))
   if (total.skipped)
     console.log(
       `cloc skipped ${total.skipped} file count(s), including HEAD versions; code lines may be incomplete.`,
