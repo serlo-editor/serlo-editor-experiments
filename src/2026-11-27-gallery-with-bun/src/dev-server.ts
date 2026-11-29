@@ -1,4 +1,5 @@
 import { watch } from "node:fs"
+import { basename } from "node:path"
 
 import { storyRegistryPlugin } from "./story-registry"
 
@@ -17,7 +18,7 @@ async function build() {
     return
   }
 
-  assets = new Map(result.outputs.map((output) => [`/${output.path.split("/").at(-1)}`, output]))
+  assets = new Map(result.outputs.map((output) => [`/${basename(output.path)}`, output]))
   version++
   console.log(`Playground built (version ${version})`)
 }
