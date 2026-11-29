@@ -1,6 +1,6 @@
 import type { SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
-import { WorksheetMode } from "@editor/worksheet"
+import { EditorMode } from "@editor/worksheet"
 
 import { RichTextBlock } from "./RichTextBlock.tsx"
 
@@ -26,11 +26,11 @@ const content = {
 export const Authoring = createEditorStory({
   schema: RichTextBlock,
   content,
-  mode: WorksheetMode.EditingContent,
+  mode: EditorMode.EditingContent,
 })
 
 export const Learner = createEditorStory({
   schema: RichTextBlock,
   content,
-  mode: WorksheetMode.Answering,
+  mode: EditorMode.Answering,
 })

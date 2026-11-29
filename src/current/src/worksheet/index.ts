@@ -1,6 +1,6 @@
 export {
   Editor,
-  WorksheetMode,
+  EditorMode,
   openWorksheet,
   useWorksheetSession,
   type EditorOptions,

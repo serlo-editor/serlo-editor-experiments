@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import type { NodeRefs } from "@editor/store"
 import { describeWithStores } from "@editor/test-utils"
-import { Editor, EditorContext, WorksheetMode } from "@editor/worksheet"
+import { Editor, EditorContext, EditorMode } from "@editor/worksheet"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { BlockView } from "./block-view.ts"
@@ -36,7 +36,7 @@ describeWithStores("exercise renderer", (getStore) => {
     typeof feedbacksSchema
   >
   type ExerciseOptions = {
-    mode?: WorksheetMode
+    mode?: EditorMode
     answers?: Record<string, SnapshotOf<typeof schema.answer> | SnapshotOf<typeof otherAnswer>>
     feedbacks?: Record<
       string,
@@ -45,7 +45,7 @@ describeWithStores("exercise renderer", (getStore) => {
   }
 
   function openExercise({
-    mode = WorksheetMode.ViewingFeedback,
+    mode = EditorMode.ViewingFeedback,
     answers = {},
     feedbacks = {},
   }: ExerciseOptions = {}): ExerciseEditor {
@@ -75,7 +75,7 @@ describeWithStores("exercise renderer", (getStore) => {
   test("editing content hides stored answer and feedback", () => {
     expect(
       renderExercise({
-        mode: WorksheetMode.EditingContent,
+        mode: EditorMode.EditingContent,
         answers: { task: { type: "question", response: "42" } },
         feedbacks: { task: { type: "question", comment: "Correct" } },
       }),
@@ -85,7 +85,7 @@ describeWithStores("exercise renderer", (getStore) => {
   test("answering exposes an answer and hides feedback", () => {
     expect(
       renderExercise({
-        mode: WorksheetMode.Answering,
+        mode: EditorMode.Answering,
         answers: { task: { type: "question", response: "42" } },
         feedbacks: { task: { type: "question", comment: "Correct" } },
       }),
@@ -93,7 +93,7 @@ describeWithStores("exercise renderer", (getStore) => {
   })
 
   test("answering creates a missing answer for this exercise", () => {
-    const worksheet = openExercise({ mode: WorksheetMode.Answering })
+    const worksheet = openExercise({ mode: EditorMode.Answering })
 
     renderToStaticMarkup(view(worksheet))
 
@@ -101,8 +101,8 @@ describeWithStores("exercise renderer", (getStore) => {
   })
 
   test.each([
-    [WorksheetMode.GivingFeedback, "<p>What? / 42 / Reviewed / giving-feedback / task</p>"],
-    [WorksheetMode.ViewingFeedback, "<p>What? / 42 / Reviewed / viewing-feedback / task</p>"],
+    [EditorMode.GivingFeedback, "<p>What? / 42 / Reviewed / giving-feedback / task</p>"],
+    [EditorMode.ViewingFeedback, "<p>What? / 42 / Reviewed / viewing-feedback / task</p>"],
   ])("%s renders the supplied answer and feedback", (mode, expected) => {
     expect(
       renderExercise({
@@ -114,7 +114,7 @@ describeWithStores("exercise renderer", (getStore) => {
   })
 
   test("viewing feedback persists missing answers and feedback", () => {
-    const worksheet = openExercise({ mode: WorksheetMode.ViewingFeedback })
+    const worksheet = openExercise({ mode: EditorMode.ViewingFeedback })
 
     renderToStaticMarkup(view(worksheet))
 
@@ -125,7 +125,7 @@ describeWithStores("exercise renderer", (getStore) => {
 
   test("giving feedback creates a graded result from the answer", () => {
     const worksheet = openExercise({
-      mode: WorksheetMode.GivingFeedback,
+      mode: EditorMode.GivingFeedback,
       answers: { task: { type: "question", response: "42" } },
     })
 
@@ -138,7 +138,7 @@ describeWithStores("exercise renderer", (getStore) => {
 
   test("giving feedback uses schema defaults when grading returns no result", () => {
     const worksheet = openExercise({
-      mode: WorksheetMode.GivingFeedback,
+      mode: EditorMode.GivingFeedback,
       answers: { task: { type: "question", response: "Other" } },
     })
 

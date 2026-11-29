@@ -14,7 +14,7 @@ import {
 import { FlatDocumentStore, type DocumentStore, type NodeRefs } from "@editor/store"
 import { useState, useSyncExternalStore } from "react"
 
-export enum WorksheetMode {
+export enum EditorMode {
   EditingContent = "editing-content",
   Answering = "answering",
   GivingFeedback = "giving-feedback",
@@ -50,7 +50,7 @@ export type EditorOptions<
   FeedbacksSchema extends AnySchema = AnySchema,
 > = {
   schema: ContentSchema
-  mode?: WorksheetMode
+  mode?: EditorMode
   /** External stores remain owned by the caller. */
   store?: DocumentStore<Refs>
 } & ([EmptySection, EmptySection] extends [AnswersSchema, FeedbacksSchema]
@@ -75,13 +75,13 @@ export class Editor<
   readonly answers: StoredValueOf<AnswersSchema>
   readonly feedbacks: StoredValueOf<FeedbacksSchema>
   private readonly ownedStore: FlatDocumentStore | undefined
-  private currentMode: WorksheetMode
+  private currentMode: EditorMode
   private revision = 0
   private readonly listeners = new Set<() => void>()
   private readonly unsubscribe: () => void
 
   constructor(options: EditorOptions<ContentSchema, Refs, AnswersSchema, FeedbacksSchema>) {
-    const { schema, mode = WorksheetMode.EditingContent } = options
+    const { schema, mode = EditorMode.EditingContent } = options
     this.currentMode = mode
 
     const open = <StoreRefs extends NodeRefs>(store: DocumentStore<StoreRefs>) => {
@@ -114,11 +114,11 @@ export class Editor<
     this.unsubscribe = opened.unsubscribe
   }
 
-  get mode(): WorksheetMode {
+  get mode(): EditorMode {
     return this.currentMode
   }
 
-  setMode(mode: WorksheetMode): void {
+  setMode(mode: EditorMode): void {
     if (mode === this.currentMode) return
     this.currentMode = mode
     this.publish()
@@ -150,7 +150,7 @@ export interface WorksheetOptions<
   Refs extends NodeRefs,
 > {
   /** Controls presentation only; all sections remain writable. */
-  mode: WorksheetMode
+  mode: EditorMode
   /** Caller owns this store and its lifetime. */
   store: DocumentStore<Refs>
   contentSchema: ContentSchema
@@ -168,7 +168,7 @@ export interface Worksheet<
     TaggedObjectDefinition<string, {}>
   >,
 > {
-  mode: WorksheetMode
+  mode: EditorMode
   content: Content
   answers: Answers
   feedbacks: Feedbacks
@@ -204,5 +204,5 @@ export function useWorksheetSession<
     worksheet.getRevision,
     worksheet.getRevision,
   )
-  return { worksheet, revision, switchMode: (mode: WorksheetMode) => worksheet.setMode(mode) }
+  return { worksheet, revision, switchMode: (mode: EditorMode) => worksheet.setMode(mode) }
 }

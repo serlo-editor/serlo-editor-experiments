@@ -1,4 +1,4 @@
-import { useEditor, WorksheetMode } from "@editor/worksheet"
+import { useEditor, EditorMode } from "@editor/worksheet"
 import { createElement, type ReactNode } from "react"
 
 import { block, type StoredBlock } from "./block.ts"
@@ -16,14 +16,14 @@ type ExerciseRenderProps<
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
 > = { unit: StoredBlock<UnitType, UnitFields> } & (
-  | { mode: WorksheetMode.EditingContent; answer: undefined; feedback: undefined }
+  | { mode: EditorMode.EditingContent; answer: undefined; feedback: undefined }
   | {
-      mode: WorksheetMode.Answering
+      mode: EditorMode.Answering
       answer: StoredTaggedObject<UnitType, AnswerFields>
       feedback: undefined
     }
   | {
-      mode: WorksheetMode.GivingFeedback | WorksheetMode.ViewingFeedback
+      mode: EditorMode.GivingFeedback | EditorMode.ViewingFeedback
       answer: StoredTaggedObject<UnitType, AnswerFields>
       feedback: StoredTaggedObject<UnitType, FeedbackFields>
     }
@@ -60,7 +60,7 @@ export function exercise<
     render: function ExerciseView({ value }) {
       const { mode, answers, feedbacks } = useEditor()
 
-      if (mode === WorksheetMode.EditingContent) {
+      if (mode === EditorMode.EditingContent) {
         return createElement(render, { unit: value, mode, answer: undefined, feedback: undefined })
       }
 
@@ -69,7 +69,7 @@ export function exercise<
         throw new Error("Antwort passt nicht zur Aufgabe.")
       }
 
-      if (mode === WorksheetMode.Answering) {
+      if (mode === EditorMode.Answering) {
         return createElement(render, { unit: value, mode, answer, feedback: undefined })
       }
 

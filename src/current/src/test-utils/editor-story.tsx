@@ -1,5 +1,5 @@
 import type { BlockDefinition, SnapshotOf } from "@editor/schema"
-import { Editor, SerloEditor, type WorksheetMode } from "@editor/worksheet"
+import { Editor, SerloEditor, type EditorMode } from "@editor/worksheet"
 import { useEffect, useState } from "react"
 
 export function createEditorStory<Schema extends BlockDefinition>({
@@ -9,7 +9,7 @@ export function createEditorStory<Schema extends BlockDefinition>({
 }: {
   schema: Schema
   content: SnapshotOf<Schema>
-  mode: WorksheetMode
+  mode: EditorMode
 }) {
   return function EditorStory() {
     const [editor, setEditor] = useState<Editor<Schema> | null>(null)

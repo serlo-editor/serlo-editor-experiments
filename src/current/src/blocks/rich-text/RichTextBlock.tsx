@@ -3,7 +3,7 @@ import { richTextDefinition } from "@editor/rich-text"
 import "prosekit/basic/style.css"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
-import { useEditor, WorksheetMode } from "@editor/worksheet"
+import { useEditor, EditorMode } from "@editor/worksheet"
 import { type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
@@ -26,7 +26,7 @@ export const RichTextBlock = block({
 
 function RichTextContent({ handle }: { handle: StoredRichText }) {
   const { mode } = useEditor()
-  if (mode !== WorksheetMode.EditingContent) return <ReadOnlyText handle={handle} />
+  if (mode !== EditorMode.EditingContent) return <ReadOnlyText handle={handle} />
 
   return (
     <ProseKit editor={handle.getEditor()}>

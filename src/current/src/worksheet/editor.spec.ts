@@ -4,21 +4,21 @@ import { RichTextBlock } from "@editor/blocks"
 import { array, record, string } from "@editor/schema"
 import { FlatDocumentStore } from "@editor/store"
 
-import { Editor, WorksheetMode } from "./editor.ts"
+import { Editor, EditorMode } from "./editor.ts"
 
 test("editor opens schema default and publishes mode and content changes", () => {
   const editor = new Editor({ schema: string() })
-  const observed: WorksheetMode[] = []
+  const observed: EditorMode[] = []
   const unsubscribe = editor.subscribe(() => observed.push(editor.mode))
 
   expect(editor.content.snapshot()).toBe("")
-  expect(editor.mode).toBe(WorksheetMode.EditingContent)
+  expect(editor.mode).toBe(EditorMode.EditingContent)
 
   editor.content.set("Updated")
-  editor.setMode(WorksheetMode.Answering)
+  editor.setMode(EditorMode.Answering)
 
   expect(editor.content.snapshot()).toBe("Updated")
-  expect(observed).toEqual([WorksheetMode.EditingContent, WorksheetMode.Answering])
+  expect(observed).toEqual([EditorMode.EditingContent, EditorMode.Answering])
   unsubscribe()
   editor.dispose()
 })
@@ -38,7 +38,7 @@ test("editor opens supplied answer and feedback schemas", () => {
   editor.subscribe(() => observed.push(editor.getRevision()))
 
   editor.answers.getOrCreate("task", () => "").set("Revised")
-  editor.setMode(WorksheetMode.ViewingFeedback)
+  editor.setMode(EditorMode.ViewingFeedback)
 
   expect(editor.content.snapshot()).toBe("Question")
   expect(editor.answers.snapshot()).toEqual({ task: "Revised" })
