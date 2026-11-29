@@ -1,5 +1,7 @@
 import { useId } from "react"
 
+import styles from "./choice.module.css"
+
 export function Choice({
   kind,
   prompt,
@@ -11,14 +13,18 @@ export function Choice({
 }) {
   const id = useId()
   return (
-    <fieldset className="exercise">
-      <legend className="type-badge">
+    <fieldset className={styles.exercise} aria-describedby={prompt ? id : undefined}>
+      <legend className={styles.typeBadge}>
         {kind === "single" ? "Single Choice" : "Multiple Choice"}
       </legend>
-      {prompt && <p className="exercise-prompt">{prompt}</p>}
-      <div className="answers">
+      {prompt && (
+        <p className={styles.prompt} id={id}>
+          {prompt}
+        </p>
+      )}
+      <div className={styles.answers}>
         {options.map((option, index) => (
-          <label className="answer" key={`${option}-${index}`}>
+          <label className={styles.answer} key={`${option}-${index}`}>
             <span>{option}</span>
             <input type={kind === "single" ? "radio" : "checkbox"} name={id} value={option} />
           </label>

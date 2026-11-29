@@ -2,7 +2,7 @@ import { Component, useState, type ReactNode } from "react"
 
 import { modules } from "./stories.generated"
 
-import "./app.css"
+import styles from "./app.module.css"
 
 type Story = { id: string; name: string; component: () => ReactNode }
 type Group = { children: Map<string, Group>; stories: Story[] }
@@ -40,7 +40,7 @@ function groupStories(items: Story[]): Group {
 
 function Navigation({ group, active }: { group: Group; active: string | undefined }) {
   return (
-    <ul className="navigation-list">
+    <ul className={styles.navigationList}>
       {Array.from(group.children, ([name, child]) => (
         <li key={name}>
           <details open>
@@ -73,7 +73,7 @@ class StoryBoundary extends Component<{ children: ReactNode }, { error: Error | 
   override render() {
     if (this.state.error) {
       return (
-        <div role="alert" className="story-error">
+        <div role="alert" className={styles.storyError}>
           <strong>Story could not render.</strong>
           <p>{this.state.error.message}</p>
         </div>
@@ -99,17 +99,17 @@ export default function App() {
     <p role="alert">{stories.length ? "Story not found." : "No stories found."}</p>
   )
 
-  if (preview) return <main className="standalone">{content}</main>
+  if (preview) return <main className={styles.standalone}>{content}</main>
 
   return (
-    <div className="playground">
-      <aside className="sidebar" aria-label="Stories">
-        <header className="sidebar-header">
-          <span className="eyebrow">Component playground</span>
+    <div className={styles.playground}>
+      <aside className={styles.sidebar} aria-label="Stories">
+        <header className={styles.sidebarHeader}>
+          <span className={styles.eyebrow}>Component playground</span>
           <h1>Gallery</h1>
           <p>Explore editor building blocks in isolation.</p>
         </header>
-        <label className="search-label" htmlFor="story-search">
+        <label className={styles.searchLabel} htmlFor="story-search">
           Search stories
         </label>
         <input
@@ -128,15 +128,15 @@ export default function App() {
         </nav>
         <footer>{stories.length} stories · Bun + React</footer>
       </aside>
-      <main className="main-pane">
-        <header className="main-header">
+      <main className={styles.mainPane}>
+        <header className={styles.mainHeader}>
           <div>
-            <span className="eyebrow">Selected story</span>
+            <span className={styles.eyebrow}>Selected story</span>
             <h2>{selected?.name ?? "Story not found"}</h2>
-            <span className="story-path">{selected?.id}</span>
+            <span className={styles.storyPath}>{selected?.id}</span>
           </div>
           {selected && (
-            <div className="header-actions">
+            <div className={styles.headerActions}>
               <a href={`?story=${encodeURIComponent(selected.id)}&preview=true`}>Open preview ↗</a>
               <button type="button" onClick={() => setReset((value) => value + 1)}>
                 ↺ Reset story
@@ -144,7 +144,7 @@ export default function App() {
             </div>
           )}
         </header>
-        <div className="canvas">{content}</div>
+        <div className={styles.canvas}>{content}</div>
       </main>
     </div>
   )

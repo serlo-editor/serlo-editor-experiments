@@ -1,8 +1,10 @@
 import { Choice } from "../components/choice"
 import { ContentBox } from "../components/content-box"
 
+import styles from "./worksheet.module.css"
+
 export const VegetableLesson = () => (
-  <article className="worksheet" aria-label="Gemüse Arbeitsblatt">
+  <article className={styles.worksheet} aria-label="Gemüse Arbeitsblatt">
     <h2>Gemüse entdecken</h2>
     <p>Lies das Beispiel und beantworte danach die Frage.</p>
     <ContentBox title="Wusstest du schon?">

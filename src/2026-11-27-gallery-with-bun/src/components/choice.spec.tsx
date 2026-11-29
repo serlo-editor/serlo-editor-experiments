@@ -19,5 +19,5 @@ test("multiple choice renders independently selectable checkboxes without prompt
   const html = renderToStaticMarkup(<Choice kind="multiple" options={["A", "B"]} />)
 
   expect(html.match(/type="checkbox"/g)).toHaveLength(2)
-  expect(html).not.toContain("exercise-prompt")
+  expect(html).not.toContain("<p")
 })

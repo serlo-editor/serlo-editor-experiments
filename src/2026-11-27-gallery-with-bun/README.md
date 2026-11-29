@@ -13,6 +13,8 @@ Add a `*.stories.tsx` file anywhere under `src/` and export ordinary named React
 
 Bun 1.4.4 does not expand `import.meta.glob()` in browser builds. `src/generate-stories.ts` scans with `Bun.Glob` and creates static imports in `src/stories.generated.ts` before serving/building. Edits to existing stories hot reload; restart `playground` after adding, renaming, or deleting story files. Commit regenerated file after changing story files if running checks directly.
 
+Choice and content-box fixtures follow `src/current/docs/DESIGN.md` and relevant mockups in `design/`. React styles are co-located CSS Modules; `src/app.module.css` defines scoped default semantic tokens shared by gallery and standalone preview. Hosts can override tokens on gallery or preview root.
+
 For E2E on this workstation:
 
 ```bash

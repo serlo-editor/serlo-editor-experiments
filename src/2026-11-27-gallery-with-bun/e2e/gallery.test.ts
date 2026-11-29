@@ -29,21 +29,21 @@ test("direct story URL, learner interaction, reset, and standalone preview", asy
     argv: ["--no-sandbox", "--disable-dev-shm-usage"],
   })
   await view.navigate("http://localhost:3000/?story=components/choice/SingleChoice")
-  expect(await view.evaluate(() => document.querySelector(".main-header h2")?.textContent)).toBe(
+  expect(await view.evaluate(() => document.querySelector("main header h2")?.textContent)).toBe(
     "SingleChoice",
   )
 
-  await view.click(".answer:first-child")
+  await view.click("fieldset label:first-child")
   expect(
     await view.evaluate(() => document.querySelector<HTMLInputElement>("input:checked")?.value),
   ).toBe("Karotte")
 
-  await view.click(".header-actions button")
+  await view.click("main header button")
   expect(await view.evaluate(() => document.querySelector("input:checked") === null)).toBe(true)
 
   await view.navigate("http://localhost:3000/?story=components/choice/SingleChoice&preview=true")
-  expect(await view.evaluate(() => document.querySelector(".sidebar") === null)).toBe(true)
-  expect(await view.evaluate(() => document.querySelector(".exercise-prompt")?.textContent)).toBe(
+  expect(await view.evaluate(() => document.querySelector("aside") === null)).toBe(true)
+  expect(await view.evaluate(() => document.querySelector("fieldset p")?.textContent)).toBe(
     "Welches Gemüse wächst unter der Erde?",
   )
 })
