@@ -15,7 +15,7 @@ editor.dispose()
 
 ```bash
 bun run dev       # gallery, port 3000
-bun run build     # static gallery in dist/
+bun run build     # static gallery in dist/gallery/
 bun run test:e2e  # browser tests, with BUN_CHROME_PATH set
 ```
 

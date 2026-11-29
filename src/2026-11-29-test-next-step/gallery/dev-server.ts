@@ -10,7 +10,7 @@ async function build() {
   const result = await Bun.build({
     entrypoints: ["./gallery/index.html"],
     target: "browser",
-    outdir: "./dist",
+    outdir: "./dist/gallery",
     plugins: [storyRegistryPlugin],
   })
   if (!result.success) {
