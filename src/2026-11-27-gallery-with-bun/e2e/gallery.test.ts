@@ -1,4 +1,21 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { rm } from "node:fs/promises"
+
+async function waitForHeading(view: Bun.WebView, heading: string) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try {
+      if (
+        (await view.evaluate(() => document.querySelector("main header h2")?.textContent)) ===
+        heading
+      )
+        return
+    } catch {
+      // A reload may briefly interrupt evaluation.
+    }
+    await Bun.sleep(100)
+  }
+  throw new Error(`Gallery did not show ${heading}`)
+}
 
 let server: Bun.Subprocess
 
@@ -46,4 +63,31 @@ test("direct story URL, learner interaction, reset, and standalone preview", asy
   expect(await view.evaluate(() => document.querySelector("fieldset p")?.textContent)).toBe(
     "Welches Gemüse wächst unter der Erde?",
   )
+})
+
+test("added and deleted stories update gallery without restarting server", async () => {
+  const storyFile = import.meta.dir + "/../src/live-addition.stories.tsx"
+  await using view = new Bun.WebView({
+    backend: "chrome",
+    headless: true,
+    argv: ["--no-sandbox", "--disable-dev-shm-usage"],
+  })
+  await view.navigate("http://localhost:3000/")
+
+  try {
+    await Bun.write(storyFile, "export const LiveAddition = () => <p>New story</p>\n")
+    await view.navigate("http://localhost:3000/?story=live-addition/LiveAddition")
+    await waitForHeading(view, "LiveAddition")
+    expect(await view.evaluate(() => document.querySelector("main")?.textContent)).toContain(
+      "New story",
+    )
+
+    await rm(storyFile)
+    await waitForHeading(view, "Story not found")
+    expect(
+      await view.evaluate(() => document.querySelector('a[href*="LiveAddition"]') === null),
+    ).toBe(true)
+  } finally {
+    await rm(storyFile, { force: true })
+  }
 })

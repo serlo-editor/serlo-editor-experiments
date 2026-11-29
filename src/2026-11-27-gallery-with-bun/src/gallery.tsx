@@ -1,6 +1,5 @@
 import { Component, useState, type ReactNode } from "react"
-
-import { modules } from "./story-registry.generated"
+import { modules } from "virtual:story-registry"
 
 import styles from "./gallery.module.css"
 

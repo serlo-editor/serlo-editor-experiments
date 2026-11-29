@@ -1,5 +1,7 @@
 import { watch } from "node:fs"
 
+import { storyRegistryPlugin } from "./story-registry"
+
 let assets = new Map<string, Blob>()
 let version = 0
 
@@ -8,6 +10,7 @@ async function build() {
     entrypoints: ["./src/index.html"],
     target: "browser",
     outdir: "./dist",
+    plugins: [storyRegistryPlugin],
   })
   if (!result.success) {
     for (const log of result.logs) console.error(log)
