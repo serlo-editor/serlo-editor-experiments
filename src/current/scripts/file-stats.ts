@@ -61,7 +61,11 @@ async function main() {
       ...(change.after && includedPath(change.after) ? { after: change.after } : {}),
     }))
     .filter((change) => change.before || change.after)
-  const emptyStats = () => ({ files: 0, deltaFiles: 0, lines: 0, deltaLines: 0, skipped: 0 })
+  const stats = await collectStats(current, changes)
+  printStats(stats, changes.length > 0)
+}
+
+async function collectStats(current: string[], changes: Change[]): Promise<Record<Cluster, Stats>> {
   const stats: Record<Cluster, Stats> = {
     Production: emptyStats(),
     Tests: emptyStats(),
@@ -81,41 +85,47 @@ async function main() {
     if (code === undefined) stats[cluster].skipped++
   }
 
-  if (changes.length) {
-    const tempDir = await mkdtemp(join(tmpdir(), "file-stats-"))
-    try {
-      const beforePaths = new Map<string, string>()
-      for (const change of changes) {
-        if (!change.before) continue
-        const snapshot = join(tempDir, change.before)
-        await mkdir(dirname(snapshot), { recursive: true })
-        const content = (await $`git -C ${repoDir} show ${`HEAD:${change.before}`}`.quiet()).stdout
-        await Bun.write(snapshot, content)
-        beforePaths.set(change.before, snapshot)
-      }
-      const beforeLines = await countLines([...beforePaths.values()])
+  if (!changes.length) return stats
 
-      for (const change of changes) {
-        if (change.before) {
-          const cluster = classify(change.before)
-          const code = beforeLines.get(beforePaths.get(change.before) ?? "")
-          stats[cluster].deltaFiles--
-          stats[cluster].deltaLines -= code ?? 0
-          if (code === undefined) stats[cluster].skipped++
-        }
-        if (change.after) {
-          const cluster = classify(change.after)
-          const code = currentLines.get(join(repoDir, change.after))
-          stats[cluster].deltaFiles++
-          stats[cluster].deltaLines += code ?? 0
-        }
-      }
-    } finally {
-      await rm(tempDir, { recursive: true, force: true })
+  const tempDir = await mkdtemp(join(tmpdir(), "file-stats-"))
+  try {
+    const beforePaths: string[] = []
+    for (const change of changes) {
+      if (!change.before) continue
+      const snapshot = join(tempDir, change.before)
+      await mkdir(dirname(snapshot), { recursive: true })
+      const content = (await $`git -C ${repoDir} show ${`HEAD:${change.before}`}`.quiet()).stdout
+      await Bun.write(snapshot, content)
+      beforePaths.push(snapshot)
     }
-  }
+    const beforeLines = await countLines(beforePaths)
 
-  const showChanges = changes.length > 0
+    for (const change of changes) {
+      if (change.before) {
+        const cluster = classify(change.before)
+        const code = beforeLines.get(join(tempDir, change.before))
+        stats[cluster].deltaFiles--
+        stats[cluster].deltaLines -= code ?? 0
+        if (code === undefined) stats[cluster].skipped++
+      }
+      if (change.after) {
+        const cluster = classify(change.after)
+        const code = currentLines.get(join(repoDir, change.after))
+        stats[cluster].deltaFiles++
+        stats[cluster].deltaLines += code ?? 0
+      }
+    }
+  } finally {
+    await rm(tempDir, { recursive: true, force: true })
+  }
+  return stats
+}
+
+function emptyStats(): Stats {
+  return { files: 0, deltaFiles: 0, lines: 0, deltaLines: 0, skipped: 0 }
+}
+
+function printStats(stats: Record<Cluster, Stats>, showChanges: boolean): void {
   const rows = clusters.map((cluster) => ({ label: cluster, ...stats[cluster] }))
   const total = rows.reduce(
     (sum, row) => ({
@@ -191,10 +201,9 @@ function classify(path: string): Cluster {
   if (
     path === "AGENTS.md" ||
     path === "README.md" ||
-    (path.startsWith("docs/") && name.endsWith(".md")) ||
     local === "AGENTS.md" ||
     local === "README.md" ||
-    (local.startsWith("docs/") && name.endsWith(".md"))
+    ((path.startsWith("docs/") || local.startsWith("docs/")) && name.endsWith(".md"))
   )
     return "Documentation"
   if (/\.spec\.tsx?$/.test(name)) return "Tests"
@@ -232,9 +241,10 @@ async function countLines(files: string[]): Promise<Map<string, number>> {
   const output = (await $`cloc --json --by-file --skip-uniqueness ${files}`.quiet()).stdout
   const report: unknown = JSON.parse(new TextDecoder().decode(output))
   if (typeof report !== "object" || report === null) throw new Error("Invalid cloc output")
+  const records = new Map(Object.entries(report))
   const result = new Map<string, number>()
   for (const file of files) {
-    const record = Object.entries(report).find(([key]) => key === file)?.[1]
+    const record = records.get(file)
     if (
       typeof record === "object" &&
       record !== null &&
