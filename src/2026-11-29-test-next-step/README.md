@@ -1,8 +1,9 @@
 # Editor API and rich-text gallery
 
 ```ts
+import { RichTextBlock } from "@editor/blocks"
 import { array } from "@editor/schema"
-import { Editor, RichTextBlock, SerloEditor, WorksheetMode } from "@editor/worksheet"
+import { Editor, SerloEditor, WorksheetMode } from "@editor/worksheet"
 
 const editor = new Editor({ schema: array(RichTextBlock) })
 // <SerloEditor editor={editor} />
@@ -18,4 +19,4 @@ bun run build     # static gallery in gallery/dist/
 bun run test:e2e  # browser tests, with BUN_CHROME_PATH set
 ```
 
-Stories in `gallery/**/*.stories.tsx` export named React components. Authoring and learner rich-text stories use separate editor instances.
+Stories in `gallery/**/*.stories.tsx` export named React components. Put browser tests beside each story with the `.stories.e2e.test.ts` suffix. Authoring and learner rich-text stories use separate editor instances.

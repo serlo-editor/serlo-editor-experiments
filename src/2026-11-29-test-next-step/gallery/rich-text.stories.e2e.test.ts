@@ -4,7 +4,7 @@ let server: Bun.Subprocess
 
 beforeAll(async () => {
   server = Bun.spawn(["bun", "run", "playground"], {
-    cwd: import.meta.dir + "/../..",
+    cwd: import.meta.dir + "/..",
     stdout: "ignore",
     stderr: "inherit",
   })

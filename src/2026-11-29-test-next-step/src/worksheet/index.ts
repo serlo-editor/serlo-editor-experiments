@@ -2,4 +2,3 @@ export { WorksheetMode, openWorksheet, useWorksheetSession, type Worksheet } fro
 export { WorksheetContext, WorksheetRevisionProvider, useWorksheet } from "./context.ts"
 export { Editor, type EditorOptions } from "./editor.ts"
 export { SerloEditor } from "./SerloEditor.tsx"
-export { RichTextBlock } from "./RichTextBlock.tsx"

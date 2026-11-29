@@ -6,5 +6,6 @@
     "exactOptionalPropertyTypes": true,
     "paths": { "@editor/*": ["./src/*"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "gallery/*.ts", "gallery/*.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "gallery/*.ts", "gallery/*.tsx"],
+  "exclude": ["gallery/*.e2e.test.ts"]
 }

@@ -3,12 +3,12 @@ import { richTextDefinition } from "@editor/rich-text"
 import "prosekit/basic/style.css"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
+import { useWorksheet } from "@editor/worksheet/context"
+import { WorksheetMode } from "@editor/worksheet/worksheet"
 import { type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
 import { ProseKit, useEditor } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
-
-import { useWorksheet, WorksheetMode } from "./index.ts"
 
 import styles from "./RichTextBlock.module.css"
 

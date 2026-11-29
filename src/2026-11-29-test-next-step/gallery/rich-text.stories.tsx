@@ -1,5 +1,6 @@
+import { RichTextBlock } from "@editor/blocks"
 import { array } from "@editor/schema"
-import { Editor, RichTextBlock, SerloEditor, WorksheetMode } from "@editor/worksheet"
+import { Editor, SerloEditor, WorksheetMode } from "@editor/worksheet"
 import { useEffect, useState } from "react"
 
 const schema = array(RichTextBlock)

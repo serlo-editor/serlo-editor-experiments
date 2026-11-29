@@ -1,10 +1,10 @@
 import { expect, spyOn, test } from "bun:test"
 
+import { RichTextBlock } from "@editor/blocks"
 import { array, string } from "@editor/schema"
 import { FlatDocumentStore } from "@editor/store"
 
 import { Editor } from "./editor.ts"
-import { RichTextBlock } from "./RichTextBlock.tsx"
 import { WorksheetMode } from "./worksheet.ts"
 
 test("editor opens schema default and publishes mode and content changes", () => {
