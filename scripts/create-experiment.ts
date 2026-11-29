@@ -19,9 +19,12 @@ async function main() {
       throw new Error("Missing template name.")
     }
 
-    const templateDir = resolve(repoRoot, "templates", templateName)
+    const sourceDir =
+      templateName === "current"
+        ? join(repoRoot, "src", "current")
+        : resolve(repoRoot, "templates", templateName)
 
-    if (!(await exists(templateDir))) {
+    if (!(await exists(sourceDir))) {
       throw new Error(`Unknown template: ${templateName}`)
     }
 
@@ -32,7 +35,7 @@ async function main() {
     await mkdir(dirname(finalDir), { recursive: true })
     cleanupDir = finalDir
 
-    await copyTemplate(templateDir, finalDir)
+    await copyTemplate(sourceDir, finalDir)
     await updatePackageName(finalDir, experimentDirName)
 
     await installDependencies()

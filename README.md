@@ -12,7 +12,7 @@ Design notes and learnings from experiments live in [`learnings/`](./learnings/)
 bun run new <template> <name-of-experiment>
 ```
 
-Templates currently include `react` and `ts`.
+Templates include `react` and `ts`. Use `current` to copy `src/current/` into a new experiment (excluding `node_modules`).
 
 Names must be kebab-case.
 
