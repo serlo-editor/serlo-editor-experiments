@@ -126,6 +126,8 @@
 }
 
 .mainPane {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -175,12 +177,8 @@
 }
 
 .canvas {
-  max-width: min(1100px, calc(100% - 32px));
-  min-height: 460px;
-  margin: clamp(20px, 5vw, 64px) auto;
-  padding: clamp(24px, 5vw, 64px);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  flex: 1;
+  padding: 16px;
   background: var(--color-surface);
 }
 
@@ -211,9 +209,5 @@
   .sidebar nav {
     max-height: 220px;
     overflow: auto;
-  }
-
-  .canvas {
-    margin: 16px;
   }
 }
