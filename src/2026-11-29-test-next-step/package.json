@@ -16,8 +16,8 @@
     "fix": "bun run fix:lint && bun run fix:format && bun run check:tsc && bun run test",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
-    "test": "bun test src --only-failures",
-    "test:e2e": "bun test gallery --only-failures"
+    "test": "bun test src --path-ignore-patterns='**/*.e2e.test.ts' --only-failures",
+    "test:e2e": "bun test .e2e.test.ts --only-failures"
   },
   "dependencies": {
     "prosekit": "0.20.2",

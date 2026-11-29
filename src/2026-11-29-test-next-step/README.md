@@ -19,4 +19,4 @@ bun run build     # static gallery in dist/gallery/
 bun run test:e2e  # browser tests, with BUN_CHROME_PATH set
 ```
 
-Stories in `gallery/**/*.stories.tsx` export named React components. Put browser tests beside each story with the `.stories.e2e.test.ts` suffix. Authoring and learner rich-text stories use separate editor instances.
+Stories in `src/**/*.stories.tsx` export named React components. Put browser tests beside each story with the `.stories.e2e.test.ts` suffix. Authoring and learner rich-text stories use separate editor instances.
