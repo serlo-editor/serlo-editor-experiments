@@ -90,6 +90,7 @@ async function buildExperiment(
 async function writeIndex(experiments: Experiment[], basePath: string) {
   const links = experiments
     .filter(({ name }) => name !== "current")
+    .reverse()
     .map(
       ({ name }) =>
         `      <li><a href="${basePath}${encodeURIComponent(name)}/">${escapeHtml(name)}</a></li>`,
