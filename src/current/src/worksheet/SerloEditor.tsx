@@ -7,20 +7,17 @@ import type { Editor } from "./editor.ts"
 
 import styles from "./SerloEditor.module.css"
 
-/** Renders the block list using the mode and content held by the editor instance. */
 export function SerloEditor<Block extends BlockDefinition<string, {}>>({
   editor,
 }: {
-  editor: Editor<ReturnType<typeof array<Block>>>
+  editor: Editor<Block>
 }) {
-  useSyncExternalStore(editor.subscribe, editor.getRevision, editor.getRevision)
+  useSyncExternalStore(editor.subscribe, editor.getRevision)
 
   return (
     <EditorContext.Provider value={editor}>
       <div className={styles.editor}>
-        {editor.content.map((value) => (
-          <BlockView key={value.id} value={value} />
-        ))}
+        <BlockView value={editor.content} />
       </div>
     </EditorContext.Provider>
   )

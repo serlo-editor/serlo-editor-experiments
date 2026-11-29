@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 
 import { RichTextBlock } from "./RichTextBlock.tsx"
 
-const schema = array(RichTextBlock)
+const schema = RichTextBlock
 const example = {
   type: "doc",
   content: [
@@ -26,7 +26,7 @@ function RichTextStory({ mode }: { mode: WorksheetMode }) {
     const next = new Editor({
       schema,
       mode,
-      initialContent: [{ ...RichTextBlock.defaultValue(), content: example }],
+      initialContent: { id: "test", type: "text", content: example },
     })
     setEditor(next)
     return () => next.dispose()
