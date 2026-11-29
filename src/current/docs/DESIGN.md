@@ -34,19 +34,19 @@ Use one primary interactive accent, blue-violet, and one secondary identity colo
 
 ### Default palette
 
-| Semantic role | Suggested CSS token | Default |
-| --- | --- | --- |
-| Primary accent | `--color-accent` | `#4F5DBB` |
-| Accent-tinted surface | `--color-accent-subtle` | `#F2F3FC` |
-| Secondary / Serlo Blue | `--color-secondary` | `#007EC1` |
-| Link text | `--color-link` | `#0076B9` |
-| Main text | `--color-text` | `#171717` |
-| Muted text | `--color-text-muted` | `#666666` |
-| Decorative border / divider | `--color-border` | `#D4D4D4` |
-| Functional control border | `--color-border-strong` | `#8A8A8A` |
-| Secondary surface | `--color-surface-subtle` | `#F8F8F8` |
-| Main surface | `--color-surface` | `#FFFFFF` |
-| Keyboard focus | `--color-focus` | `#4F5DBB` |
+| Semantic role               | Suggested CSS token      | Default   |
+| --------------------------- | ------------------------ | --------- |
+| Primary accent              | `--color-accent`         | `#4F5DBB` |
+| Accent-tinted surface       | `--color-accent-subtle`  | `#F2F3FC` |
+| Secondary / Serlo Blue      | `--color-secondary`      | `#007EC1` |
+| Link text                   | `--color-link`           | `#0076B9` |
+| Main text                   | `--color-text`           | `#171717` |
+| Muted text                  | `--color-text-muted`     | `#666666` |
+| Decorative border / divider | `--color-border`         | `#D4D4D4` |
+| Functional control border   | `--color-border-strong`  | `#8A8A8A` |
+| Secondary surface           | `--color-surface-subtle` | `#F8F8F8` |
+| Main surface                | `--color-surface`        | `#FFFFFF` |
+| Keyboard focus              | `--color-focus`          | `#4F5DBB` |
 
 Use blue-violet for primary actions, selections and focus. Use Serlo Blue sparingly for secondary informational accents; use the darker link token for ordinary link text. Do not create two competing primary action styles. Use white for content and off-white for secondary workspace surfaces. Light violet is suitable for tinted headers and selected backgrounds.
 
@@ -54,11 +54,11 @@ The legacy sunflower, participation green, parrot green and berry are not core U
 
 ### Feedback colors
 
-| Meaning | Foreground | Subtle background |
-| --- | --- | --- |
-| Success / correct | `#166534` | `#DCFCE7` |
-| Error / incorrect | `#B91C1C` | `#FEE2E2` |
-| Warning / attention | `#92400E` | `#FEF3C7` |
+| Meaning             | Foreground | Subtle background |
+| ------------------- | ---------- | ----------------- |
+| Success / correct   | `#166534`  | `#DCFCE7`         |
+| Error / incorrect   | `#B91C1C`  | `#FEE2E2`         |
+| Warning / attention | `#92400E`  | `#FEF3C7`         |
 
 Feedback colors MUST retain their semantic meaning. Do not use them as arbitrary decorative accents or as the sole indicator of status. Selection is not correctness; distinguish these states visually and semantically.
 
@@ -78,14 +78,14 @@ Use semantic tokens rather than raw hex values in components. Prepare tokens for
 
 Suggested starting scale (px equivalents assume a 16px root):
 
-| Role | Size | Weight | Line height |
-| --- | --- | --- | --- |
-| Secondary label / badge | 0.875rem (14px) | 400–500 | 1.4 |
-| Interface text | 1rem (16px) | 400 | 1.4 |
-| Learning body | 1.125rem (18px) | 400 | 1.5 |
-| Small heading | 1.25rem (20px) | 700 | 1.3 |
-| Section heading | 1.5rem (24px) | 700 | 1.3 |
-| Main heading | 2rem (32px) | 700 | 1.25 |
+| Role                    | Size            | Weight  | Line height |
+| ----------------------- | --------------- | ------- | ----------- |
+| Secondary label / badge | 0.875rem (14px) | 400–500 | 1.4         |
+| Interface text          | 1rem (16px)     | 400     | 1.4         |
+| Learning body           | 1.125rem (18px) | 400     | 1.5         |
+| Small heading           | 1.25rem (20px)  | 700     | 1.3         |
+| Section heading         | 1.5rem (24px)   | 700     | 1.3         |
+| Main heading            | 2rem (32px)     | 700     | 1.25        |
 
 Treat this scale as a default, not a mandatory size for every embedding. Preserve semantic heading order, text zoom, wrapping and mathematical readability. Do not distort formulas, diagrams or mathematical notation to fit decorative containers.
 
@@ -122,21 +122,21 @@ Preview SHOULD use the same learner components and styling as actual learner ren
 
 These are defaults derived from new mockups. Consult the corresponding PNG in the [design directory](https://github.com/serlo-editor/serlo-editor-experiments/tree/main/design) before implementing a component.
 
-| Component | Visual and interaction pattern |
-| --- | --- |
-| Exercise type badge | Compact, outlined label; contextual help when useful. Visible by default, configurable. Subordinate to prompt. |
-| Exercise prompt | Readable learning text above interaction; no mandatory outer card. |
-| Single choice | Stacked, rounded answer rows with a radio indicator; whole row selectable. |
-| Multiple choice | Same visual family as single choice, with checkbox indicators. |
-| Text input | Rounded single-line field, clear boundary, subtle shadow. |
-| Free text | Multiline variant of text input. |
-| Fill in the gaps | Compact inline inputs that work in text and table cells. |
-| Drag and drop | Lightweight answer chips, clear drop targets, accessible non-drag alternative. |
-| Content box | Neutral rounded border, lightly tinted header, optional semantic icon and label, white body. Use the same color family for definitions, examples and theorems. |
-| Spoiler | Content-box family with clear disclosure indicator and meaningful title; reuse this visual pattern for hints and solutions where appropriate. |
-| Table | Rounded outer outline, thin internal grid, tinted header with bold text. Keep table semantics. |
-| Image gallery | Tinted container and rounded image tiles where appropriate; discoverable navigation and overflow controls. |
-| Interactive embed | Compact type badge where useful; separately bordered embed region, responsive to available width. |
+| Component           | Visual and interaction pattern                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exercise type badge | Compact, outlined label; contextual help when useful. Visible by default, configurable. Subordinate to prompt.                                                 |
+| Exercise prompt     | Readable learning text above interaction; no mandatory outer card.                                                                                             |
+| Single choice       | Stacked, rounded answer rows with a radio indicator; whole row selectable.                                                                                     |
+| Multiple choice     | Same visual family as single choice, with checkbox indicators.                                                                                                 |
+| Text input          | Rounded single-line field, clear boundary, subtle shadow.                                                                                                      |
+| Free text           | Multiline variant of text input.                                                                                                                               |
+| Fill in the gaps    | Compact inline inputs that work in text and table cells.                                                                                                       |
+| Drag and drop       | Lightweight answer chips, clear drop targets, accessible non-drag alternative.                                                                                 |
+| Content box         | Neutral rounded border, lightly tinted header, optional semantic icon and label, white body. Use the same color family for definitions, examples and theorems. |
+| Spoiler             | Content-box family with clear disclosure indicator and meaningful title; reuse this visual pattern for hints and solutions where appropriate.                  |
+| Table               | Rounded outer outline, thin internal grid, tinted header with bold text. Keep table semantics.                                                                 |
+| Image gallery       | Tinted container and rounded image tiles where appropriate; discoverable navigation and overflow controls.                                                     |
+| Interactive embed   | Compact type badge where useful; separately bordered embed region, responsive to available width.                                                              |
 
 Exercises should not decide presentation policy for an entire worksheet. Feedback timing, hint availability, submission, retry and solution visibility SHOULD follow the surrounding learning context. Do not infer correctness styling before the relevant evaluation state.
 

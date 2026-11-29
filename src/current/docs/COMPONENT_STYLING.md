@@ -7,9 +7,9 @@
 - Avoid global CSS selectors and CSS-in-JS.
 
 ```tsx
-import styles from "./Button.module.css";
+import styles from "./Button.module.css"
 
 export function Button() {
-  return <button className={styles.button}>Click</button>;
+  return <button className={styles.button}>Click</button>
 }
 ```
