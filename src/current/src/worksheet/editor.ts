@@ -5,14 +5,11 @@ import {
   record,
   taggedObject,
   type SnapshotOf,
-  type StoredRecord,
-  type StoredValue,
   type StoredValueOf,
   type TaggedObjectDefinition,
   type BlockDefinition,
 } from "@editor/schema"
 import { FlatDocumentStore, type DocumentStore, type NodeRefs } from "@editor/store"
-import { useState, useSyncExternalStore } from "react"
 
 export enum EditorMode {
   EditingContent = "editing-content",
@@ -141,68 +138,4 @@ export class Editor<
     this.revision++
     this.listeners.forEach((listener) => listener())
   }
-}
-
-export interface WorksheetOptions<
-  ContentSchema extends AnySchema,
-  AnswersSchema extends AnySchema,
-  FeedbacksSchema extends AnySchema,
-  Refs extends NodeRefs,
-> {
-  /** Controls presentation only; all sections remain writable. */
-  mode: EditorMode
-  /** Caller owns this store and its lifetime. */
-  store: DocumentStore<Refs>
-  contentSchema: ContentSchema
-  answersSchema: AnswersSchema
-  feedbacksSchema: FeedbacksSchema
-  initialSnapshot: InitialSnapshot<ContentSchema, AnswersSchema, FeedbacksSchema>
-}
-
-export interface Worksheet<
-  Content extends StoredValue = StoredValue,
-  Answers extends StoredRecord<TaggedObjectDefinition<string, {}>> = StoredRecord<
-    TaggedObjectDefinition<string, {}>
-  >,
-  Feedbacks extends StoredRecord<TaggedObjectDefinition<string, {}>> = StoredRecord<
-    TaggedObjectDefinition<string, {}>
-  >,
-> {
-  mode: EditorMode
-  content: Content
-  answers: Answers
-  feedbacks: Feedbacks
-  subscribe(listener: () => void): () => void
-  getRevision(): number
-  /** Detaches worksheet listeners; caller remains responsible for disposing the store. */
-  dispose(): void
-}
-
-/** Compatibility entrypoint for existing worksheet callers. */
-export function openWorksheet<
-  ContentSchema extends AnySchema,
-  AnswersSchema extends AnySchema,
-  FeedbacksSchema extends AnySchema,
-  Refs extends NodeRefs,
->({
-  contentSchema,
-  ...options
-}: WorksheetOptions<ContentSchema, AnswersSchema, FeedbacksSchema, Refs>) {
-  return new Editor({ schema: contentSchema, ...options })
-}
-
-/** Compatibility hook for existing worksheet callers. */
-export function useWorksheetSession<
-  ContentSchema extends AnySchema,
-  AnswersSchema extends AnySchema,
-  FeedbacksSchema extends AnySchema,
-  Refs extends NodeRefs,
->(options: WorksheetOptions<ContentSchema, AnswersSchema, FeedbacksSchema, Refs>) {
-  const [worksheet] = useState(() => openWorksheet(options))
-  const revision = useSyncExternalStore(
-    worksheet.subscribe,
-    worksheet.getRevision,
-    worksheet.getRevision,
-  )
-  return { worksheet, revision, switchMode: (mode: EditorMode) => worksheet.setMode(mode) }
 }
