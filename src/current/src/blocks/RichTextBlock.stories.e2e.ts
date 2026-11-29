@@ -1,22 +1,10 @@
 import { expect, test } from "bun:test"
 
-async function waitForContent(view: Bun.WebView, selector: string, content: string) {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const text = await view.evaluate<string | null>(
-      `document.querySelector(${JSON.stringify(selector)})?.textContent`,
-    )
-    if (text?.includes(content)) return text
-    await Bun.sleep(100)
-  }
-  return null
-}
+import { createE2EView, waitForContent } from "@editor/test-utils/gallery-e2e"
 
 test("authoring content is editable; learner content is read-only", async () => {
   const content = "Write formatted learning content."
-  await using view = new Bun.WebView({
-    backend: { type: "chrome", argv: ["--no-sandbox", "--disable-dev-shm-usage"] },
-    headless: true,
-  })
+  await using view = createE2EView()
   await view.navigate("http://localhost:3000/?story=blocks/RichTextBlock/Authoring")
   expect(await waitForContent(view, "[contenteditable=true]", content)).toContain(content)
   expect(await view.evaluate("document.querySelector('[role=toolbar]') !== null")).toBe(true)
