@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test"
 
 import { record, string } from "@editor/schema"
-import { FlatNodeStore } from "@editor/store"
+import { FlatDocumentStore } from "@editor/store"
 import { Window } from "happy-dom"
 import { createElement } from "react"
 import { flushSync } from "react-dom"
@@ -21,7 +21,7 @@ const options = {
 }
 
 test("opens the initial content, answers, and feedback", () => {
-  const store = new FlatNodeStore()
+  const store = new FlatDocumentStore()
   const worksheet = openWorksheet({ ...options, store, mode: WorksheetMode.ViewingFeedback })
 
   expect(worksheet.content.snapshot()).toBe("Question")
@@ -32,7 +32,7 @@ test("opens the initial content, answers, and feedback", () => {
 })
 
 test.each(Object.values(WorksheetMode))("%s allows changes to every section", (mode) => {
-  const store = new FlatNodeStore()
+  const store = new FlatDocumentStore()
   const worksheet = openWorksheet({ ...options, store, mode })
 
   worksheet.content.set("Revised question")
@@ -47,7 +47,7 @@ test.each(Object.values(WorksheetMode))("%s allows changes to every section", (m
 })
 
 test("publishes changes from all sections until unsubscribed", () => {
-  const store = new FlatNodeStore()
+  const store = new FlatDocumentStore()
   const worksheet = openWorksheet({ ...options, store, mode: WorksheetMode.ViewingFeedback })
   const revisions: number[] = []
   const unsubscribe = worksheet.subscribe(() => revisions.push(worksheet.getRevision()))
@@ -87,7 +87,7 @@ test("switching modes keeps the same store and edited content", async () => {
   const host = document.createElement("div")
   document.body.append(host)
   const reactRoot = createRoot(host)
-  const store = new FlatNodeStore()
+  const store = new FlatDocumentStore()
   const dispose = spyOn(store, "dispose")
 
   function SessionView() {
@@ -128,7 +128,7 @@ test("switching modes keeps the same store and edited content", async () => {
 })
 
 test("disposing a worksheet detaches listeners without disposing the caller's store", () => {
-  const store = new FlatNodeStore()
+  const store = new FlatDocumentStore()
   const dispose = spyOn(store, "dispose")
   const worksheet = openWorksheet({ ...options, store, mode: WorksheetMode.Answering })
   const revisions: number[] = []

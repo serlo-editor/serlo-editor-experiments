@@ -12,7 +12,7 @@ test("recognizes only nonempty rich-text IDs", () => {
   expect(isRichTextId(null)).toBe(false)
 })
 
-describeWithStores("NodeStore", (getStore) => {
+describeWithStores("DocumentStore", (getStore) => {
   test("dispose is idempotent and stops notifications", () => {
     const store = getStore()
     const ref = store.cell.create("initial")
@@ -250,49 +250,49 @@ describeWithStores("NodeStore", (getStore) => {
   })
 
   test("sets and replaces map fields inside and after transactions", () => {
-    const nodeStore = getStore()
-    const rootRef = nodeStore.map.create({})
-    nodeStore.transact((write) => write.root.save(rootRef))
-    const cellRef = nodeStore.cell.create(false)
-    const nestedCellRef = nodeStore.cell.create("Nested")
-    const arrayRef = nodeStore.array.create([nestedCellRef])
-    const mapRef = nodeStore.map.create({})
+    const documentStore = getStore()
+    const rootRef = documentStore.map.create({})
+    documentStore.transact((write) => write.root.save(rootRef))
+    const cellRef = documentStore.cell.create(false)
+    const nestedCellRef = documentStore.cell.create("Nested")
+    const arrayRef = documentStore.array.create([nestedCellRef])
+    const mapRef = documentStore.map.create({})
 
     for (const ref of [cellRef, arrayRef, mapRef]) {
-      nodeStore.transact((tx) => {
+      documentStore.transact((tx) => {
         tx.map.set(rootRef, "content", ref)
-        expect(nodeStore.map.get(rootRef)).toEqual({ content: ref })
+        expect(documentStore.map.get(rootRef)).toEqual({ content: ref })
       })
-      expect(nodeStore.map.get(rootRef)).toEqual({ content: ref })
+      expect(documentStore.map.get(rootRef)).toEqual({ content: ref })
     }
 
-    const titleRef = nodeStore.cell.create("Title")
-    const flagRef = nodeStore.cell.create(false)
-    nodeStore.transact((tx) => {
+    const titleRef = documentStore.cell.create("Title")
+    const flagRef = documentStore.cell.create(false)
+    documentStore.transact((tx) => {
       tx.map.set(rootRef, "title", titleRef)
       tx.map.set(mapRef, "flag", flagRef)
     })
-    expect(nodeStore.map.get(rootRef)).toEqual({ content: mapRef, title: titleRef })
-    expect(nodeStore.map.get(mapRef)).toEqual({ flag: flagRef })
+    expect(documentStore.map.get(rootRef)).toEqual({ content: mapRef, title: titleRef })
+    expect(documentStore.map.get(mapRef)).toEqual({ flag: flagRef })
   })
 
   test("preserves empty, Unicode, and object-prototype field names", () => {
-    const nodeStore = getStore()
+    const documentStore = getStore()
     const keys = ["", "世界 👋", "__proto__", "constructor", "toString"]
-    const fields = Object.fromEntries(keys.map((key) => [key, nodeStore.cell.create(key)]))
-    const rootRef = nodeStore.map.create(fields)
-    nodeStore.transact((write) => write.root.save(rootRef))
+    const fields = Object.fromEntries(keys.map((key) => [key, documentStore.cell.create(key)]))
+    const rootRef = documentStore.map.create(fields)
+    documentStore.transact((write) => write.root.save(rootRef))
 
-    expect(nodeStore.map.get(rootRef)).toEqual(fields)
+    expect(documentStore.map.get(rootRef)).toEqual(fields)
     const replacements = Object.fromEntries(
-      keys.map((key) => [key, nodeStore.cell.create(`Changed ${key}`)]),
+      keys.map((key) => [key, documentStore.cell.create(`Changed ${key}`)]),
     )
-    nodeStore.transact((tx) => {
+    documentStore.transact((tx) => {
       for (const [key, ref] of Object.entries(replacements)) {
         tx.map.set(rootRef, key, ref)
       }
     })
-    expect(nodeStore.map.get(rootRef)).toEqual(replacements)
+    expect(documentStore.map.get(rootRef)).toEqual(replacements)
   })
 
   test("removes map fields idempotently without mutating previous reads", () => {
@@ -327,31 +327,31 @@ describeWithStores("NodeStore", (getStore) => {
   })
 
   test("reads ordered mixed arrays and their nested references", () => {
-    const nodeStore = getStore()
-    const titleRef = nodeStore.cell.create("Title")
-    const bodyRef = nodeStore.cell.create({ text: "Body" })
-    const flagRef = nodeStore.cell.create(false)
-    const emptyRef = nodeStore.array.create([])
-    const leafRef = nodeStore.array.create([bodyRef])
-    const branchRef = nodeStore.array.create([emptyRef, leafRef, flagRef])
-    const rootRef = nodeStore.array.create([titleRef, branchRef])
-    nodeStore.transact((write) => write.root.save(rootRef))
+    const documentStore = getStore()
+    const titleRef = documentStore.cell.create("Title")
+    const bodyRef = documentStore.cell.create({ text: "Body" })
+    const flagRef = documentStore.cell.create(false)
+    const emptyRef = documentStore.array.create([])
+    const leafRef = documentStore.array.create([bodyRef])
+    const branchRef = documentStore.array.create([emptyRef, leafRef, flagRef])
+    const rootRef = documentStore.array.create([titleRef, branchRef])
+    documentStore.transact((write) => write.root.save(rootRef))
 
-    expect(nodeStore.array.get(rootRef)).toEqual([titleRef, branchRef])
-    expect(nodeStore.array.get(branchRef)).toEqual([emptyRef, leafRef, flagRef])
-    expect(nodeStore.array.get(emptyRef)).toEqual([])
-    expect(nodeStore.array.get(leafRef)).toEqual([bodyRef])
+    expect(documentStore.array.get(rootRef)).toEqual([titleRef, branchRef])
+    expect(documentStore.array.get(branchRef)).toEqual([emptyRef, leafRef, flagRef])
+    expect(documentStore.array.get(emptyRef)).toEqual([])
+    expect(documentStore.array.get(leafRef)).toEqual([bodyRef])
   })
 
   test("creates distinct references for equal values and edits them independently", () => {
-    const nodeStore = getStore()
-    const firstRef = nodeStore.cell.create("Same")
-    const secondRef = nodeStore.cell.create("Same")
-    const firstArrayRef = nodeStore.array.create([])
-    const secondArrayRef = nodeStore.array.create([])
-    const firstMapRef = nodeStore.map.create({})
-    const secondMapRef = nodeStore.map.create({})
-    const rootRef = nodeStore.array.create([
+    const documentStore = getStore()
+    const firstRef = documentStore.cell.create("Same")
+    const secondRef = documentStore.cell.create("Same")
+    const firstArrayRef = documentStore.array.create([])
+    const secondArrayRef = documentStore.array.create([])
+    const firstMapRef = documentStore.map.create({})
+    const secondMapRef = documentStore.map.create({})
+    const rootRef = documentStore.array.create([
       firstRef,
       secondRef,
       firstArrayRef,
@@ -359,27 +359,27 @@ describeWithStores("NodeStore", (getStore) => {
       firstMapRef,
       secondMapRef,
     ])
-    nodeStore.transact((write) => write.root.save(rootRef))
-    const addedToArray = nodeStore.cell.create("In array")
-    const addedToMap = nodeStore.cell.create("In map")
-    nodeStore.transact((tx) => {
+    documentStore.transact((write) => write.root.save(rootRef))
+    const addedToArray = documentStore.cell.create("In array")
+    const addedToMap = documentStore.cell.create("In map")
+    documentStore.transact((tx) => {
       tx.cell.set(firstRef, "Changed")
       tx.array.insert(firstArrayRef, 0, addedToArray)
       tx.map.set(firstMapRef, "added", addedToMap)
     })
 
-    expect(nodeStore.cell.get(firstRef)).toBe("Changed")
-    expect(nodeStore.cell.get(secondRef)).toBe("Same")
-    expect(nodeStore.array.get(firstArrayRef)).toEqual([addedToArray])
-    expect(nodeStore.array.get(secondArrayRef)).toEqual([])
-    expect(nodeStore.map.get(firstMapRef)).toEqual({ added: addedToMap })
-    expect(nodeStore.map.get(secondMapRef)).toEqual({})
+    expect(documentStore.cell.get(firstRef)).toBe("Changed")
+    expect(documentStore.cell.get(secondRef)).toBe("Same")
+    expect(documentStore.array.get(firstArrayRef)).toEqual([addedToArray])
+    expect(documentStore.array.get(secondArrayRef)).toEqual([])
+    expect(documentStore.map.get(firstMapRef)).toEqual({ added: addedToMap })
+    expect(documentStore.map.get(secondMapRef)).toEqual({})
   })
 
   test("reads replacements inside and after transactions, including type changes", () => {
-    const nodeStore = getStore()
-    const ref = nodeStore.cell.create("Draft")
-    nodeStore.transact((write) => write.root.save(ref))
+    const documentStore = getStore()
+    const ref = documentStore.cell.create("Draft")
+    documentStore.transact((write) => write.root.save(ref))
     const replacements: readonly JSONValue[] = [
       { title: "Published" },
       [1, null],
@@ -390,37 +390,37 @@ describeWithStores("NodeStore", (getStore) => {
     ]
 
     for (const value of replacements) {
-      nodeStore.transact((tx) => {
+      documentStore.transact((tx) => {
         tx.cell.set(ref, value)
-        expect(nodeStore.cell.get(ref)).toEqual(value)
+        expect(documentStore.cell.get(ref)).toEqual(value)
       })
 
-      expect(nodeStore.cell.get(ref)).toEqual(value)
+      expect(documentStore.cell.get(ref)).toEqual(value)
     }
   })
 
   test("reads insertions into empty arrays and at beginning, middle, and end", () => {
-    const nodeStore = getStore()
-    const firstRef = nodeStore.cell.create("First")
-    const secondRef = nodeStore.cell.create("Second")
-    const thirdRef = nodeStore.cell.create("Third")
-    const nestedCellRef = nodeStore.cell.create("Nested")
-    const nestedRef = nodeStore.map.create({ content: nestedCellRef })
-    const rootRef = nodeStore.array.create([])
-    nodeStore.transact((write) => write.root.save(rootRef))
+    const documentStore = getStore()
+    const firstRef = documentStore.cell.create("First")
+    const secondRef = documentStore.cell.create("Second")
+    const thirdRef = documentStore.cell.create("Third")
+    const nestedCellRef = documentStore.cell.create("Nested")
+    const nestedRef = documentStore.map.create({ content: nestedCellRef })
+    const rootRef = documentStore.array.create([])
+    documentStore.transact((write) => write.root.save(rootRef))
 
-    nodeStore.transact((tx) => {
+    documentStore.transact((tx) => {
       tx.array.insert(rootRef, 0, secondRef)
-      expect(nodeStore.array.get(rootRef)).toEqual([secondRef])
+      expect(documentStore.array.get(rootRef)).toEqual([secondRef])
       tx.array.insert(rootRef, 0, firstRef)
-      expect(nodeStore.array.get(rootRef)).toEqual([firstRef, secondRef])
+      expect(documentStore.array.get(rootRef)).toEqual([firstRef, secondRef])
       tx.array.insert(rootRef, 1, nestedRef)
-      expect(nodeStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef])
+      expect(documentStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef])
       tx.array.insert(rootRef, 3, thirdRef)
-      expect(nodeStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef, thirdRef])
+      expect(documentStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef, thirdRef])
     })
 
-    expect(nodeStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef, thirdRef])
+    expect(documentStore.array.get(rootRef)).toEqual([firstRef, nestedRef, secondRef, thirdRef])
   })
 
   test("returns the transaction callback result independently of stored values", () => {

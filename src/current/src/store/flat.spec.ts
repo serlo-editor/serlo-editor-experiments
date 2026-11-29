@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test"
 
-import { FlatNodeStore } from "./flat.ts"
+import { FlatDocumentStore } from "./flat.ts"
 
 test("rejects a root reference from another flat store without replacing the current root", () => {
-  const first = new FlatNodeStore()
-  const second = new FlatNodeStore()
+  const first = new FlatDocumentStore()
+  const second = new FlatDocumentStore()
   const foreignRef = first.cell.create("Foreign")
   const localRef = second.root.getOrCreate(() => second.cell.create("Local"))
 

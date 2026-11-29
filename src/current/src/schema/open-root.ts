@@ -1,9 +1,9 @@
-import type { NodeRefs, NodeStore } from "@editor/store"
+import type { NodeRefs, DocumentStore } from "@editor/store"
 
 import type { AnySchema, SnapshotOf, StoredValueOf } from "./types.ts"
 
 export function openRoot<RootSchema extends AnySchema, Refs extends NodeRefs>(
-  store: NodeStore<Refs>,
+  store: DocumentStore<Refs>,
   schema: RootSchema,
   initialSnapshot: SnapshotOf<RootSchema>,
 ): StoredValueOf<RootSchema> {

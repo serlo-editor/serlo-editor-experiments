@@ -13,9 +13,9 @@ type FlatNodeRefs = {
 }
 type FlatNodeRef = FlatNodeRefs[NodeKind]
 
-type FlatNodeStoreContract = DocumentStore<FlatNodeRefs>
+type FlatDocumentStoreContract = DocumentStore<FlatNodeRefs>
 
-export class FlatNodeStore implements FlatNodeStoreContract {
+export class FlatDocumentStore implements FlatDocumentStoreContract {
   private readonly editors = new Map<RichTextId, RichTextEditor>()
   private readonly changes = new ChangeTracker()
   private rootRef: FlatNodeRef | undefined
@@ -28,17 +28,17 @@ export class FlatNodeStore implements FlatNodeStoreContract {
     this.changes.publish(),
   )
 
-  readonly cell: FlatNodeStoreContract["cell"] = {
+  readonly cell: FlatDocumentStoreContract["cell"] = {
     create: (value) => this.cellTable.create(value),
     get: (ref) => this.cellTable.get(ref),
   }
 
-  readonly array: FlatNodeStoreContract["array"] = {
+  readonly array: FlatDocumentStoreContract["array"] = {
     create: (items) => this.arrayTable.create(items),
     get: (ref) => this.arrayTable.get(ref),
   }
 
-  readonly map: FlatNodeStoreContract["map"] = {
+  readonly map: FlatDocumentStoreContract["map"] = {
     create: (fields) => this.mapTable.create(fields),
     get: (ref) => this.mapTable.get(ref),
     getField: (ref, field) => {
@@ -47,7 +47,7 @@ export class FlatNodeStore implements FlatNodeStoreContract {
     },
   }
 
-  readonly editor: FlatNodeStoreContract["editor"] = {
+  readonly editor: FlatDocumentStoreContract["editor"] = {
     create: (options) => {
       const id: RichTextId = `rich-text:${crypto.randomUUID()}`
       let editor: RichTextEditor | undefined
@@ -96,7 +96,7 @@ export class FlatNodeStore implements FlatNodeStoreContract {
     get: (id, _config) => {
       const editor = this.editors.get(id)
 
-      // Since the FlatNodeStore is only used in a single editor instance (no multiuser
+      // Since the FlatDocumentStore is only used in a single editor instance (no multiuser
       // collaboration), we can assume that each queried editor was previously created by
       // editor.create(). If the editor is not found, it means a deeper problem
       // in the code.
@@ -105,7 +105,7 @@ export class FlatNodeStore implements FlatNodeStoreContract {
     },
   }
 
-  readonly root: FlatNodeStoreContract["root"] = {
+  readonly root: FlatDocumentStoreContract["root"] = {
     getOrCreate: (create) => this.transact((write) => this.rootRef ?? write.root.save(create())),
   }
 

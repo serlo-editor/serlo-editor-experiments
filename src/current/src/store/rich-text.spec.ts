@@ -9,7 +9,7 @@ import { TextSelection } from "prosekit/pm/state"
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
 
-import { FlatNodeStore, YjsNodeStore } from "./index.ts"
+import { FlatDocumentStore, YjsDocumentStore } from "./index.ts"
 
 const options = { definition: richTextDefinition.inline({ marks: { bold: true } }) }
 
@@ -67,7 +67,7 @@ describe("stored rich-text editors", () => {
   })
 
   test("flat editors publish headless content changes but not selection changes", async () => {
-    const store = new FlatNodeStore()
+    const store = new FlatDocumentStore()
     const document = openRoot(store, richText(options), content("Initial"))
     const editor = document.getEditor()
     const observed: RichTextJSON[] = []
@@ -216,8 +216,8 @@ describe("stored rich-text editors", () => {
     const doc = createDoc()
     const awareness = new Awareness(doc)
     awarenessInstances.push(awareness)
-    const firstStore = new YjsNodeStore({ doc, awareness, storeName: "worksheet:content" })
-    const secondStore = new YjsNodeStore({ doc, awareness, storeName: "worksheet:answers" })
+    const firstStore = new YjsDocumentStore({ doc, awareness, storeName: "worksheet:content" })
+    const secondStore = new YjsDocumentStore({ doc, awareness, storeName: "worksheet:answers" })
     const first = openRoot(firstStore, richText(options), content("Question"))
     const second = openRoot(secondStore, richText(options), content("Answer"))
     const secondRevision = secondStore.getRevision()
@@ -237,12 +237,12 @@ describe("stored rich-text editors", () => {
     const targetDoc = createDoc()
     const sourceAwareness = new Awareness(sourceDoc)
     const targetAwareness = new Awareness(targetDoc)
-    const sourceStore = new YjsNodeStore({
+    const sourceStore = new YjsDocumentStore({
       doc: sourceDoc,
       awareness: sourceAwareness,
       storeName: "test",
     })
-    const targetStore = new YjsNodeStore({
+    const targetStore = new YjsDocumentStore({
       doc: targetDoc,
       awareness: targetAwareness,
       storeName: "test",
@@ -271,10 +271,10 @@ describe("stored rich-text editors", () => {
     expect(siblingEditor.view.dom.querySelector(".ProseMirror-yjs-cursor")).toBeNull()
   })
 
-  function createYjsStore(doc: Y.Doc): YjsNodeStore {
+  function createYjsStore(doc: Y.Doc): YjsDocumentStore {
     const awareness = new Awareness(doc)
     awarenessInstances.push(awareness)
-    return new YjsNodeStore({ doc, awareness, storeName: "test" })
+    return new YjsDocumentStore({ doc, awareness, storeName: "test" })
   }
 
   function createDoc(): Y.Doc {

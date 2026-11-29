@@ -16,9 +16,9 @@ type YMap = Y.Map<YjsNodeRef>
 type YjsNodeRefs = { cell: Y.Map<JSONValue> & Ref; array: YArray & Ref; map: YMap & Ref }
 type YjsNodeRef = YjsNodeRefs[NodeKind]
 
-type YjsNodeStoreContract = DocumentStore<YjsNodeRefs>
+type YjsDocumentStoreContract = DocumentStore<YjsNodeRefs>
 
-export class YjsNodeStore implements YjsNodeStoreContract {
+export class YjsDocumentStore implements YjsDocumentStoreContract {
   private readonly rootName: string
   private readonly richTextPrefix: string
   private readonly doc: Y.Doc
@@ -40,7 +40,7 @@ export class YjsNodeStore implements YjsNodeStoreContract {
     this.doc.on("afterTransaction", this.onAfterTransaction)
   }
 
-  readonly cell: YjsNodeStoreContract["cell"] = {
+  readonly cell: YjsDocumentStoreContract["cell"] = {
     create: (value) => new Y.Map<JSONValue>([["value", value]]) as YjsNodeRefs["cell"],
     get: (ref) => {
       const value = ref.get("value")
@@ -51,18 +51,18 @@ export class YjsNodeStore implements YjsNodeStoreContract {
     },
   }
 
-  readonly array: YjsNodeStoreContract["array"] = {
+  readonly array: YjsDocumentStoreContract["array"] = {
     create: (items) => Y.Array.from([...items]) as YjsNodeRefs["array"],
     get: (ref) => ref.toArray(),
   }
 
-  readonly map: YjsNodeStoreContract["map"] = {
+  readonly map: YjsDocumentStoreContract["map"] = {
     create: (fields) => new Y.Map<YjsNodeRef>(Object.entries(fields)) as YjsNodeRefs["map"],
     get: (ref) => Object.fromEntries(ref.entries()),
     getField: (ref, field) => ref.get(field),
   }
 
-  readonly editor: YjsNodeStoreContract["editor"] = {
+  readonly editor: YjsDocumentStoreContract["editor"] = {
     create: (options) => {
       // Validate against the combined schema before writing anything to Yjs.
       const editor = createRichTextEditor(options)
@@ -100,7 +100,7 @@ export class YjsNodeStore implements YjsNodeStoreContract {
     },
   }
 
-  readonly root: YjsNodeStoreContract["root"] = {
+  readonly root: YjsDocumentStoreContract["root"] = {
     getOrCreate: (create) =>
       this.transact(
         (write) =>

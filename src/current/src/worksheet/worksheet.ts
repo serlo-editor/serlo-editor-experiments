@@ -8,7 +8,7 @@ import {
   openRoot,
   type TaggedObjectDefinition,
 } from "@editor/schema"
-import type { NodeRefs, NodeStore } from "@editor/store"
+import type { NodeRefs, DocumentStore } from "@editor/store"
 import { useCallback, useState, useSyncExternalStore } from "react"
 
 export enum WorksheetMode {
@@ -27,7 +27,7 @@ export interface WorksheetOptions<
   /** Controls presentation only; all sections remain writable. */
   mode: WorksheetMode
   /** Caller owns this store and its lifetime. */
-  store: NodeStore<Refs>
+  store: DocumentStore<Refs>
   contentSchema: ContentSchema
   answersSchema: AnswersSchema
   feedbacksSchema: FeedbacksSchema

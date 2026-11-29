@@ -4,15 +4,23 @@ import { array, object, openRoot, record, string } from "@editor/schema"
 import { Awareness } from "y-protocols/awareness"
 import * as Y from "yjs"
 
-import { YjsNodeStore } from "./index.ts"
+import { YjsDocumentStore } from "./index.ts"
 
-test("YjsNodeStore synchronizes nested cell, array, and map edits in both directions", () => {
+test("YjsDocumentStore synchronizes nested cell, array, and map edits in both directions", () => {
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
   const firstAwareness = new Awareness(firstDoc)
   const secondAwareness = new Awareness(secondDoc)
-  const first = new YjsNodeStore({ doc: firstDoc, awareness: firstAwareness, storeName: "test" })
-  const second = new YjsNodeStore({ doc: secondDoc, awareness: secondAwareness, storeName: "test" })
+  const first = new YjsDocumentStore({
+    doc: firstDoc,
+    awareness: firstAwareness,
+    storeName: "test",
+  })
+  const second = new YjsDocumentStore({
+    doc: secondDoc,
+    awareness: secondAwareness,
+    storeName: "test",
+  })
   const schema = object({ cell: string(), items: array(string()), fields: record(string()) })
   const firstRoot = openRoot(first, schema, {
     cell: "Initial",
@@ -54,17 +62,17 @@ test("YjsNodeStore synchronizes nested cell, array, and map edits in both direct
   secondDoc.destroy()
 })
 
-test("YjsNodeStore merges concurrent additions to different map fields", () => {
+test("YjsDocumentStore merges concurrent additions to different map fields", () => {
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
   const firstAwareness = new Awareness(firstDoc)
   const secondAwareness = new Awareness(secondDoc)
-  const firstStore = new YjsNodeStore({
+  const firstStore = new YjsDocumentStore({
     doc: firstDoc,
     awareness: firstAwareness,
     storeName: "test",
   })
-  const secondStore = new YjsNodeStore({
+  const secondStore = new YjsDocumentStore({
     doc: secondDoc,
     awareness: secondAwareness,
     storeName: "test",
@@ -90,13 +98,21 @@ test("YjsNodeStore merges concurrent additions to different map fields", () => {
   secondDoc.destroy()
 })
 
-test("YjsNodeStore notifies on remote edits but ignores duplicate and unrelated updates", () => {
+test("YjsDocumentStore notifies on remote edits but ignores duplicate and unrelated updates", () => {
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
   const firstAwareness = new Awareness(firstDoc)
   const secondAwareness = new Awareness(secondDoc)
-  const first = new YjsNodeStore({ doc: firstDoc, awareness: firstAwareness, storeName: "test" })
-  const second = new YjsNodeStore({ doc: secondDoc, awareness: secondAwareness, storeName: "test" })
+  const first = new YjsDocumentStore({
+    doc: firstDoc,
+    awareness: firstAwareness,
+    storeName: "test",
+  })
+  const second = new YjsDocumentStore({
+    doc: secondDoc,
+    awareness: secondAwareness,
+    storeName: "test",
+  })
   const observed: number[] = []
   second.subscribe(() => observed.push(second.getRevision()))
 
@@ -128,12 +144,12 @@ test("YjsNodeStore notifies on remote edits but ignores duplicate and unrelated 
 test("reopening an existing root starts with a new local revision", () => {
   const doc = new Y.Doc()
   const awareness = new Awareness(doc)
-  const first = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  const first = new YjsDocumentStore({ doc, awareness, storeName: "test" })
   const cell = first.cell.create("Persisted")
   first.root.getOrCreate(() => cell)
   first.dispose()
 
-  const reopened = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  const reopened = new YjsDocumentStore({ doc, awareness, storeName: "test" })
   const root = reopened.root.getOrCreate(() => {
     throw new Error("Existing root should not be reinitialized.")
   })
@@ -151,9 +167,9 @@ test("namespaced stores share a Y.Doc without sharing roots or revisions", () =>
   const peer = new Y.Doc()
   const awareness = new Awareness(doc)
   const peerAwareness = new Awareness(peer)
-  const content = new YjsNodeStore({ doc, awareness, storeName: "worksheet:content" })
-  const answers = new YjsNodeStore({ doc, awareness, storeName: "worksheet:answers" })
-  const peerAnswers = new YjsNodeStore({
+  const content = new YjsDocumentStore({ doc, awareness, storeName: "worksheet:content" })
+  const answers = new YjsDocumentStore({ doc, awareness, storeName: "worksheet:answers" })
+  const peerAnswers = new YjsDocumentStore({
     doc: peer,
     awareness: peerAwareness,
     storeName: "worksheet:answers",
@@ -184,10 +200,10 @@ test("namespaced stores share a Y.Doc without sharing roots or revisions", () =>
   }
 })
 
-test("YjsNodeStore rejects cells missing their value", () => {
+test("YjsDocumentStore rejects cells missing their value", () => {
   const doc = new Y.Doc()
   const awareness = new Awareness(doc)
-  const store = new YjsNodeStore({ doc, awareness, storeName: "test" })
+  const store = new YjsDocumentStore({ doc, awareness, storeName: "test" })
   const cell = store.cell.create("Draft")
   store.root.getOrCreate(() => cell)
   cell.delete("value")

@@ -1,4 +1,4 @@
-import type { NodeKind, NodeRefs, NodeStore } from "@editor/store"
+import type { NodeKind, NodeRefs, DocumentStore } from "@editor/store"
 import type { JSONValue } from "@editor/utils"
 
 /** Schema-bound access to stored data. Snapshot returns its current JSON representation. */
@@ -14,9 +14,9 @@ export interface Schema<
   /** Builds a detached snapshot without creating stored nodes. */
   defaultValue(): Snapshot
 
-  create<Refs extends NodeRefs>(store: NodeStore<Refs>, snapshot: Snapshot): Refs[Kind]
+  create<Refs extends NodeRefs>(store: DocumentStore<Refs>, snapshot: Snapshot): Refs[Kind]
 
-  bind<Refs extends NodeRefs>(store: NodeStore<Refs>, ref: Refs[Kind]): BoundValue
+  bind<Refs extends NodeRefs>(store: DocumentStore<Refs>, ref: Refs[Kind]): BoundValue
 }
 
 export type AnySchema = Schema<any, any, NodeKind>
