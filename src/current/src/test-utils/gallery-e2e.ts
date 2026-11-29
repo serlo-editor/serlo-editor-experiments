@@ -5,6 +5,21 @@ export function createE2EView() {
   })
 }
 
+export async function navigateToStory(view: Bun.WebView, storyId: string) {
+  await view.navigate(`http://localhost:3000/?story=${encodeURIComponent(storyId)}`)
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (
+      await view.evaluate<boolean>(
+        "document.querySelector('[data-story-content]')?.hasChildNodes()",
+      )
+    ) {
+      return
+    }
+    await Bun.sleep(100)
+  }
+  throw new Error(`Story did not render: ${storyId}`)
+}
+
 export async function waitForContent(view: Bun.WebView, selector: string, content: string) {
   for (let attempt = 0; attempt < 50; attempt++) {
     const text = await view.evaluate<string | null>(

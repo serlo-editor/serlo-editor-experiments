@@ -137,7 +137,9 @@ export default function Gallery() {
             </div>
           )}
         </header>
-        <div className={styles.canvas}>{content}</div>
+        <div className={styles.canvas} data-story-content>
+          {content}
+        </div>
       </main>
     </div>
   )
