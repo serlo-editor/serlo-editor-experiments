@@ -111,6 +111,16 @@ describeWithStores("exercise renderer", (getStore) => {
     ).toBe(expected)
   })
 
+  test("viewing feedback persists missing answers and feedback", () => {
+    const worksheet = openExercise({ mode: WorksheetMode.ViewingFeedback })
+
+    renderToStaticMarkup(view(worksheet))
+
+    expect(worksheet.answers.snapshot()).toEqual({ task: { type: "question", response: "" } })
+    expect(worksheet.feedbacks.snapshot()).toEqual({ task: { type: "question", comment: "" } })
+    worksheet.dispose()
+  })
+
   test("giving feedback creates a graded result from the answer", () => {
     const worksheet = openExercise({
       mode: WorksheetMode.GivingFeedback,

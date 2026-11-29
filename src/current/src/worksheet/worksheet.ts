@@ -1,5 +1,6 @@
 import {
   type AnySchema,
+  object,
   type SnapshotOf,
   type StoredRecord,
   type StoredValue,
@@ -7,7 +8,7 @@ import {
   openRoot,
   type TaggedObjectDefinition,
 } from "@editor/schema"
-import { ReadonlyNodeStore, type NodeRefs, type NodeStore } from "@editor/store"
+import type { NodeRefs, NodeStore } from "@editor/store"
 import { useCallback, useState, useSyncExternalStore } from "react"
 
 export enum WorksheetMode {
@@ -23,9 +24,10 @@ export interface WorksheetOptions<
   FeedbacksSchema extends AnySchema,
   Refs extends NodeRefs,
 > {
+  /** Controls presentation only; all sections remain writable. */
   mode: WorksheetMode
-  /** Application selects backend and, for shared Y.Doc, combines editor identity with kind. */
-  createStore: (kind: "content" | "answers" | "feedbacks") => NodeStore<Refs>
+  /** Application selects backend and provides a unique root name for shared Y.Doc. */
+  createStore: () => NodeStore<Refs>
   contentSchema: ContentSchema
   answersSchema: AnswersSchema
   feedbacksSchema: FeedbacksSchema
@@ -51,7 +53,7 @@ export interface Worksheet<
   feedbacks: Feedbacks
   subscribe(listener: () => void): () => void
   getRevision(): number
-  /** Releases stores opened by this worksheet, not caller-owned Y.Doc or awareness. */
+  /** Releases the store opened by this worksheet, not caller-owned Y.Doc or awareness. */
   dispose(): void
 }
 
@@ -61,18 +63,7 @@ export function useWorksheetSession<
   FeedbacksSchema extends AnySchema,
   Refs extends NodeRefs,
 >(options: WorksheetOptions<ContentSchema, AnswersSchema, FeedbacksSchema, Refs>) {
-  const open = useCallback(
-    (
-      mode: WorksheetMode,
-      initialSnapshot: {
-        content: SnapshotOf<ContentSchema>
-        answers: SnapshotOf<AnswersSchema>
-        feedbacks: SnapshotOf<FeedbacksSchema>
-      },
-    ) => openWorksheet({ ...options, mode, initialSnapshot }),
-    [options],
-  )
-  const [worksheet, setWorksheet] = useState(() => open(options.mode, options.initialSnapshot))
+  const [worksheet, setWorksheet] = useState(() => openWorksheet(options))
 
   const revision = useSyncExternalStore(
     worksheet.subscribe,
@@ -80,20 +71,11 @@ export function useWorksheetSession<
     worksheet.getRevision,
   )
 
-  const switchMode = useCallback(
-    (nextMode: WorksheetMode) => {
-      if (worksheet.mode === nextMode) return
-
-      const next = open(nextMode, {
-        content: worksheet.content.snapshot(),
-        answers: worksheet.answers.snapshot(),
-        feedbacks: worksheet.feedbacks.snapshot(),
-      })
-      setWorksheet(next)
-      worksheet.dispose()
-    },
-    [open],
-  )
+  const switchMode = useCallback((nextMode: WorksheetMode) => {
+    setWorksheet((current) =>
+      current.mode === nextMode ? current : { ...current, mode: nextMode },
+    )
+  }, [])
 
   return { worksheet, revision, switchMode }
 }
@@ -115,44 +97,33 @@ export function openWorksheet<
   StoredValueOf<AnswersSchema>,
   StoredValueOf<FeedbacksSchema>
 > {
-  const contentStore = mode === WorksheetMode.EditingContent ? createStore("content") : undefined
-  const answersStore = mode === WorksheetMode.Answering ? createStore("answers") : undefined
-  const feedbacksStore =
-    mode === WorksheetMode.GivingFeedback ? createStore("feedbacks") : undefined
-
-  const content = contentStore
-    ? openRoot(contentStore, contentSchema, initialSnapshot.content)
-    : openRoot(new ReadonlyNodeStore(), contentSchema, initialSnapshot.content)
-  const answers = answersStore
-    ? openRoot(answersStore, answersSchema, initialSnapshot.answers)
-    : openRoot(new ReadonlyNodeStore(), answersSchema, initialSnapshot.answers)
-  const feedbacks = feedbacksStore
-    ? openRoot(feedbacksStore, feedbacksSchema, initialSnapshot.feedbacks)
-    : openRoot(new ReadonlyNodeStore(), feedbacksSchema, initialSnapshot.feedbacks)
-
-  // Maximal one store is active at a time, so we can use the first non-null store for revision tracking and subscriptions.
-  const store = contentStore ?? answersStore ?? feedbacksStore
+  const store = createStore()
+  const root = openRoot(
+    store,
+    object({ content: contentSchema, answers: answersSchema, feedbacks: feedbacksSchema }),
+    initialSnapshot,
+  )
   const listeners = new Set<() => void>()
-  const unsubscribe = store?.subscribe(() => {
+  const unsubscribe = store.subscribe(() => {
     listeners.forEach((listener) => listener())
   })
 
   return {
     mode,
-    content,
-    answers,
-    feedbacks,
+    content: root.content,
+    answers: root.answers,
+    feedbacks: root.feedbacks,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
     getRevision() {
-      return store?.getRevision() ?? 0
+      return store.getRevision()
     },
     dispose() {
-      unsubscribe?.()
+      unsubscribe()
       listeners.clear()
-      store?.dispose()
+      store.dispose()
     },
   }
 }

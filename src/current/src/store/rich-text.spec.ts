@@ -5,11 +5,11 @@ import { array, richText } from "@editor/schema"
 import { openRoot } from "@editor/schema"
 import { describeWithStores } from "@editor/test-utils"
 import { Window } from "happy-dom"
-import { EditorState, TextSelection } from "prosekit/pm/state"
+import { TextSelection } from "prosekit/pm/state"
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
 
-import { FlatNodeStore, ReadonlyNodeStore, YjsNodeStore } from "./index.ts"
+import { FlatNodeStore, YjsNodeStore } from "./index.ts"
 
 const options = { definition: richTextDefinition.inline({ marks: { bold: true } }) }
 
@@ -138,25 +138,6 @@ describe("stored rich-text editors", () => {
       expect(observed).toEqual([content("!Initial"), marked])
       unsubscribe()
     })
-  })
-
-  test("read-only editors permit selection but reject content changes", () => {
-    const store = new ReadonlyNodeStore()
-    const document = openRoot(store, richText(options), content("Initial"))
-    const editor = mount(document.getEditor())
-    expect(editor.view.editable).toBe(false)
-
-    expect(() => editor.view.dispatch(editor.state.tr.insertText("!", 1))).toThrow(Error)
-    expect(() => editor.setContent(content("Changed"))).toThrow(Error)
-    const changed = EditorState.create({
-      doc: editor.schema.nodeFromJSON(content("Changed")),
-      plugins: editor.state.plugins,
-    })
-    expect(() => editor.updateState(changed)).toThrow(Error)
-
-    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 2)))
-    expect(editor.state.selection.from).toBe(2)
-    expect(document.snapshot()).toEqual(content("Initial"))
   })
 
   test("Yjs snapshots refresh unmounted editors after remote changes", () => {

@@ -1,6 +1,3 @@
-import { ReadonlyNodeStore } from "@editor/store/index.ts"
-
-import { openRoot } from "./open-root.ts"
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 
 export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue<
@@ -33,10 +30,6 @@ export function record<ChildSchema extends AnySchema>(
         getOrCreate(key, create) {
           const current = store.map.getField(ref, key)
           if (current !== undefined) return childSchema.bind(store, current)
-          // TODO: This is a workaround for the fact that ReadonlyNodeStore does not support transactions. We should consider refactoring the store API to allow for a more elegant solution.
-          if (store instanceof ReadonlyNodeStore) {
-            return openRoot(new ReadonlyNodeStore(), childSchema, create())
-          }
           return store.transact((write) => {
             const snapshot = create()
             const childRef = childSchema.create(store, snapshot)

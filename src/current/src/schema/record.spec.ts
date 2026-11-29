@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
 
-import { ReadonlyNodeStore } from "@editor/store"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array, boolean, object, record, string } from "./index.ts"
@@ -118,12 +117,4 @@ describeWithStores("record schemas", (getStore) => {
       expect(root.snapshot()).toEqual({})
     },
   )
-})
-
-test("read-only records expose existing entries and return defaults without storing them", () => {
-  const root = openRoot(new ReadonlyNodeStore(), record(array(string())), { tags: ["tag"] })
-
-  expect(root.getOrCreate("tags", () => ["Fallback"]).snapshot()).toEqual(["tag"])
-  expect(root.getOrCreate("missing", () => ["Fallback"]).snapshot()).toEqual(["Fallback"])
-  expect(root.snapshot()).toEqual({ tags: ["tag"] })
 })
