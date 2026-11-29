@@ -1,6 +1,6 @@
-import { ScrollSync } from "./ScrollSync.tsx"
+import { SyncedEditorPreview } from "./SyncedEditorPreview.tsx"
 
-import styles from "./ScrollSync.stories.module.css"
+import styles from "./SyncedEditorPreview.stories.module.css"
 
 const sections = [
   {
@@ -56,7 +56,7 @@ export function Worksheet() {
         <span>Outline</span>
         <span>Phone preview</span>
       </div>
-      <ScrollSync>
+      <SyncedEditorPreview>
         <div className={styles.outline}>
           {sections.map((section) => (
             <section className={styles.card} data-sync-id={section.id} key={section.id}>
@@ -73,7 +73,7 @@ export function Worksheet() {
             </section>
           ))}
         </div>
-      </ScrollSync>
+      </SyncedEditorPreview>
     </div>
   )
 }

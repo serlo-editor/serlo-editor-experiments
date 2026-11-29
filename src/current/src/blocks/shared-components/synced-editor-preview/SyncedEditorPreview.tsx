@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, type ReactNode } from "react"
 
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
 
-import styles from "./ScrollSync.module.css"
+import styles from "./SyncedEditorPreview.module.css"
 
-export function ScrollSync({ children }: { children: [ReactNode, ReactNode] }) {
+export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactNode] }) {
   const left = useRef<HTMLDivElement>(null)
   const right = useRef<HTMLDivElement>(null)
 
@@ -111,7 +111,7 @@ export function ScrollSync({ children }: { children: [ReactNode, ReactNode] }) {
   }, [])
 
   return (
-    <div className={styles.scrollSync} data-scroll-sync>
+    <div className={styles.syncedEditorPreview} data-scroll-sync>
       <div className={styles.frame} data-scroll-sync-frame>
         <div ref={left} className={styles.pane} data-scroll-sync-pane>
           {children[0]}

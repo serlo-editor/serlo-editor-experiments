@@ -4,7 +4,10 @@ import { createE2EView, navigateToStory } from "@editor/test-utils/gallery-e2e"
 
 test("scrolling either pane moves its partner through the worksheet", async () => {
   await using view = createE2EView()
-  await navigateToStory(view, "blocks/shared-components/ScrollSync/Worksheet")
+  await navigateToStory(
+    view,
+    "blocks/shared-components/synced-editor-preview/SyncedEditorPreview/Worksheet",
+  )
 
   expect(
     await view.evaluate<boolean>(`
