@@ -16,7 +16,8 @@ const packageDir = resolve(import.meta.dirname, "..")
 const repoDir = resolve(packageDir, "../..")
 const packagePath = relative(repoDir, packageDir)
 type Cluster =
-  | "Production"
+  | "Blocks"
+  | "Core"
   | "Tests"
   | "E2E-Tests"
   | "Stories"
@@ -26,7 +27,8 @@ type Cluster =
   | "Tooling"
   | "Other"
 const clusters: Cluster[] = [
-  "Production",
+  "Blocks",
+  "Core",
   "Tests",
   "E2E-Tests",
   "Stories",
@@ -71,7 +73,8 @@ async function main() {
 
 async function collectStats(current: string[], changes: Change[]): Promise<Record<Cluster, Stats>> {
   const stats: Record<Cluster, Stats> = {
-    Production: emptyStats(),
+    Blocks: emptyStats(),
+    Core: emptyStats(),
     Tests: emptyStats(),
     "E2E-Tests": emptyStats(),
     Stories: emptyStats(),
@@ -166,7 +169,7 @@ function printStats(stats: Record<Cluster, Stats>, showChanges: boolean): void {
       ),
     ])
     console.log(
-      emphasis && (row.label === "Production" || row.label === "Total")
+      emphasis && (row.label === "Blocks" || row.label === "Core" || row.label === "Total")
         ? `${emphasis}${text}\x1b[22;23m`
         : text,
     )
@@ -224,7 +227,8 @@ function classify(path: string): Cluster {
   )
     return "Configuration"
   if (local.startsWith("scripts/")) return "Tooling"
-  if (local.startsWith("src/") && /\.tsx?$/.test(name)) return "Production"
+  if (local.startsWith("src/blocks/")) return "Blocks"
+  if (local.startsWith("src/") && (/\.tsx?$/.test(name) || name.endsWith(".css"))) return "Core"
   return "Other"
 }
 
