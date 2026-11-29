@@ -23,6 +23,8 @@ export enum WorksheetMode {
 
 const emptySection = record(taggedObject({ type: "empty", fields: {} }))
 type EmptySection = typeof emptySection
+// Bare Editor exposes shared section operations; concrete editors retain inferred schemas.
+type GeneralSection = ReturnType<typeof record<TaggedObjectDefinition<string, {}>>>
 
 type InitialSnapshot<
   Content extends AnySchema,
@@ -44,14 +46,14 @@ type SectionOptions<
 export type EditorOptions<
   ContentSchema extends AnySchema,
   Refs extends NodeRefs = NodeRefs,
-  AnswersSchema extends AnySchema = EmptySection,
-  FeedbacksSchema extends AnySchema = EmptySection,
+  AnswersSchema extends AnySchema = AnySchema,
+  FeedbacksSchema extends AnySchema = AnySchema,
 > = {
   schema: ContentSchema
   mode?: WorksheetMode
   /** External stores remain owned by the caller. */
   store?: DocumentStore<Refs>
-} & ([AnswersSchema, FeedbacksSchema] extends [EmptySection, EmptySection]
+} & ([EmptySection, EmptySection] extends [AnswersSchema, FeedbacksSchema]
   ?
       | {
           initialContent?: SnapshotOf<ContentSchema>
@@ -66,8 +68,8 @@ export type EditorOptions<
 export class Editor<
   ContentSchema extends AnySchema = BlockDefinition,
   Refs extends NodeRefs = NodeRefs,
-  AnswersSchema extends AnySchema = EmptySection,
-  FeedbacksSchema extends AnySchema = EmptySection,
+  AnswersSchema extends AnySchema = GeneralSection,
+  FeedbacksSchema extends AnySchema = GeneralSection,
 > {
   readonly content: StoredValueOf<ContentSchema>
   readonly answers: StoredValueOf<AnswersSchema>

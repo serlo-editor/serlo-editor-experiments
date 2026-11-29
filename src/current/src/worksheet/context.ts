@@ -1,12 +1,10 @@
 import { createContext, useContext } from "react"
 
-import type { Editor, Worksheet } from "./editor.ts"
+import type { Editor } from "./editor.ts"
 
-type ContextEditor = Worksheet & Pick<Editor, "setMode">
+export const EditorContext = createContext<Editor | null>(null)
 
-export const EditorContext = createContext<ContextEditor | null>(null)
-
-export function useEditor(): ContextEditor {
+export function useEditor(): Editor {
   const editor = useContext(EditorContext)
   if (!editor) throw new Error("Editor provider missing.")
   return editor
