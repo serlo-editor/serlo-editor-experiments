@@ -21,11 +21,10 @@ export type StoredBlock<Type extends string, Fields extends ObjectFields> = Omit
   snapshot(): BlockSnapshot<Type, Fields>
 }
 
-export interface BlockDefinition<Type extends string, Fields extends ObjectFields> extends Schema<
-  BlockSnapshot<Type, Fields>,
-  StoredBlock<Type, Fields>,
-  "map"
-> {
+export interface BlockDefinition<
+  Type extends string = string,
+  Fields extends ObjectFields = {},
+> extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields>, "map"> {
   readonly type: Type
   readonly fields: Fields
   /** Builds a detached snapshot with fresh identity; create(store, snapshot) preserves IDs. */

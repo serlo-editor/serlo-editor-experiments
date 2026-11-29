@@ -9,6 +9,7 @@ import {
   type StoredValue,
   type StoredValueOf,
   type TaggedObjectDefinition,
+  type BlockDefinition,
 } from "@editor/schema"
 import { FlatDocumentStore, type DocumentStore, type NodeRefs } from "@editor/store"
 import { useState, useSyncExternalStore } from "react"
@@ -63,7 +64,7 @@ export type EditorOptions<
 
 /** Owns its default flat store; caller owns any supplied store. */
 export class Editor<
-  ContentSchema extends AnySchema = AnySchema,
+  ContentSchema extends AnySchema = BlockDefinition,
   Refs extends NodeRefs = NodeRefs,
   AnswersSchema extends AnySchema = EmptySection,
   FeedbacksSchema extends AnySchema = EmptySection,

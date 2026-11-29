@@ -1,4 +1,3 @@
-import { array } from "@editor/schema"
 import { Editor, SerloEditor, WorksheetMode } from "@editor/worksheet"
 import { useEffect, useState } from "react"
 
