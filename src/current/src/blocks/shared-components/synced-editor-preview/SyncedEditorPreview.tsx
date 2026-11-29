@@ -27,7 +27,7 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
         childList: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["data-sync-id", "style", "class"],
+        attributeFilter: ["data-id", "style", "class"],
       })
     }
 
@@ -50,8 +50,8 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
         const elements = new Set<Element>([
           first,
           second,
-          ...first.querySelectorAll("[data-sync-id]"),
-          ...second.querySelectorAll("[data-sync-id]"),
+          ...first.querySelectorAll("[data-id]"),
+          ...second.querySelectorAll("[data-id]"),
           ...first.children,
           ...second.children,
         ])
@@ -130,15 +130,15 @@ function measure(source: HTMLElement, target: HTMLElement): AnchorPair[] {
   const sourceMax = maxScroll(source)
   const targetMax = maxScroll(target)
   const targetById = new Map<string, Element>()
-  for (const element of target.querySelectorAll("[data-sync-id]")) {
-    const id = element.getAttribute("data-sync-id")
+  for (const element of target.querySelectorAll("[data-id]")) {
+    const id = element.getAttribute("data-id")
     if (id !== null && !targetById.has(id)) targetById.set(id, element)
   }
 
   const candidates: AnchorPair[] = []
   const seen = new Set<string>()
-  for (const element of source.querySelectorAll("[data-sync-id]")) {
-    const id = element.getAttribute("data-sync-id")
+  for (const element of source.querySelectorAll("[data-id]")) {
+    const id = element.getAttribute("data-id")
     if (id === null || seen.has(id)) continue
     seen.add(id)
     const match = targetById.get(id)

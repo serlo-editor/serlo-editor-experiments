@@ -53,7 +53,7 @@ export function Worksheet() {
       <SyncedEditorPreview>
         <div className={styles.outline}>
           {sections.map((section) => (
-            <section className={styles.card} data-sync-id={section.id} key={section.id}>
+            <section className={styles.card} data-id={section.id} key={section.id}>
               <h3>{section.title}</h3>
               <p>{section.note}</p>
             </section>
@@ -61,7 +61,7 @@ export function Worksheet() {
         </div>
         <div className={styles.worksheet}>
           {sections.map((section) => (
-            <section className={styles.article} data-sync-id={section.id} key={section.id}>
+            <section className={styles.article} data-id={section.id} key={section.id}>
               <h3>{section.title}</h3>
               <p>{section.content}</p>
             </section>
