@@ -105,7 +105,8 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
     <title>Serlo Editor experiments</title>
   </head>
   <body>
-    <h1>Serlo Editor experiments</h1>
+    <h1><a href="${basePath}current/gallery/">Serlo Editor: Gallery</a></h1>
+    <h2>Experiments</h2>
     <ul>
 ${links}
     </ul>
