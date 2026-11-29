@@ -1,8 +1,19 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { connect } from "node:net"
 
-let server: Bun.Subprocess
+let server: Bun.Subprocess | undefined
 
 beforeAll(async () => {
+  const portTaken = await new Promise<boolean>((resolve) => {
+    const socket = connect(3000, "127.0.0.1")
+    socket.once("connect", () => {
+      socket.end()
+      resolve(true)
+    })
+    socket.once("error", () => resolve(false))
+  })
+  if (portTaken) return
+
   server = Bun.spawn(["bun", "run", "gallery"], {
     cwd: import.meta.dir + "/../..",
     stdout: "ignore",
