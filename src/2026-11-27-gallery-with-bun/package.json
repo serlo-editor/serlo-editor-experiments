@@ -9,7 +9,7 @@
     "check:lint": "oxlint",
     "check:tsc": "tsc --noEmit",
     "dev": "bun run playground",
-    "playground": "bun run src/generate-stories.ts && bun --hot src/index.html --port 3000",
+    "playground": "bun run src/generate-stories.ts && bun run src/playground.ts",
     "playground:build": "bun run src/generate-stories.ts && bun build src/index.html --target=browser --outdir dist --minify",
     "fix": "bun run fix:lint && bun run fix:format && bun run check",
     "fix:format": "oxfmt",
