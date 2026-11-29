@@ -90,7 +90,8 @@ export default function App() {
   const [search, setSearch] = useState("")
   const [reset, setReset] = useState(0)
   const selected = stories.find((story) => story.id === selectedId)
-  const matches = stories.filter((story) => story.id.toLowerCase().includes(search.toLowerCase()))
+  const query = search.toLowerCase()
+  const matches = stories.filter((story) => story.id.toLowerCase().includes(query))
   const content = selected ? (
     <StoryBoundary key={`${selected.id}:${reset}`}>
       <selected.component />

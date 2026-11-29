@@ -15,7 +15,7 @@
   line-height: 1.3;
 }
 
-.withTitle {
+.header:has(strong) {
   justify-content: space-between;
 }
 
