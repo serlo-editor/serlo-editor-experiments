@@ -1,6 +1,6 @@
+import { EditorMode } from "@editor/editor"
 import type { SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
-import { EditorMode } from "@editor/worksheet"
 
 import { RichTextBlock } from "./RichTextBlock.tsx"
 

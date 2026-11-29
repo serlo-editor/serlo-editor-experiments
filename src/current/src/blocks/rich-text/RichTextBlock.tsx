@@ -1,9 +1,9 @@
-import { richTextDefinition } from "@editor/rich-text"
+import { useEditor, EditorMode } from "@editor/editor"
 
 import "prosekit/basic/style.css"
+import { richTextDefinition } from "@editor/rich-text"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
-import { useEditor, EditorMode } from "@editor/worksheet"
 import { type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"

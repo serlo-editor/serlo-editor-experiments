@@ -1,5 +1,5 @@
+import { Editor, SerloEditor, type EditorMode } from "@editor/editor"
 import type { BlockDefinition, SnapshotOf } from "@editor/schema"
-import { Editor, SerloEditor, type EditorMode } from "@editor/worksheet"
 import { useEffect, useState } from "react"
 
 export function createEditorStory<Schema extends BlockDefinition>({

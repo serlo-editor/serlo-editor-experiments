@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
+import { Editor, EditorContext, EditorMode } from "@editor/editor"
 import type { NodeRefs } from "@editor/store"
 import { describeWithStores } from "@editor/test-utils"
-import { Editor, EditorContext, EditorMode } from "@editor/worksheet"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { BlockView } from "./block-view.ts"

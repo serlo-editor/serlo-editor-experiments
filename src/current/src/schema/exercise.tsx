@@ -1,4 +1,4 @@
-import { useEditor, EditorMode } from "@editor/worksheet"
+import { useEditor, EditorMode } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
 import { block, type StoredBlock } from "./block.ts"

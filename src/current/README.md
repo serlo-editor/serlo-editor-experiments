@@ -3,15 +3,15 @@
 ```ts
 import { RichTextBlock } from "@editor/blocks"
 import { array } from "@editor/schema"
-import { Editor, SerloEditor, WorksheetMode } from "@editor/worksheet"
+import { Editor, SerloEditor, EditorMode } from "@editor/editor"
 
 const editor = new Editor({ schema: array(RichTextBlock) })
 // <SerloEditor editor={editor} />
-editor.setMode(WorksheetMode.Answering) // Read-only learner presentation
+editor.setMode(EditorMode.Answering) // Read-only learner presentation
 editor.dispose()
 ```
 
-`Editor` initializes content from `schema.defaultValue()` and owns a `FlatDocumentStore` unless supplied a store. `initialContent` can override the default. For exercises, supply `answersSchema`, `feedbacksSchema`, and `initialSnapshot` together. Blocks access the current instance through `useEditor()`. Call `dispose()` when finished; supplied stores remain caller-owned. Existing worksheet APIs remain available as adapters.
+`Editor` initializes content from `schema.defaultValue()` and owns a `FlatDocumentStore` unless supplied a store. `initialContent` can override the default. For exercises, supply `answersSchema`, `feedbacksSchema`, and `initialSnapshot` together. Blocks access the current instance through `useEditor()`. Call `dispose()` when finished; supplied stores remain caller-owned.
 
 ```bash
 bun run dev       # gallery, port 3000
