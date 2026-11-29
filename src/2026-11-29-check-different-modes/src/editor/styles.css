@@ -1,0 +1,80 @@
+@import "prosekit/basic/style.css";
+@import "prosekit/basic/typography.css";
+@import "prosekit/extensions/yjs/style.css";
+
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/inter.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: "Inter", sans-serif;
+  --color-page-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #faf8f7;
+  --color-border: #d8d8dc;
+  --color-text: #202020;
+  --color-text-muted: #757575;
+  --color-accent: #5364c8;
+  --color-accent-contrast: #ffffff;
+  --color-lavender: #f4f4ff;
+  --color-success: #275638;
+  --color-success-surface: #edf7f0;
+  --color-success-border: #bddcc7;
+  --color-error: #a52c24;
+  --color-error-surface: #fff1ef;
+  --color-error-border: #efc4bf;
+  --color-warning: #8a570c;
+  --color-warning-surface: #fff7e6;
+  --color-warning-border: #ead5a6;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --radius-1: 0.5rem;
+  --radius-2: 0.75rem;
+  --radius-3: 1rem;
+  --shadow-1: 0 2px 4px rgb(0 0 0 / 10%);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-page-bg);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button,
+input[type="checkbox"],
+summary {
+  cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}

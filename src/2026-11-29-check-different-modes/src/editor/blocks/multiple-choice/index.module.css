@@ -1,0 +1,124 @@
+.exercise {
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.fieldLabel {
+  margin: 1.75rem 0 0.8rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.answerInput {
+  min-width: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.question {
+  min-height: 7rem;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.options li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.options .answerInput {
+  flex: 1;
+}
+
+.correctness {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-error);
+  background: var(--color-error-surface);
+  border-radius: 0.3rem;
+}
+
+.correct {
+  color: var(--color-success);
+  background: var(--color-success-surface);
+}
+
+.correctness input {
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: 0;
+  accent-color: var(--color-success);
+}
+
+.prompt {
+  margin: 1.5rem 0;
+}
+
+.choiceOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.choiceCard {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+
+.choiceCard > :first-child {
+  min-width: 0;
+}
+
+.choiceCard input {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.choiceCard:has(:checked) {
+  background: var(--color-lavender);
+  border-color: var(--color-accent);
+}
+
+.choiceCard:has(:disabled) {
+  cursor: default;
+}
+
+.choiceCard:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .options li {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .options .answerInput {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,134 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) clamp(1.5rem, 4vw, 4rem);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.headerControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.workspace {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.authoring,
+.preview {
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 4rem);
+}
+
+.preview {
+  background: var(--color-surface-subtle);
+  box-shadow: inset 1px 0 0 var(--color-border);
+}
+
+.collaboration {
+  background: var(--color-surface);
+}
+
+.viewSwitch {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25rem;
+  background: var(--color-lavender);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.viewSwitch button {
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-1);
+}
+
+.viewSwitch button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.documents h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.documents p {
+  line-height: 1.6;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  font-size: 0.85rem;
+}
+
+.status dt {
+  font-weight: 600;
+}
+
+.status dd {
+  margin: 0;
+}
+
+.json {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+  font-size: 0.8rem;
+}
+
+.json pre {
+  max-height: 30rem;
+  overflow: auto;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    box-shadow: inset 0 1px 0 var(--color-border);
+  }
+}

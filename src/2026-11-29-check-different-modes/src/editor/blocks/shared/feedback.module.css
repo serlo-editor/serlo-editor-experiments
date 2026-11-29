@@ -1,0 +1,68 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: var(--space-2);
+  margin: var(--space-3) 0 0;
+  border: 1px solid var(--feedback-border, var(--color-border));
+  border-radius: var(--radius-2);
+  background: var(--feedback-surface, var(--color-surface-subtle));
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.card[data-result="correct"] {
+  --feedback-surface: var(--color-success-surface);
+  --feedback-border: var(--color-success-border);
+  --feedback-text: var(--color-success);
+}
+.card[data-result="incorrect"] {
+  --feedback-surface: var(--color-error-surface);
+  --feedback-border: var(--color-error-border);
+  --feedback-text: var(--color-error);
+}
+.card[data-result="partial"] {
+  --feedback-surface: var(--color-warning-surface);
+  --feedback-border: var(--color-warning-border);
+  --feedback-text: var(--color-warning);
+}
+.card legend,
+.result {
+  color: var(--feedback-text, var(--color-text));
+}
+.card legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+.card h3,
+.card p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.card label,
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.comment .editor {
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+.comment .editor :global(.ProseMirror) {
+  min-height: 6rem;
+}
+.comment .editor:has(:global(.ProseMirror:focus-visible)) {
+  border-color: var(--color-accent);
+}
+.card select {
+  max-width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+}
