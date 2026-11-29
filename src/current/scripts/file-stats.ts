@@ -18,7 +18,13 @@ const clusters: Cluster[] = [
   "Tooling",
   "Other",
 ]
-type Stats = { files: number; lines: number; changed: number; delta: number; skipped: number }
+type Stats = {
+  files: number
+  deltaFiles: number
+  lines: number
+  deltaLines: number
+  skipped: number
+}
 type Change = { before?: string; after?: string }
 
 async function main() {
@@ -36,13 +42,14 @@ async function main() {
       ).stdout,
     ),
   )
+  const emptyStats = () => ({ files: 0, deltaFiles: 0, lines: 0, deltaLines: 0, skipped: 0 })
   const stats: Record<Cluster, Stats> = {
-    Production: { files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
-    Tests: { files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
-    "Test support": { files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
-    Configuration: { files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
-    Tooling: { files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
-    Other: { files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
+    Production: emptyStats(),
+    Tests: emptyStats(),
+    "Test support": emptyStats(),
+    Configuration: emptyStats(),
+    Tooling: emptyStats(),
+    Other: emptyStats(),
   }
   const currentLines = await countLines(current.map((path) => join(repoDir, path)))
 
@@ -69,21 +76,19 @@ async function main() {
       const beforeLines = await countLines([...beforePaths.values()])
 
       for (const change of changes) {
-        const touched = new Set<Cluster>()
         if (change.before) {
           const cluster = classify(change.before)
           const code = beforeLines.get(beforePaths.get(change.before) ?? "")
-          stats[cluster].delta -= code ?? 0
+          stats[cluster].deltaFiles--
+          stats[cluster].deltaLines -= code ?? 0
           if (code === undefined) stats[cluster].skipped++
-          touched.add(cluster)
         }
         if (change.after) {
           const cluster = classify(change.after)
           const code = currentLines.get(join(repoDir, change.after))
-          stats[cluster].delta += code ?? 0
-          touched.add(cluster)
+          stats[cluster].deltaFiles++
+          stats[cluster].deltaLines += code ?? 0
         }
-        for (const cluster of touched) stats[cluster].changed++
       }
     } finally {
       await rm(tempDir, { recursive: true, force: true })
@@ -96,28 +101,33 @@ async function main() {
     (sum, row) => ({
       label: "Total",
       files: sum.files + row.files,
+      deltaFiles: sum.deltaFiles + row.deltaFiles,
       lines: sum.lines + row.lines,
-      changed: sum.changed + row.changed,
-      delta: sum.delta + row.delta,
+      deltaLines: sum.deltaLines + row.deltaLines,
       skipped: sum.skipped + row.skipped,
     }),
-    { label: "Total", files: 0, lines: 0, changed: 0, delta: 0, skipped: 0 },
+    { label: "Total", ...emptyStats() },
   )
-  total.changed = changes.length
-  const columns = ["Cluster", "Files", "Code lines", ...(showChanges ? ["Changed", "Δ lines"] : [])]
-  console.log(columns.map((column, i) => (i ? column.padStart(11) : column.padEnd(14))).join(" "))
+  const columns = [
+    "Cluster",
+    "Files",
+    ...(showChanges ? ["Δ files"] : []),
+    "Code lines",
+    ...(showChanges ? ["Δ code lines"] : []),
+  ]
+  console.log(columns.map((column, i) => (i ? column.padStart(12) : column.padEnd(14))).join(" "))
   for (const row of [...rows, total]) {
+    const signed = (value: number) => (value >= 0 ? `+${value}` : String(value))
     const values = [
       row.files,
+      ...(showChanges ? [signed(row.deltaFiles)] : []),
       row.lines,
-      ...(showChanges ? [row.changed, row.delta >= 0 ? `+${row.delta}` : row.delta] : []),
+      ...(showChanges ? [signed(row.deltaLines)] : []),
     ]
     console.log(
-      [row.label.padEnd(14), ...values.map((value) => String(value).padStart(11))].join(" "),
+      [row.label.padEnd(14), ...values.map((value) => String(value).padStart(12))].join(" "),
     )
   }
-  if (rows.reduce((count, row) => count + row.changed, 0) > total.changed)
-    console.log("Cross-cluster renames appear in both affected cluster rows.")
   if (total.skipped)
     console.log(
       `cloc skipped ${total.skipped} file count(s), including HEAD versions; code lines may be incomplete.`,
