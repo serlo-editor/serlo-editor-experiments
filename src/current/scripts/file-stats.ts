@@ -117,21 +117,25 @@ async function main() {
   ]
   console.log(columns.map((column, i) => (i ? column.padStart(12) : column.padEnd(14))).join(" "))
   for (const row of [...rows, total]) {
-    const signed = (value: number) => (value >= 0 ? `+${value}` : String(value))
     const values = [
-      row.files,
-      ...(showChanges ? [signed(row.deltaFiles)] : []),
-      row.lines,
-      ...(showChanges ? [signed(row.deltaLines)] : []),
+      String(row.files).padStart(12),
+      ...(showChanges ? [formatDelta(row.deltaFiles)] : []),
+      String(row.lines).padStart(12),
+      ...(showChanges ? [formatDelta(row.deltaLines)] : []),
     ]
-    console.log(
-      [row.label.padEnd(14), ...values.map((value) => String(value).padStart(12))].join(" "),
-    )
+    console.log([row.label.padEnd(14), ...values].join(" "))
   }
   if (total.skipped)
     console.log(
       `cloc skipped ${total.skipped} file count(s), including HEAD versions; code lines may be incomplete.`,
     )
+}
+
+function formatDelta(value: number): string {
+  const text = (value > 0 ? `+${value}` : String(value)).padStart(12)
+  if (value === 0) return text
+  const color = Bun.color(value > 0 ? "green" : "red", "ansi")
+  return color ? `${color}${text}\x1b[0m` : text
 }
 
 function classify(path: string): Cluster {
