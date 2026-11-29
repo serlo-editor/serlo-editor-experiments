@@ -105,9 +105,7 @@ export default function Gallery() {
     <div className={styles.gallery}>
       <aside className={styles.sidebar} aria-label="Stories">
         <header className={styles.sidebarHeader}>
-          <span className={styles.eyebrow}>Component gallery</span>
-          <h1>Gallery</h1>
-          <p>Explore editor building blocks in isolation.</p>
+          <h1 className={styles.eyebrow}>Serlo Editor</h1>
         </header>
         <label className={styles.searchLabel} htmlFor="story-search">
           Search stories
@@ -126,14 +124,11 @@ export default function Gallery() {
             <p>No matches.</p>
           )}
         </nav>
-        <footer>{stories.length} stories · Bun + React</footer>
       </aside>
       <main className={styles.mainPane}>
         <header className={styles.mainHeader}>
           <div>
-            <span className={styles.eyebrow}>Selected story</span>
-            <h2>{selected?.name ?? "Story not found"}</h2>
-            <span className={styles.storyPath}>{selected?.id}</span>
+            <h2 className={styles.eyebrow}>{selected?.name ?? "Story not found"}</h2>
           </div>
           {selected && (
             <div className={styles.headerActions}>
