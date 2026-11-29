@@ -1,19 +1,19 @@
-* {
+:global(*) {
   box-sizing: border-box;
 }
-html,
-body,
-#root {
+:global(html),
+:global(body),
+:global(#root) {
   height: 100%;
   margin: 0;
 }
-body {
+:global(body) {
   font-family: "Inclusive Sans", system-ui, sans-serif;
   color: #292b30;
 }
-button,
-input,
-textarea {
+:global(button),
+:global(input),
+:global(textarea) {
   font: inherit;
 }
 .app {
@@ -22,7 +22,7 @@ textarea {
   height: 100%;
   min-height: 0;
 }
-.app-header {
+.appHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -31,47 +31,47 @@ textarea {
   background: #fff;
   border-bottom: 1px solid #dedee2;
 }
-.app-header h1 {
+.appHeader h1 {
   margin: 0.15rem 0 0;
   font-size: 1.4rem;
   letter-spacing: -0.03em;
 }
-.app-header p {
+.appHeader p {
   margin: 0;
   color: #666977;
   font-size: 0.9rem;
 }
 .eyebrow,
-.document-kicker,
-.block-label {
+.documentKicker,
+.blockLabel {
   color: #716ca6;
   font-weight: 700;
   font-size: 0.68rem;
   letter-spacing: 0.13em;
 }
-.pane-labels {
+.paneLabels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   background: #f5f5f8;
   border-bottom: 1px solid #dedee2;
 }
-.pane-labels span {
+.paneLabels span {
   padding: 0.8rem clamp(1.5rem, 4vw, 4rem);
   font-size: 0.82rem;
   font-weight: 700;
 }
-.pane-labels span + span {
+.paneLabels span + span {
   border-left: 1px solid #dedee2;
   background: #faf6f6;
 }
-.app .scroll-sync {
+.app [data-scroll-sync] {
   flex: 1;
   background: linear-gradient(to right, #f5f5f8 50%, #faf6f6 50%);
 }
-.app .scroll-sync__frame:first-child .scroll-sync__pane {
+.app [data-scroll-sync-frame]:first-child [data-scroll-sync-pane] {
   background: #f5f5f8;
 }
-.app .scroll-sync__frame:last-child {
+.app [data-scroll-sync-frame]:last-child {
   position: relative;
   width: min(30rem, calc(100% - 3rem));
   height: min(43rem, calc(100% - 4rem));
@@ -83,8 +83,8 @@ textarea {
   border-radius: 3rem;
   background: #fff;
 }
-.app .scroll-sync__frame:last-child::before,
-.app .scroll-sync__frame:last-child::after {
+.app [data-scroll-sync-frame]:last-child::before,
+.app [data-scroll-sync-frame]:last-child::after {
   position: absolute;
   left: -11px;
   width: 4px;
@@ -92,32 +92,32 @@ textarea {
   background: #404040;
   border-radius: 4px 0 0 4px;
 }
-.app .scroll-sync__frame:last-child::before {
+.app [data-scroll-sync-frame]:last-child::before {
   top: 12%;
   height: 7%;
 }
-.app .scroll-sync__frame:last-child::after {
+.app [data-scroll-sync-frame]:last-child::after {
   top: 22%;
   height: 9%;
 }
-.app .scroll-sync__frame:last-child .scroll-sync__pane {
+.app [data-scroll-sync-frame]:last-child [data-scroll-sync-pane] {
   overflow-x: hidden;
   border-radius: 2.4rem;
   background: #fff;
 }
-.editor-document,
-.preview-document {
+.editorDocument,
+.previewDocument {
   max-width: 46rem;
   margin: 0 auto;
   padding: 2.5rem clamp(1.5rem, 5vw, 4rem) 6rem;
 }
-.preview-document {
+.previewDocument {
   padding: 2rem 1.5rem 5rem;
 }
-.document-kicker {
+.documentKicker {
   margin-bottom: 2rem;
 }
-.editor-card {
+.editorCard {
   display: grid;
   gap: 1.1rem;
   padding: 1.5rem;
@@ -127,16 +127,16 @@ textarea {
   border-radius: 0.65rem;
   box-shadow: 0 2px 9px #27254709;
 }
-.editor-card label {
+.editorCard label {
   display: grid;
   gap: 0.4rem;
   color: #606373;
   font-size: 0.76rem;
   font-weight: 650;
 }
-.editor-card input,
-.editor-card textarea,
-.preview-block textarea {
+.editorCard input,
+.editorCard textarea,
+.previewBlock textarea {
   display: block;
   width: 100%;
   padding: 0.7rem 0.85rem;
@@ -146,39 +146,39 @@ textarea {
   border-radius: 0.35rem;
   outline-color: #8582c5;
 }
-.editor-card textarea,
-.preview-block textarea {
+.editorCard textarea,
+.previewBlock textarea {
   resize: vertical;
   line-height: 1.5;
 }
-.editor-card input:focus,
-.editor-card textarea:focus {
+.editorCard input:focus,
+.editorCard textarea:focus {
   border-color: #8582c5;
 }
-.preview-block {
+.previewBlock {
   margin-bottom: 3.25rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
-.preview-block h2 {
+.previewBlock h2 {
   margin: 0 0 0.8rem;
   font-size: 1.45rem;
   line-height: 1.25;
   letter-spacing: -0.025em;
 }
-.preview-block p {
+.previewBlock p {
   margin: 0;
   white-space: pre-wrap;
   color: #42454f;
 }
-.preview-block fieldset {
+.previewBlock fieldset {
   display: grid;
   gap: 0.65rem;
   padding: 0;
   margin: 1.5rem 0 0;
   border: 0;
 }
-.preview-block legend {
+.previewBlock legend {
   margin-bottom: 0.7rem;
   font-size: 0.83rem;
   color: #666977;
@@ -199,10 +199,10 @@ textarea {
 .choice input {
   accent-color: #716ca6;
 }
-.preview-block textarea {
+.previewBlock textarea {
   margin-top: 1.4rem;
 }
-.end-note {
+.endNote {
   margin: 3rem 0 0;
   padding-top: 1.5rem;
   border-top: 1px solid #e0e0e5;
@@ -210,20 +210,20 @@ textarea {
   font-size: 0.8rem;
 }
 @media (max-width: 640px) {
-  .app-header p {
+  .appHeader p {
     display: none;
   }
-  .editor-document,
-  .preview-document {
+  .editorDocument,
+  .previewDocument {
     padding: 1.5rem 0.75rem 3rem;
   }
-  .editor-card {
+  .editorCard {
     padding: 0.75rem;
   }
-  .preview-block h2 {
+  .previewBlock h2 {
     font-size: 1.1rem;
   }
-  .pane-labels span {
+  .paneLabels span {
     padding: 0.7rem 1rem;
   }
 }

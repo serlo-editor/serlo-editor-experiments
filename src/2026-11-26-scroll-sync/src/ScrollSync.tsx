@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react"
 
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
 
-import "./scroll-sync.css"
+import styles from "./ScrollSync.module.css"
 
 export function ScrollSync({ children }: { children: [ReactNode, ReactNode] }) {
   const left = useRef<HTMLDivElement>(null)
@@ -111,14 +111,14 @@ export function ScrollSync({ children }: { children: [ReactNode, ReactNode] }) {
   }, [])
 
   return (
-    <div className="scroll-sync">
-      <div className="scroll-sync__frame">
-        <div ref={left} className="scroll-sync__pane">
+    <div className={styles.scrollSync} data-scroll-sync>
+      <div className={styles.frame} data-scroll-sync-frame>
+        <div ref={left} className={styles.pane} data-scroll-sync-pane>
           {children[0]}
         </div>
       </div>
-      <div className="scroll-sync__frame">
-        <div ref={right} className="scroll-sync__pane">
+      <div className={styles.frame} data-scroll-sync-frame>
+        <div ref={right} className={styles.pane} data-scroll-sync-pane>
           {children[1]}
         </div>
       </div>

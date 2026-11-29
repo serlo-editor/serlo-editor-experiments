@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { ScrollSync } from "./ScrollSync"
 
-import "./app.css"
+import styles from "./app.module.css"
 
 type Block = {
   id: string
@@ -91,24 +91,24 @@ export default function App() {
   }
 
   return (
-    <main className="app">
-      <header className="app-header">
+    <main className={styles.app}>
+      <header className={styles.appHeader}>
         <div>
-          <span className="eyebrow">SERLO · EXPERIMENT</span>
+          <span className={styles.eyebrow}>SERLO · EXPERIMENT</span>
           <h1>ScrollSync</h1>
         </div>
         <p>Scroll in either pane. Matching worksheet sections stay aligned.</p>
       </header>
-      <div className="pane-labels" aria-hidden="true">
+      <div className={styles.paneLabels} aria-hidden="true">
         <span>✎ &nbsp; Editor</span>
         <span>◉ &nbsp; Vorschau</span>
       </div>
       <ScrollSync>
-        <div className="editor-document">
-          <div className="document-kicker">ARBEITSBLATT · BIOLOGIE</div>
+        <div className={styles.editorDocument}>
+          <div className={styles.documentKicker}>ARBEITSBLATT · BIOLOGIE</div>
           {blocks.map((block, index) => (
-            <section className="editor-card" data-sync-id={block.id} key={block.id}>
-              <span className="block-label">
+            <section className={styles.editorCard} data-sync-id={block.id} key={block.id}>
+              <span className={styles.blockLabel}>
                 BLOCK {String(index + 1).padStart(2, "0")} ·{" "}
                 {block.kind === "text" ? "TEXT" : "AUFGABE"}
               </span>
@@ -144,19 +144,19 @@ export default function App() {
               ))}
             </section>
           ))}
-          <p className="end-note">Ende des Arbeitsblatts</p>
+          <p className={styles.endNote}>Ende des Arbeitsblatts</p>
         </div>
-        <div className="preview-document">
-          <div className="document-kicker">BIOLOGIE · ARBEITSBLATT</div>
+        <div className={styles.previewDocument}>
+          <div className={styles.documentKicker}>BIOLOGIE · ARBEITSBLATT</div>
           {blocks.map((block) => (
-            <section className="preview-block" data-sync-id={block.id} key={block.id}>
+            <section className={styles.previewBlock} data-sync-id={block.id} key={block.id}>
               <h2>{block.title}</h2>
               <p>{block.body}</p>
               {block.kind === "choice" && (
                 <fieldset>
                   <legend>Wähle eine Antwort</legend>
                   {block.options?.map((option, index) => (
-                    <label className="choice" key={index}>
+                    <label className={styles.choice} key={index}>
                       <input type="radio" name={block.id} /> {option}
                     </label>
                   ))}
@@ -171,7 +171,7 @@ export default function App() {
               )}
             </section>
           ))}
-          <p className="end-note">Geschafft! Du bist am Ende des Arbeitsblatts.</p>
+          <p className={styles.endNote}>Geschafft! Du bist am Ende des Arbeitsblatts.</p>
         </div>
       </ScrollSync>
     </main>
