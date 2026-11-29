@@ -1,1 +1,1 @@
-export { RichTextBlock } from "./RichTextBlock.tsx"
+export { RichTextBlock } from "./rich-text/RichTextBlock.tsx"
