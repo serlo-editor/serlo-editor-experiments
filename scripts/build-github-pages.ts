@@ -103,13 +103,59 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Serlo Editor experiments</title>
+    <style>
+      :root {
+        --color-accent: #4f5dbb;
+        --color-accent-subtle: #f2f3fc;
+        --color-link: #0076b9;
+        --color-text: #171717;
+        --color-border: #d4d4d4;
+        --color-surface-subtle: #f8f8f8;
+        --color-focus: #4f5dbb;
+        font-family: Karla, sans-serif;
+        color: var(--color-text);
+        background: white;
+      }
+
+      body { margin: 0; }
+      main { max-width: 48rem; margin: 0 auto; padding: 48px 24px; }
+      h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+      h1 a {
+        display: block;
+        padding: 24px;
+        border-radius: 12px;
+        background: var(--color-accent-subtle);
+        color: var(--color-accent);
+      }
+      h2 { margin: 40px 0 16px; font-size: 1.5rem; line-height: 1.3; }
+      ul { margin: 0; padding: 0; list-style: none; }
+      li { border-bottom: 1px solid var(--color-border); }
+      li:first-child { border-top: 1px solid var(--color-border); }
+      li a {
+        display: block;
+        padding: 12px 8px;
+        border-radius: 8px;
+        color: var(--color-link);
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+      }
+      li a:hover { background: var(--color-surface-subtle); }
+      h1 a:hover { text-decoration-thickness: 2px; }
+      a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+      @media (max-width: 600px) {
+        main { padding: 32px 16px; }
+      }
+    </style>
   </head>
   <body>
-    <h1><a href="${basePath}current/gallery/">Serlo Editor: Gallery</a></h1>
-    <h2>Experiments</h2>
-    <ul>
+    <main>
+      <h1><a href="${basePath}current/gallery/">Serlo Editor: Gallery</a></h1>
+      <h2>Experiments</h2>
+      <ul>
 ${links}
-    </ul>
+      </ul>
+    </main>
   </body>
 </html>
 `,
