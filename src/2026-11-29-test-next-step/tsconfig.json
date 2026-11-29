@@ -7,5 +7,5 @@
     "paths": { "@editor/*": ["./src/*"] }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "gallery/*.ts", "gallery/*.tsx"],
-  "exclude": ["src/**/*.e2e.test.ts"]
+  "exclude": ["src/**/*.stories.e2e.ts"]
 }
