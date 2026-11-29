@@ -4,8 +4,7 @@ import { RichTextBlock } from "@editor/blocks"
 import { array, record, string } from "@editor/schema"
 import { FlatDocumentStore } from "@editor/store"
 
-import { Editor } from "./editor.ts"
-import { WorksheetMode } from "./worksheet.ts"
+import { Editor, WorksheetMode } from "./editor.ts"
 
 test("editor opens schema default and publishes mode and content changes", () => {
   const editor = new Editor({ schema: string() })
