@@ -1,8 +1,8 @@
 import { Component, useState, type ReactNode } from "react"
 
-import { modules } from "./stories.generated"
+import { modules } from "./story-registry.generated"
 
-import styles from "./app.module.css"
+import styles from "./gallery.module.css"
 
 type Story = { id: string; name: string; component: () => ReactNode }
 type Group = { children: Map<string, Group>; stories: Story[] }
@@ -83,7 +83,7 @@ class StoryBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
 }
 
-export default function App() {
+export default function Gallery() {
   const params = new URLSearchParams(window.location.search)
   const selectedId = params.get("story") ?? stories[0]?.id
   const preview = params.get("preview") === "true"
