@@ -17,7 +17,7 @@
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
     "test": "bun test src --only-failures",
-    "test:e2e": "bun test ./src/blocks/rich-text.stories.e2e.ts --only-failures"
+    "test:e2e": "bun test ./src/blocks/RichTextBlock.stories.e2e.ts --only-failures"
   },
   "dependencies": {
     "prosekit": "0.20.2",
