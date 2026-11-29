@@ -8,9 +8,9 @@ let version = 0
 
 async function build() {
   const result = await Bun.build({
-    entrypoints: ["./src/index.html"],
+    entrypoints: ["./gallery/index.html"],
     target: "browser",
-    outdir: "./dist",
+    outdir: "./gallery/dist",
     plugins: [storyRegistryPlugin],
   })
   if (!result.success) {
@@ -53,13 +53,18 @@ const server = Bun.serve({
 })
 
 let timer: ReturnType<typeof setTimeout> | undefined
-const watcher = watch("./src", { recursive: true }, () => {
-  clearTimeout(timer)
-  timer = setTimeout(() => void build(), 100)
-})
+const watchers = ["./gallery", "./src"].map((directory) =>
+  watch(directory, { recursive: true }, (_event, filename) => {
+    if (directory === "./gallery" && (filename === "dist" || filename?.startsWith("dist/"))) {
+      return
+    }
+    clearTimeout(timer)
+    timer = setTimeout(() => void build(), 100)
+  }),
+)
 
 console.log(`Playground ready at ${server.url}`)
 process.on("SIGTERM", () => {
-  watcher.close()
+  watchers.forEach((watcher) => watcher.close())
   server.stop()
 })

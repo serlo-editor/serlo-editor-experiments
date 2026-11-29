@@ -4,7 +4,7 @@ let server: Bun.Subprocess
 
 beforeAll(async () => {
   server = Bun.spawn(["bun", "run", "playground"], {
-    cwd: import.meta.dir + "/..",
+    cwd: import.meta.dir + "/../..",
     stdout: "ignore",
     stderr: "inherit",
   })
@@ -27,13 +27,13 @@ test("authoring is editable; learner renders same content without editing contro
     headless: true,
     argv: ["--no-sandbox", "--disable-dev-shm-usage"],
   })
-  await view.navigate("http://localhost:3000/?story=worksheet/rich-text/Authoring")
+  await view.navigate("http://localhost:3000/?story=rich-text/Authoring")
   expect(await view.evaluate(() => document.querySelector(".ProseMirror")?.textContent)).toContain(
     "Write formatted learning content.",
   )
   expect(await view.evaluate(() => document.querySelector('[role="toolbar"]') !== null)).toBe(true)
 
-  await view.navigate("http://localhost:3000/?story=worksheet/rich-text/Learner")
+  await view.navigate("http://localhost:3000/?story=rich-text/Learner")
   expect(await view.evaluate(() => document.querySelector("main")?.textContent)).toContain(
     "Write formatted learning content.",
   )

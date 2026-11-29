@@ -10,7 +10,7 @@ export const storyRegistryPlugin: BunPlugin = {
       namespace: "story-registry",
     }))
     build.onLoad({ filter: /.*/, namespace: "story-registry" }, async () => {
-      const files = await Array.fromAsync(new Bun.Glob("src/**/*.stories.tsx").scan("."))
+      const files = await Array.fromAsync(new Bun.Glob("gallery/**/*.stories.tsx").scan("."))
       files.sort()
 
       const imports = files.map(
@@ -18,7 +18,7 @@ export const storyRegistryPlugin: BunPlugin = {
       )
       const entries = files.map(
         (file, index) =>
-          `  { file: ${JSON.stringify(file.slice("src/".length))}, exports: story${index} },`,
+          `  { file: ${JSON.stringify(file.slice("gallery/".length))}, exports: story${index} },`,
       )
 
       return {

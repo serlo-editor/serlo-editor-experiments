@@ -6,8 +6,8 @@
   "scripts": {
     "build": "bun run playground:build",
     "dev": "bun run playground",
-    "playground": "bun run src/dev-server.ts",
-    "playground:build": "bun run src/build.ts",
+    "playground": "bun run gallery/dev-server.ts",
+    "playground:build": "bun run gallery/build.ts",
     "check": "bun run check:tsc && bun run test && bun run check:format && bun run check:lint",
     "check:format": "oxfmt --check",
     "check:lint": "oxlint",
@@ -17,7 +17,7 @@
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
     "test": "bun test src --only-failures",
-    "test:e2e": "bun test e2e"
+    "test:e2e": "bun test gallery/e2e"
   },
   "dependencies": {
     "prosekit": "0.20.2",

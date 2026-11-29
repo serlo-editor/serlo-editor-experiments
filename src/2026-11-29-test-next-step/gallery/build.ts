@@ -1,9 +1,9 @@
 import { storyRegistryPlugin } from "./story-registry"
 
 const result = await Bun.build({
-  entrypoints: ["./src/index.html"],
+  entrypoints: ["./gallery/index.html"],
   target: "browser",
-  outdir: "./dist",
+  outdir: "./gallery/dist",
   minify: true,
   plugins: [storyRegistryPlugin],
 })
