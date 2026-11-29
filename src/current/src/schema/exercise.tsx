@@ -1,4 +1,4 @@
-import { useWorksheet, WorksheetMode } from "@editor/worksheet"
+import { useEditor, WorksheetMode } from "@editor/worksheet"
 import { createElement, type ReactNode } from "react"
 
 import { block, type StoredBlock } from "./block.ts"
@@ -58,7 +58,7 @@ export function exercise<
   const unitBlock = block({
     ...unit,
     render: function ExerciseView({ value }) {
-      const { mode, answers, feedbacks } = useWorksheet()
+      const { mode, answers, feedbacks } = useEditor()
 
       if (mode === WorksheetMode.EditingContent) {
         return createElement(render, { unit: value, mode, answer: undefined, feedback: undefined })

@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "bun run playground:build",
+    "dev": "bun run playground",
+    "playground": "bun run gallery/dev-server.ts",
+    "playground:build": "bun run gallery/build.ts",
     "check": "bun run check:tsc && bun run test && bun run check:format && bun run check:lint",
     "check:format": "oxfmt --check",
     "check:lint": "oxlint",
@@ -12,7 +16,8 @@
     "fix": "bun run fix:lint && bun run fix:format && bun run check:tsc && bun run test",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
-    "test": "bun test --only-failures"
+    "test": "bun test src --only-failures",
+    "test:e2e": "bun test ./src/blocks/rich-text.stories.e2e.ts --only-failures"
   },
   "dependencies": {
     "prosekit": "0.20.2",

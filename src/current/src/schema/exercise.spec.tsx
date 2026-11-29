@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 
+import type { NodeRefs } from "@editor/store"
 import { describeWithStores } from "@editor/test-utils"
-import { openWorksheet, WorksheetContext, WorksheetMode, type Worksheet } from "@editor/worksheet"
+import { Editor, EditorContext, WorksheetMode } from "@editor/worksheet"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { BlockView } from "./block-view.ts"
@@ -10,7 +11,7 @@ import { exercise } from "./exercise.tsx"
 import { string } from "./primitives.ts"
 import { record } from "./record.ts"
 import { taggedObject } from "./tagged-object.ts"
-import type { SnapshotOf, StoredValueOf } from "./types.ts"
+import type { SnapshotOf } from "./types.ts"
 
 describeWithStores("exercise renderer", (getStore) => {
   const schema = exercise({
@@ -28,10 +29,11 @@ describeWithStores("exercise renderer", (getStore) => {
   const answersSchema = record(discriminatedUnion([schema.answer, otherAnswer]))
   const feedbacksSchema = record(discriminatedUnion([schema.feedback, otherFeedback]))
 
-  type ExerciseWorksheet = Worksheet<
-    StoredValueOf<typeof schema>,
-    StoredValueOf<typeof answersSchema>,
-    StoredValueOf<typeof feedbacksSchema>
+  type ExerciseEditor = Editor<
+    typeof schema,
+    NodeRefs,
+    typeof answersSchema,
+    typeof feedbacksSchema
   >
   type ExerciseOptions = {
     mode?: WorksheetMode
@@ -46,23 +48,23 @@ describeWithStores("exercise renderer", (getStore) => {
     mode = WorksheetMode.ViewingFeedback,
     answers = {},
     feedbacks = {},
-  }: ExerciseOptions = {}): ExerciseWorksheet {
+  }: ExerciseOptions = {}): ExerciseEditor {
     const unit = { ...schema.createSnapshot({ question: "What?" }), id: "task" }
-    return openWorksheet({
+    return new Editor({
       mode,
       store: getStore(),
-      contentSchema: schema,
+      schema,
       answersSchema,
       feedbacksSchema,
       initialSnapshot: { content: unit, answers, feedbacks },
     })
   }
 
-  function view(worksheet: ExerciseWorksheet) {
+  function view(editor: ExerciseEditor) {
     return (
-      <WorksheetContext.Provider value={worksheet}>
-        <BlockView value={worksheet.content} />
-      </WorksheetContext.Provider>
+      <EditorContext.Provider value={editor}>
+        <BlockView value={editor.content} />
+      </EditorContext.Provider>
     )
   }
 
