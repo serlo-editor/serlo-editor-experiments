@@ -31,11 +31,7 @@ export const Authoring = createEditorStory({
 
 export const EmptyAuthoring = createEditorStory({
   schema: RichTextBlock,
-  content: {
-    id: "empty",
-    type: "text",
-    content: { type: "doc", content: [{ type: "paragraph" }] },
-  },
+  content: RichTextBlock.defaultValue(),
   mode: EditorMode.EditingContent,
 })
 
