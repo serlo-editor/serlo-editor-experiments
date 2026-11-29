@@ -3,11 +3,11 @@ import { richTextDefinition } from "@editor/rich-text"
 import "prosekit/basic/style.css"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
-import { useWorksheet } from "@editor/worksheet/context"
+import { useEditor } from "@editor/worksheet/context"
 import { WorksheetMode } from "@editor/worksheet/worksheet"
 import { type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
-import { ProseKit, useEditor } from "prosekit/react"
+import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
 
 import styles from "./RichTextBlock.module.css"
@@ -26,7 +26,7 @@ export const RichTextBlock = block({
 })
 
 function RichTextContent({ handle }: { handle: StoredRichText }) {
-  const { mode } = useWorksheet()
+  const { mode } = useEditor()
   if (mode !== WorksheetMode.EditingContent) return <ReadOnlyText handle={handle} />
 
   return (
@@ -67,7 +67,7 @@ function ReadOnlyText({ handle }: { handle: StoredRichText }) {
 }
 
 function Toolbar() {
-  const editor = useEditor()
+  const editor = useProseKitEditor()
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Formatierung">
       {[

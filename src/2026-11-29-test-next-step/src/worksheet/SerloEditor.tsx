@@ -2,7 +2,7 @@ import { BlockView, type BlockDefinition } from "@editor/schema"
 import type { array } from "@editor/schema"
 import { useSyncExternalStore } from "react"
 
-import { WorksheetContext } from "./context.ts"
+import { EditorContext } from "./context.ts"
 import type { Editor } from "./editor.ts"
 
 import styles from "./SerloEditor.module.css"
@@ -16,12 +16,12 @@ export function SerloEditor<Block extends BlockDefinition<string, {}>>({
   useSyncExternalStore(editor.subscribe, editor.getRevision, editor.getRevision)
 
   return (
-    <WorksheetContext.Provider value={editor}>
+    <EditorContext.Provider value={editor}>
       <div className={styles.editor}>
         {editor.content.map((value) => (
           <BlockView key={value.id} value={value} />
         ))}
       </div>
-    </WorksheetContext.Provider>
+    </EditorContext.Provider>
   )
 }

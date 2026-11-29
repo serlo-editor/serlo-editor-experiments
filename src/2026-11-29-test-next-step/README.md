@@ -11,7 +11,7 @@ editor.setMode(WorksheetMode.Answering) // Read-only learner presentation
 editor.dispose()
 ```
 
-`Editor` initializes content from `schema.defaultValue()` and owns a `FlatDocumentStore` unless supplied a store. `initialContent` can override the default. Call `dispose()` when finished; supplied stores remain caller-owned. Existing worksheet APIs remain available for exercise schemas.
+`Editor` initializes content from `schema.defaultValue()` and owns a `FlatDocumentStore` unless supplied a store. `initialContent` can override the default. For exercises, supply `answersSchema`, `feedbacksSchema`, and `initialSnapshot` together. Blocks access the current instance through `useEditor()`. Call `dispose()` when finished; supplied stores remain caller-owned. Existing worksheet APIs remain available as adapters.
 
 ```bash
 bun run dev       # gallery, port 3000
