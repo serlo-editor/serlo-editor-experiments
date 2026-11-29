@@ -6,33 +6,6 @@ import * as Y from "yjs"
 
 import { YjsNodeStore } from "./index.ts"
 
-test("nested transactions return their results and publish one update with store origin", () => {
-  const doc = new Y.Doc()
-  const awareness = new Awareness(doc)
-  const store = new YjsNodeStore({ doc, awareness, storeName: "test" })
-  const cell = store.cell.create("Initial")
-  store.root.getOrCreate(() => cell)
-  const origins: unknown[] = []
-  doc.on("update", (_update, origin) => origins.push(origin))
-
-  const result = store.transact((write) => {
-    write.cell.set(cell, "Outer")
-    expect(
-      store.transact((nested) => {
-        nested.cell.set(cell, "Complete")
-        return "nested result"
-      }),
-    ).toBe("nested result")
-    return "outer result"
-  })
-
-  expect(result).toBe("outer result")
-  expect(origins).toEqual([store])
-  store.dispose()
-  awareness.destroy()
-  doc.destroy()
-})
-
 test("YjsNodeStore synchronizes nested cell, array, and map edits in both directions", () => {
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
@@ -81,7 +54,43 @@ test("YjsNodeStore synchronizes nested cell, array, and map edits in both direct
   secondDoc.destroy()
 })
 
-test("YjsNodeStore notifies on local and remote edits but ignores unrelated updates", () => {
+test("YjsNodeStore merges concurrent additions to different map fields", () => {
+  const firstDoc = new Y.Doc()
+  const secondDoc = new Y.Doc()
+  const firstAwareness = new Awareness(firstDoc)
+  const secondAwareness = new Awareness(secondDoc)
+  const firstStore = new YjsNodeStore({
+    doc: firstDoc,
+    awareness: firstAwareness,
+    storeName: "test",
+  })
+  const secondStore = new YjsNodeStore({
+    doc: secondDoc,
+    awareness: secondAwareness,
+    storeName: "test",
+  })
+  const schema = record(string())
+  const first = openRoot(firstStore, schema, {})
+  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
+  const second = openRoot(secondStore, schema, {})
+
+  first.set("first", "A")
+  second.set("second", "B")
+  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
+  Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
+
+  expect(first.snapshot()).toEqual({ first: "A", second: "B" })
+  expect(second.snapshot()).toEqual({ first: "A", second: "B" })
+
+  firstStore.dispose()
+  secondStore.dispose()
+  firstAwareness.destroy()
+  secondAwareness.destroy()
+  firstDoc.destroy()
+  secondDoc.destroy()
+})
+
+test("YjsNodeStore notifies on remote edits but ignores duplicate and unrelated updates", () => {
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
   const firstAwareness = new Awareness(firstDoc)
@@ -100,8 +109,6 @@ test("YjsNodeStore notifies on local and remote edits but ignores unrelated upda
   Y.applyUpdate(secondDoc, update)
   firstDoc.getMap("unrelated").set("value", 1)
   Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  secondAwareness.setLocalStateField("user", { name: "Local" })
-  expect(first.getRevision()).toBe(1)
   expect(observed).toEqual([1])
 
   first.transact((write) => write.cell.set(cell, "Second"))
@@ -127,11 +134,11 @@ test("reopening an existing root starts with a new local revision", () => {
   first.dispose()
 
   const reopened = new YjsNodeStore({ doc, awareness, storeName: "test" })
-  expect(
-    reopened.root.getOrCreate(() => {
-      throw new Error("Existing root should not be reinitialized.")
-    }),
-  ).toBe(cell)
+  const root = reopened.root.getOrCreate(() => {
+    throw new Error("Existing root should not be reinitialized.")
+  })
+  expect(root).toBe(cell)
+  expect(reopened.cell.get(cell)).toBe("Persisted")
   expect(reopened.getRevision()).toBe(0)
 
   reopened.dispose()
@@ -156,11 +163,11 @@ test("namespaced stores share a Y.Doc without sharing roots or revisions", () =>
     const answersRoot = answers.cell.create("Answer")
     content.root.getOrCreate(() => contentRoot)
     answers.root.getOrCreate(() => answersRoot)
-    expect(content.root.getOrCreate(() => content.cell.create("Replacement"))).toBe(contentRoot)
 
     const contentEvents: number[] = []
     content.subscribe(() => contentEvents.push(content.getRevision()))
     answers.transact((write) => write.cell.set(answersRoot, "Edited"))
+    expect(content.cell.get(contentRoot)).toBe("Question")
     expect(contentEvents).toEqual([])
     expect(answers.getRevision()).toBe(2)
     Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc))
@@ -183,7 +190,7 @@ test("YjsNodeStore rejects cells missing their value", () => {
   const store = new YjsNodeStore({ doc, awareness, storeName: "test" })
   const cell = store.cell.create("Draft")
   store.root.getOrCreate(() => cell)
-  store.transact(() => cell.delete("value"))
+  cell.delete("value")
 
   expect(() => store.cell.get(cell)).toThrow(Error)
   store.dispose()

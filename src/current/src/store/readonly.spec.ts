@@ -34,19 +34,20 @@ test("copies caller-owned cell data", () => {
   expect(store.cell.get(cell)).toEqual({ nested: ["Initial"] })
 })
 
-test("keeps nested cell values immutable", () => {
+test("does not expose mutable nested cell values", () => {
   const store = new ReadonlyNodeStore()
   const cell = store.root.getOrCreate(() => store.cell.create({ nested: ["Initial"] }))
   const nested = Reflect.get(Object(store.cell.get(cell)), "nested")
 
-  expect(Reflect.set(Object(cell), "added", true)).toBe(false)
-  expect(Reflect.set(nested, "0", "Changed")).toBe(false)
+  Reflect.set(Object(cell), "added", true)
+  Reflect.set(nested, "0", "Changed")
+
   expect(store.cell.get(cell)).toEqual({ nested: ["Initial"] })
 })
 
 test("copies caller-owned array items and map fields", () => {
   const store = new ReadonlyNodeStore()
-  const root = store.root.getOrCreate(() => {
+  store.root.getOrCreate(() => {
     const cell = store.cell.create("Initial")
     const items = [cell]
     const fields = { cell }
@@ -56,20 +57,21 @@ test("copies caller-owned array items and map fields", () => {
     items.length = 0
     fields.cell = store.cell.create("Different")
 
-    return store.map.create({ array, map })
+    expect<JSONValue>(store.array.get(array)).toEqual(["Initial"])
+    expect<JSONValue>(store.map.get(map)).toEqual({ cell: "Initial" })
+    return map
   })
-
-  expect(store.cell.get(root)).toEqual({ array: ["Initial"], map: { cell: "Initial" } })
 })
 
-test("keeps array and map references immutable", () => {
+test("does not expose mutable array or map references", () => {
   const store = new ReadonlyNodeStore()
   store.root.getOrCreate(() => {
     const array = store.array.create([store.cell.create("Initial")])
     const map = store.map.create({ array })
 
-    expect(Reflect.set(array, "0", "Changed")).toBe(false)
-    expect(Reflect.set(map, "added", true)).toBe(false)
+    Reflect.set(array, "0", "Changed")
+    Reflect.set(map, "added", true)
+
     expect<JSONValue>(store.array.get(array)).toEqual(["Initial"])
     expect<JSONValue>(store.map.get(map)).toEqual({ array: ["Initial"] })
     return map

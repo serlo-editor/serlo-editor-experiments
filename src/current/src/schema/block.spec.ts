@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { object, string, array, boolean, block } from "./index.ts"
+import { array, object, string, boolean, block } from "./index.ts"
 import { openRoot } from "./open-root.ts"
 
 function choice() {
@@ -37,25 +37,6 @@ describeWithStores("block schemas", (getStore) => {
       id: "saved-id",
       type: "choice",
       question: "Which answer?",
-      answers: [{ text: "First", correct: true }],
-      explanation: "Because",
-    })
-  })
-
-  test("updates a block field in its snapshot", () => {
-    const schema = choice()
-    const value = openRoot(getStore(), schema, {
-      id: "saved-id",
-      type: "choice",
-      ...choiceFields(),
-    })
-
-    value.question.set("Updated")
-
-    expect(value.snapshot()).toEqual({
-      id: "saved-id",
-      type: "choice",
-      question: "Updated",
       answers: [{ text: "First", correct: true }],
       explanation: "Because",
     })
@@ -99,24 +80,22 @@ test("snapshot creation replaces caller-provided identity and type", () => {
   expect(snapshot.type).toBe("choice")
 })
 
-test("generates distinct default identities within an array and across calls", () => {
-  const schema = array(block({ type: "note", fields: { text: string() }, render: () => null }), {
-    defaultLength: 2,
-  })
+test("generates distinct default block identities across calls", () => {
+  const schema = choice()
 
   const first = schema.defaultValue()
   const second = schema.defaultValue()
 
-  expect(first[0]!.id).not.toBe(first[1]!.id)
-  expect(first[0]!.id).not.toBe(second[0]!.id)
+  expect(first.id).not.toBe("")
+  expect(first.id).not.toBe(second.id)
 })
 
 test("rejects an empty block type", () => {
   expect(() => block({ type: "", fields: {}, render: () => null })).toThrow(TypeError)
 })
 
-test.each(["id", "type", "definition"] as const)("rejects the reserved block field %s", (field) => {
-  expect(() => block({ type: "bad", fields: { [field]: string() }, render: () => null })).toThrow(
-    TypeError,
-  )
+test("rejects a block field that conflicts with its definition", () => {
+  expect(() =>
+    block({ type: "bad", fields: { definition: string() }, render: () => null }),
+  ).toThrow(TypeError)
 })

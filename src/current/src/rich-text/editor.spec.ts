@@ -5,7 +5,7 @@ import { defineNodeSpec, defineUpdateHandler, type Editor, type NodeJSON } from 
 
 import { createRichTextEditor, richTextDefinition } from "./index.ts"
 
-test("includes caller extensions in the schema used to load default content", () => {
+test("loads custom default content with caller-provided extensions", () => {
   const editor = createRichTextEditor({
     definition: richTextDefinition.block({ blocks: { paragraph: true } }),
     defaultContent: {
@@ -75,7 +75,7 @@ describe("mounted editors", () => {
     }
   })
 
-  test("composes onViewUpdate with extension handlers", () => {
+  test("notifies both the caller and extensions when the document changes", () => {
     const updates: string[] = []
     const extensionUpdates: string[] = []
     const editor = createRichTextEditor({

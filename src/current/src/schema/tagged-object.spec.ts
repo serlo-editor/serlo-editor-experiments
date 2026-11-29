@@ -8,15 +8,6 @@ import { isTaggedObject, taggedObject } from "./tagged-object.ts"
 import type { SnapshotOf } from "./types.ts"
 
 describeWithStores("tagged objects", (getStore) => {
-  test("provides a typed default with its fixed discriminator", () => {
-    const schema = taggedObject({ type: "choice", fields: { response: string() } })
-
-    expect(schema.defaultValue() satisfies SnapshotOf<typeof schema>).toEqual({
-      type: "choice",
-      response: "",
-    })
-  })
-
   test("reads the discriminator and snapshots edits to fields", () => {
     const schema = taggedObject({ type: "choice", fields: { response: string() } })
     const initial = { type: "choice", response: "First" } satisfies SnapshotOf<typeof schema>
@@ -37,6 +28,15 @@ describeWithStores("tagged objects", (getStore) => {
 
     expect(isTaggedObject(choice, value)).toBe(true)
     expect(isTaggedObject(toggle, value)).toBe(false)
+  })
+})
+
+test("provides a typed default with its fixed discriminator", () => {
+  const schema = taggedObject({ type: "choice", fields: { response: string() } })
+
+  expect(schema.defaultValue() satisfies SnapshotOf<typeof schema>).toEqual({
+    type: "choice",
+    response: "",
   })
 })
 

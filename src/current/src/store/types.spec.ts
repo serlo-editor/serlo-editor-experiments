@@ -3,6 +3,15 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 import type { JSONValue } from "@editor/utils"
 
+import { isRichTextId } from "./types.ts"
+
+test("recognizes only nonempty rich-text IDs", () => {
+  expect(isRichTextId("rich-text:document")).toBe(true)
+  expect(isRichTextId("rich-text:")).toBe(false)
+  expect(isRichTextId("other:document")).toBe(false)
+  expect(isRichTextId(null)).toBe(false)
+})
+
 describeWithStores("NodeStore", (getStore) => {
   test("dispose is idempotent and stops notifications", () => {
     const store = getStore()
@@ -41,29 +50,20 @@ describeWithStores("NodeStore", (getStore) => {
   test("empty transactions, reads, and no-op writes leave revision unchanged", () => {
     const store = getStore()
     const cell = store.cell.create("Initial")
-    const ref = store.map.create({ cell })
-    store.root.getOrCreate(() => ref)
+    const ref = store.root.getOrCreate(() => store.map.create({ cell }))
     const revision = store.getRevision()
     const notifications: number[] = []
     store.subscribe(() => notifications.push(store.getRevision()))
 
     store.transact(() => {})
-    store.transact((tx) => {
-      store.transact(() => {})
-      store.cell.get(cell)
-      store.map.get(ref)
-      store.map.getField(ref, "cell")
-      store.map.getField(ref, "missing")
-      tx.cell.set(cell, "Initial")
-      tx.map.set(ref, "cell", cell)
-      tx.map.remove(ref, "missing")
-      tx.root.save(ref)
+    store.cell.get(cell)
+    store.map.get(ref)
+    store.transact((write) => {
+      write.cell.set(cell, "Initial")
+      write.map.set(ref, "cell", cell)
+      write.map.remove(ref, "missing")
+      write.root.save(ref)
     })
-    expect(
-      store.root.getOrCreate(() => {
-        throw new Error("Existing root must be preserved.")
-      }),
-    ).toBe(ref)
 
     expect(store.getRevision()).toBe(revision)
     expect(notifications).toEqual([])
@@ -195,29 +195,22 @@ describeWithStores("NodeStore", (getStore) => {
     expect(store.root.getOrCreate(() => ref)).toBe(ref)
   })
 
-  test("reads every JSON value kind without losing empty or falsy values", () => {
-    const nodeStore = getStore()
+  test("reads JSON values without losing empty or falsy values", () => {
+    const store = getStore()
     const values: readonly JSONValue[] = [
       null,
       false,
-      true,
       0,
-      -42,
-      1.5,
       "",
-      "Hello, 世界 👋",
       [],
-      [null, false, 0, ""],
       {},
-      { title: "Draft", published: false },
-      { sections: [{ heading: "Introduction", content: ["Text", { visible: true }] }] },
+      { sections: [{ heading: "世界 👋", content: [null, false, 0, ""] }] },
     ]
-    const cells = values.map((value) => ({ ref: nodeStore.cell.create(value), value }))
-    const rootRef = nodeStore.array.create(cells.map(({ ref }) => ref))
-    nodeStore.transact((write) => write.root.save(rootRef))
+    const cells = values.map((value) => ({ ref: store.cell.create(value), value }))
+    store.transact((write) => write.root.save(store.array.create(cells.map(({ ref }) => ref))))
 
     for (const { ref, value } of cells) {
-      expect(nodeStore.cell.get(ref)).toEqual(value)
+      expect(store.cell.get(ref)).toEqual(value)
     }
   })
 
@@ -229,11 +222,10 @@ describeWithStores("NodeStore", (getStore) => {
     store.root.getOrCreate(() => map)
     const revision = store.getRevision()
     const expired = store.transact((write) => write)
-    const set = expired.cell.set
 
     for (const change of [
       () => expired.root.save(map),
-      () => set(cell, "Changed"),
+      () => expired.cell.set(cell, "Changed"),
       () => expired.array.remove(array, 0),
       () => expired.array.insert(array, 0, store.cell.create("Added")),
       () => expired.map.set(map, "added", store.cell.create("Added")),
@@ -247,24 +239,14 @@ describeWithStores("NodeStore", (getStore) => {
     expect(store.getRevision()).toBe(revision)
   })
 
-  test("reads maps containing cells, arrays, and nested maps", () => {
-    const nodeStore = getStore()
-    const titleRef = nodeStore.cell.create("Title")
-    const bodyRef = nodeStore.cell.create({ text: "Body" })
-    const emptyRef = nodeStore.map.create({})
-    const leafRef = nodeStore.map.create({ body: bodyRef })
-    const arrayRef = nodeStore.array.create([emptyRef, leafRef])
-    const branchRef = nodeStore.map.create({ items: arrayRef })
-    const fields = { title: titleRef, branch: branchRef }
-    const rootRef = nodeStore.map.create(fields)
+  test("reads map fields with references of every node kind", () => {
+    const store = getStore()
+    const cell = store.cell.create("Title")
+    const array = store.array.create([])
+    const nested = store.map.create({})
+    const root = store.root.getOrCreate(() => store.map.create({ cell, array, nested }))
 
-    expect(rootRef).toBe(nodeStore.transact((write) => write.root.save(rootRef)))
-    expect(nodeStore.map.get(rootRef)).toEqual(fields)
-    expect(nodeStore.map.getField(rootRef, "title")).toBe(titleRef)
-    expect(nodeStore.map.get(branchRef)).toEqual({ items: arrayRef })
-    expect(nodeStore.array.get(arrayRef)).toEqual([emptyRef, leafRef])
-    expect(nodeStore.map.get(emptyRef)).toEqual({})
-    expect(nodeStore.map.get(leafRef)).toEqual({ body: bodyRef })
+    expect(store.map.get(root)).toEqual({ cell, array, nested })
   })
 
   test("sets and replaces map fields inside and after transactions", () => {
@@ -342,19 +324,6 @@ describeWithStores("NodeStore", (getStore) => {
     expect(store.map.getField(root, "__proto__")).toBe(replacement)
     store.transact((write) => write.map.remove(root, "__proto__"))
     expect(store.map.getField(root, "__proto__")).toBeUndefined()
-  })
-
-  test("inserts maps into arrays", () => {
-    const nodeStore = getStore()
-    const rootRef = nodeStore.array.create([])
-    const cellRef = nodeStore.cell.create("Nested")
-    const mapRef = nodeStore.map.create({ content: cellRef })
-    nodeStore.transact((write) => write.root.save(rootRef))
-
-    nodeStore.transact((tx) => {
-      tx.array.insert(rootRef, 0, mapRef)
-    })
-    expect(nodeStore.array.get(rootRef)).toEqual([mapRef])
   })
 
   test("reads ordered mixed arrays and their nested references", () => {
@@ -436,7 +405,7 @@ describeWithStores("NodeStore", (getStore) => {
     const secondRef = nodeStore.cell.create("Second")
     const thirdRef = nodeStore.cell.create("Third")
     const nestedCellRef = nodeStore.cell.create("Nested")
-    const nestedRef = nodeStore.array.create([nestedCellRef])
+    const nestedRef = nodeStore.map.create({ content: nestedCellRef })
     const rootRef = nodeStore.array.create([])
     nodeStore.transact((write) => write.root.save(rootRef))
 

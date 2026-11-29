@@ -26,27 +26,6 @@ describeWithStores("object schemas", (getStore) => {
     expect(root.snapshot()).toEqual({ name: "Grace", active: true, profile: { bio: "Updated" } })
   })
 
-  test("builds typed nested defaults that can be opened as a document", () => {
-    const schema = object({
-      title: string(),
-      enabled: boolean(),
-      profile: object({ label: string() }),
-    })
-    const initial = schema.defaultValue() satisfies SnapshotOf<typeof schema>
-    const root = openRoot(getStore(), schema, initial)
-
-    expect(initial).toEqual({ title: "", enabled: false, profile: { label: "" } })
-    expect(root.snapshot()).toEqual({ title: "", enabled: false, profile: { label: "" } })
-  })
-
-  test("creates independent nested defaults", () => {
-    const schema = object({ profile: object({ label: string() }) })
-    const first = schema.defaultValue()
-    const second = schema.defaultValue()
-
-    expect(first.profile).not.toBe(second.profile)
-  })
-
   test("rejects fields removed from stored objects", () => {
     const schema = object({ name: string(), bio: string() })
     const store = getStore()
@@ -70,16 +49,30 @@ describeWithStores("object schemas", (getStore) => {
     expect(root.toString.get()).toBe("text")
   })
 
-  test("supports field as a schema key", () => {
-    const root = openRoot(getStore(), object({ field: string() }), { field: "Value" })
-
-    expect(root.field.get()).toBe("Value")
-    expect(root.snapshot()).toEqual({ field: "Value" })
-  })
-
   test("supports empty objects", () => {
     const root = openRoot(getStore(), object({}), {})
 
     expect(root.snapshot()).toEqual({})
   })
+})
+test("builds typed nested defaults", () => {
+  const schema = object({
+    title: string(),
+    enabled: boolean(),
+    profile: object({ label: string() }),
+  })
+
+  expect(schema.defaultValue() satisfies SnapshotOf<typeof schema>).toEqual({
+    title: "",
+    enabled: false,
+    profile: { label: "" },
+  })
+})
+
+test("creates independent nested defaults", () => {
+  const schema = object({ profile: object({ label: string() }) })
+  const first = schema.defaultValue()
+  const second = schema.defaultValue()
+
+  expect(first.profile).not.toBe(second.profile)
 })

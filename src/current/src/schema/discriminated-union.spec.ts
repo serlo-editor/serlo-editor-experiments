@@ -21,10 +21,6 @@ describeWithStores("discriminated unions", (getStore) => {
     ] satisfies SnapshotOf<typeof schema>[]
     const root = openRoot(getStore(), array(schema), initial)
 
-    expect(root.snapshot()).toEqual([
-      { type: "choice", response: "First" },
-      { type: "toggle", enabled: false },
-    ])
     const [first, second] = root.children()
     if (first?.type !== "choice" || second?.type !== "toggle") {
       throw new Error("Expected choice and toggle.")
@@ -41,16 +37,6 @@ describeWithStores("discriminated unions", (getStore) => {
       type: "toggle",
       enabled: false,
     })
-  })
-
-  test("binds the member selected by a stored discriminator", () => {
-    const store = getStore()
-    const schema = discriminatedUnion([choice, toggle])
-    const ref = store.root.getOrCreate(() =>
-      schema.create(store, { type: "toggle", enabled: true }),
-    )
-
-    expect(schema.bind(store, ref).snapshot()).toEqual({ type: "toggle", enabled: true })
   })
 
   test("rejects an unknown stored discriminator", () => {

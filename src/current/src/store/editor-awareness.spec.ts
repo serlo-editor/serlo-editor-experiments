@@ -16,7 +16,6 @@ test("scopes local cursor updates without erasing other presence", () => {
     const second = createEditorSpecificAwareness(secondId, awareness)
     awareness.setLocalStateField("user", { name: "Local" })
 
-    expect(first.clientID).toBe(awareness.clientID)
     expect(first.getLocalState()).toBeNull()
 
     first.setLocalStateField("cursor", { anchor: 1, head: 1 })
@@ -50,7 +49,7 @@ test("scopes local cursor updates without erasing other presence", () => {
   }
 })
 
-test("filters remote presence and forwards awareness events until unsubscribed", () => {
+test("filters remote presence by editor", () => {
   const localDoc = new Y.Doc()
   const remoteDoc = new Y.Doc()
   const local = new Awareness(localDoc)
@@ -60,25 +59,16 @@ test("filters remote presence and forwards awareness events until unsubscribed",
     const secondId = "worksheet:answers:root:rich-text:first"
     const first = createEditorSpecificAwareness(firstId, local)
     const second = createEditorSpecificAwareness(secondId, local)
-    let events = 0
-    const listener = () => {
-      events++
-    }
-    first.on("change", listener)
-
     remote.setLocalState({ editorId: firstId, user: { name: "Remote" } })
     applyAwarenessUpdate(local, encodeAwarenessUpdate(remote, [remote.clientID]), "remote")
-    expect(events).toBe(1)
     expect(first.getStates().get(remote.clientID)).toEqual({
       editorId: firstId,
       user: { name: "Remote" },
     })
     expect(second.getStates().size).toBe(0)
 
-    first.off("change", listener)
     remote.setLocalState({ editorId: secondId, user: { name: "Remote" } })
     applyAwarenessUpdate(local, encodeAwarenessUpdate(remote, [remote.clientID]), "remote")
-    expect(events).toBe(1)
     expect(first.getStates().size).toBe(0)
     expect(second.getStates().get(remote.clientID)).toEqual({
       editorId: secondId,

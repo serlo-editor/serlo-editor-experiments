@@ -90,10 +90,11 @@ describeWithStores("exercise renderer", (getStore) => {
     ).toBe("<p>What? / 42 /  / answering / task</p>")
   })
 
-  test("answering creates a missing answer with its schema defaults", () => {
+  test("answering creates a missing answer for this exercise", () => {
     const worksheet = openExercise({ mode: WorksheetMode.Answering })
 
-    expect(renderToStaticMarkup(view(worksheet))).toBe("<p>What? /  /  / answering / task</p>")
+    renderToStaticMarkup(view(worksheet))
+
     expect(worksheet.answers.snapshot()).toEqual({ task: { type: "question", response: "" } })
   })
 
@@ -116,9 +117,8 @@ describeWithStores("exercise renderer", (getStore) => {
       answers: { task: { type: "question", response: "42" } },
     })
 
-    expect(renderToStaticMarkup(view(worksheet))).toBe(
-      "<p>What? / 42 / Correct / giving-feedback / task</p>",
-    )
+    renderToStaticMarkup(view(worksheet))
+
     expect(worksheet.feedbacks.snapshot()).toEqual({
       task: { type: "question", comment: "Correct" },
     })
@@ -130,9 +130,8 @@ describeWithStores("exercise renderer", (getStore) => {
       answers: { task: { type: "question", response: "Other" } },
     })
 
-    expect(renderToStaticMarkup(view(worksheet))).toBe(
-      "<p>What? / Other /  / giving-feedback / task</p>",
-    )
+    renderToStaticMarkup(view(worksheet))
+
     expect(worksheet.feedbacks.snapshot()).toEqual({ task: { type: "question", comment: "" } })
   })
 

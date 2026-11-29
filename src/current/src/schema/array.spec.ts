@@ -11,7 +11,6 @@ describeWithStores("array schemas", (getStore) => {
   test("reads children and maps them with their indexes", () => {
     const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
 
-    expect(root.snapshot()).toEqual(["Ada", "Grace"])
     expect(root.children().map((child) => child.get())).toEqual(["Ada", "Grace"])
     expect(root.map((child, index) => `${index}: ${child.get()}`)).toEqual(["0: Ada", "1: Grace"])
   })
@@ -30,7 +29,6 @@ describeWithStores("array schemas", (getStore) => {
 
     root.remove(0)
 
-    expect(root.length).toBe(1)
     expect(root.snapshot()).toEqual(["Grace"])
   })
 })

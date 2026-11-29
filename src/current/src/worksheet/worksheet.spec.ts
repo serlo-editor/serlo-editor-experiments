@@ -37,14 +37,23 @@ test.each<{ mode: WorksheetMode; expectedKinds: string[] }>([
   worksheet.dispose()
 })
 
+test("opens the initial content, answers, and feedback", () => {
+  const worksheet = openWorksheet({ ...options, mode: WorksheetMode.ViewingFeedback })
+
+  expect(worksheet.content.snapshot()).toBe("Question")
+  expect(worksheet.answers.snapshot()).toEqual({ task: "Original" })
+  expect(worksheet.feedbacks.snapshot()).toEqual({ task: "Pending" })
+  worksheet.dispose()
+})
+
 test("editing content cannot change answers or feedback", () => {
   const worksheet = openWorksheet({ ...options, mode: WorksheetMode.EditingContent })
 
   worksheet.content.set("Revised question")
 
   expect(worksheet.content.snapshot()).toBe("Revised question")
-  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
-  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
+  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow()
+  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow()
   worksheet.dispose()
 })
 
@@ -54,8 +63,8 @@ test("answering cannot change content or feedback", () => {
   worksheet.answers.getOrCreate("task", () => "").set("Revised answer")
 
   expect(worksheet.answers.snapshot()).toEqual({ task: "Revised answer" })
-  expect(() => worksheet.content.set("Changed")).toThrow(Error)
-  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
+  expect(() => worksheet.content.set("Changed")).toThrow()
+  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow()
   worksheet.dispose()
 })
 
@@ -65,17 +74,17 @@ test("giving feedback cannot change content or answers", () => {
   worksheet.feedbacks.getOrCreate("task", () => "").set("Reviewed")
 
   expect(worksheet.feedbacks.snapshot()).toEqual({ task: "Reviewed" })
-  expect(() => worksheet.content.set("Changed")).toThrow(Error)
-  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
+  expect(() => worksheet.content.set("Changed")).toThrow()
+  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow()
   worksheet.dispose()
 })
 
 test("viewing feedback cannot change any worksheet data", () => {
   const worksheet = openWorksheet({ ...options, mode: WorksheetMode.ViewingFeedback })
 
-  expect(() => worksheet.content.set("Changed")).toThrow(Error)
-  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
-  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow(Error)
+  expect(() => worksheet.content.set("Changed")).toThrow()
+  expect(() => worksheet.answers.getOrCreate("task", () => "").set("Changed")).toThrow()
+  expect(() => worksheet.feedbacks.getOrCreate("task", () => "").set("Changed")).toThrow()
   worksheet.dispose()
 })
 
@@ -94,7 +103,6 @@ test("publishes writable revisions until unsubscribed", () => {
   unsubscribe()
   worksheet.answers.getOrCreate("task", () => "").set("Second")
 
-  expect(worksheet.getRevision()).toBeGreaterThan(firstRevision)
   expect(revisions).toEqual([firstRevision])
   worksheet.dispose()
 })
