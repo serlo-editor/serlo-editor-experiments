@@ -32,11 +32,6 @@
   background: var(--color-surface-subtle);
 }
 
-.toolbar svg {
-  width: 20px;
-  height: 20px;
-}
-
 .frames {
   display: grid;
   flex: 1;

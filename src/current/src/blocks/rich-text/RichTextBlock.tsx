@@ -4,12 +4,23 @@ import "prosekit/basic/style.css"
 import { richTextDefinition } from "@editor/rich-text"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
+import { Bold, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
 import { isMarkActive, type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
 
 import styles from "./RichTextBlock.module.css"
+
+const markButtons: { label: string; name: string; icon: LucideIcon; mark: string }[] = [
+  { label: "Fett", name: "toggleBold", icon: Bold, mark: "bold" },
+  { label: "Kursiv", name: "toggleItalic", icon: Italic, mark: "italic" },
+]
+
+const listButtons: { label: string; kind: string; icon: LucideIcon }[] = [
+  { label: "Aufzählung", kind: "bullet", icon: List },
+  { label: "Nummerierte Liste", kind: "ordered", icon: ListOrdered },
+]
 
 export const RichTextBlock = block({
   type: "text",
@@ -85,13 +96,9 @@ function Toolbar() {
         <option value="heading">Überschrift 1</option>
       </select>
       <div className={styles.buttonGroup}>
-        {[
-          { label: "Fett", name: "toggleBold", icon: "B", mark: "bold" },
-          { label: "Kursiv", name: "toggleItalic", icon: "I", mark: "italic" },
-        ].map(({ label, name, icon, mark }) => (
+        {markButtons.map(({ label, name, icon: Icon, mark }) => (
           <button
             key={label}
-            className={styles[mark]}
             type="button"
             title={label}
             aria-label={label}
@@ -100,15 +107,12 @@ function Toolbar() {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => getCommand(editor, name)?.()}
           >
-            {icon}
+            <Icon size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         ))}
       </div>
       <div className={styles.buttonGroup}>
-        {[
-          { label: "Aufzählung", kind: "bullet" },
-          { label: "Nummerierte Liste", kind: "ordered" },
-        ].map(({ label, kind }) => (
+        {listButtons.map(({ label, kind, icon: Icon }) => (
           <button
             key={kind}
             type="button"
@@ -119,34 +123,7 @@ function Toolbar() {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => getCommand(editor, "toggleList")?.({ kind })}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              {kind === "bullet" ? (
-                <>
-                  <circle cx="3" cy="5" r="1" fill="currentColor" />
-                  <circle cx="3" cy="12" r="1" fill="currentColor" />
-                  <circle cx="3" cy="19" r="1" fill="currentColor" />
-                </>
-              ) : (
-                <>
-                  <text x="0" y="8" fill="currentColor" stroke="none" fontSize="9">
-                    1
-                  </text>
-                  <text x="0" y="15" fill="currentColor" stroke="none" fontSize="9">
-                    2
-                  </text>
-                  <text x="0" y="22" fill="currentColor" stroke="none" fontSize="9">
-                    3
-                  </text>
-                </>
-              )}
-              <path d="M8 5h15M8 12h15M8 19h15" />
-            </svg>
+            <Icon size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         ))}
       </div>

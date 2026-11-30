@@ -1,5 +1,4 @@
-import { faPen, faTableColumns, faTabletScreenButton } from "@fortawesome/free-solid-svg-icons"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import { Columns2, Pen, Tablet, type LucideIcon } from "lucide-react"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
@@ -8,10 +7,10 @@ import styles from "./SyncedEditorPreview.module.css"
 
 type Mode = "edit" | "both" | "preview"
 
-const modes: { mode: Mode; label: string; icon: typeof faPen }[] = [
-  { mode: "edit", label: "Edit only", icon: faPen },
-  { mode: "both", label: "Edit and preview", icon: faTableColumns },
-  { mode: "preview", label: "Preview only", icon: faTabletScreenButton },
+const modes: { mode: Mode; label: string; icon: LucideIcon }[] = [
+  { mode: "edit", label: "Edit only", icon: Pen },
+  { mode: "both", label: "Edit and preview", icon: Columns2 },
+  { mode: "preview", label: "Preview only", icon: Tablet },
 ]
 
 export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactNode] }) {
@@ -124,7 +123,7 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
   return (
     <div className={styles.syncedEditorPreview} data-scroll-sync>
       <div className={styles.toolbar} role="group" aria-label="Visible panes">
-        {modes.map(({ mode: option, label, icon }) => (
+        {modes.map(({ mode: option, label, icon: Icon }) => (
           <button
             key={option}
             type="button"
@@ -133,7 +132,7 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
             aria-pressed={mode === option}
             onClick={() => setMode(option)}
           >
-            <FontAwesomeIcon icon={icon} />
+            <Icon size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         ))}
       </div>

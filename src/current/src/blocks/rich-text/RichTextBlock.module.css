@@ -44,23 +44,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--color-text);
-  font-family: inherit;
-  font-size: 1.3rem;
   cursor: pointer;
-}
-
-.bold {
-  font-weight: 700;
-}
-
-.italic {
-  font-family: Georgia, serif;
-  font-style: italic;
-}
-
-.buttonGroup svg {
-  width: 20px;
-  height: 20px;
 }
 
 .buttonGroup button[aria-pressed="true"] {
