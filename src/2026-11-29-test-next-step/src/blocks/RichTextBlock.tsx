@@ -7,7 +7,6 @@ import { useEditor } from "@editor/worksheet/context"
 import { WorksheetMode } from "@editor/worksheet/worksheet"
 import { type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
-import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
 
 import styles from "./RichTextBlock.module.css"
@@ -30,12 +29,10 @@ function RichTextContent({ handle }: { handle: StoredRichText }) {
   if (mode !== WorksheetMode.EditingContent) return <ReadOnlyText handle={handle} />
 
   return (
-    <ProseKit editor={handle.getEditor()}>
-      <div className={styles.field}>
-        <Toolbar />
-        <EditableText handle={handle} />
-      </div>
-    </ProseKit>
+    <div className={styles.field}>
+      <Toolbar editor={handle.getEditor()} />
+      <EditableText handle={handle} />
+    </div>
   )
 }
 
@@ -66,8 +63,7 @@ function ReadOnlyText({ handle }: { handle: StoredRichText }) {
   return <div ref={host} className={styles.readOnly} />
 }
 
-function Toolbar() {
-  const editor = useProseKitEditor()
+function Toolbar({ editor }: { editor: ProseKitEditor }) {
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Formatierung">
       {[

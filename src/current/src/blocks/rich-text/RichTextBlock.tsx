@@ -7,7 +7,7 @@ import type { StoredRichText } from "@editor/schema/rich-text"
 import { Bold, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
 import { isMarkActive, type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
-import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
+import { useEditorDerivedValue } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
 
 import styles from "./RichTextBlock.module.css"
@@ -40,11 +40,9 @@ function RichTextContent({ handle }: { handle: StoredRichText }) {
   if (mode !== EditorMode.EditingContent) return <ReadOnlyText handle={handle} />
 
   return (
-    <ProseKit editor={handle.getEditor()}>
-      <div className={styles.field}>
-        <EditableText handle={handle} />
-      </div>
-    </ProseKit>
+    <div className={styles.field}>
+      <EditableText handle={handle} />
+    </div>
   )
 }
 
@@ -98,30 +96,13 @@ function ReadOnlyText({ handle }: { handle: StoredRichText }) {
 
 function richTextGroups(editor: ProseKitEditor): ToolbarGroup[] {
   return [
-    {
-      id: "style",
-      side: "left",
-      items: [
-        {
-          id: "style",
-          element: (
-            <ProseKit editor={editor}>
-              <StyleTool />
-            </ProseKit>
-          ),
-        },
-      ],
-    },
+    { id: "style", side: "left", items: [{ id: "style", element: <StyleTool editor={editor} /> }] },
     {
       id: "marks",
       side: "left",
       items: markButtons.map((button) => ({
         id: button.name,
-        element: (
-          <ProseKit editor={editor}>
-            <MarkTool button={button} />
-          </ProseKit>
-        ),
+        element: <MarkTool editor={editor} button={button} />,
       })),
     },
     {
@@ -129,18 +110,18 @@ function richTextGroups(editor: ProseKitEditor): ToolbarGroup[] {
       side: "left",
       items: listButtons.map((button) => ({
         id: button.kind,
-        element: (
-          <ProseKit editor={editor}>
-            <ListTool button={button} />
-          </ProseKit>
-        ),
+        element: <ListTool editor={editor} button={button} />,
       })),
     },
   ]
 }
 
-function StyleTool() {
-  const editor = useProseKitEditor({ update: true })
+function getEditorState(editor: ProseKitEditor) {
+  return editor.state
+}
+
+function StyleTool({ editor }: { editor: ProseKitEditor }) {
+  useEditorDerivedValue(getEditorState, { editor })
   const heading = isNodeActive(editor, "heading")
   if (
     !editor.mounted ||
@@ -165,22 +146,34 @@ function StyleTool() {
   )
 }
 
-function MarkTool({ button }: { button: (typeof markButtons)[number] }) {
-  const editor = useProseKitEditor({ update: true })
+function MarkTool({
+  editor,
+  button,
+}: {
+  editor: ProseKitEditor
+  button: (typeof markButtons)[number]
+}) {
+  const state = useEditorDerivedValue(getEditorState, { editor })
   if (!editor.mounted || !getCommand(editor, button.name)?.canExec()) return null
   const Icon = button.icon
   return (
     <ToolbarButton
       icon={<Icon size={20} aria-hidden="true" />}
       label={button.label}
-      active={isMarkActive(editor.state, button.mark)}
+      active={isMarkActive(state, button.mark)}
       onClick={() => getCommand(editor, button.name)?.()}
     />
   )
 }
 
-function ListTool({ button }: { button: (typeof listButtons)[number] }) {
-  const editor = useProseKitEditor({ update: true })
+function ListTool({
+  editor,
+  button,
+}: {
+  editor: ProseKitEditor
+  button: (typeof listButtons)[number]
+}) {
+  useEditorDerivedValue(getEditorState, { editor })
   if (!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind: button.kind }))
     return null
   const Icon = button.icon
