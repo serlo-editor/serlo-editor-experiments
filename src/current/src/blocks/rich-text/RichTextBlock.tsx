@@ -12,12 +12,25 @@ import { useEffect, useLayoutEffect, useRef } from "react"
 
 import styles from "./RichTextBlock.module.css"
 
-const markButtons: { label: string; name: string; icon: LucideIcon; mark: string }[] = [
+interface MarkButton {
+  label: string
+  name: string
+  icon: LucideIcon
+  mark: string
+}
+
+interface ListButton {
+  label: string
+  kind: string
+  icon: LucideIcon
+}
+
+const markButtons: MarkButton[] = [
   { label: "Fett", name: "toggleBold", icon: Bold, mark: "bold" },
   { label: "Kursiv", name: "toggleItalic", icon: Italic, mark: "italic" },
 ]
 
-const listButtons: { label: string; kind: string; icon: LucideIcon }[] = [
+const listButtons: ListButton[] = [
   { label: "Aufzählung", kind: "bullet", icon: List },
   { label: "Nummerierte Liste", kind: "ordered", icon: ListOrdered },
 ]
@@ -146,13 +159,7 @@ function StyleTool({ editor }: { editor: ProseKitEditor }) {
   )
 }
 
-function MarkTool({
-  editor,
-  button,
-}: {
-  editor: ProseKitEditor
-  button: (typeof markButtons)[number]
-}) {
+function MarkTool({ editor, button }: { editor: ProseKitEditor; button: MarkButton }) {
   const state = useEditorDerivedValue(getEditorState, { editor })
   if (!editor.mounted || !getCommand(editor, button.name)?.canExec()) return null
   const Icon = button.icon
@@ -166,13 +173,7 @@ function MarkTool({
   )
 }
 
-function ListTool({
-  editor,
-  button,
-}: {
-  editor: ProseKitEditor
-  button: (typeof listButtons)[number]
-}) {
+function ListTool({ editor, button }: { editor: ProseKitEditor; button: ListButton }) {
   useEditorDerivedValue(getEditorState, { editor })
   if (!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind: button.kind }))
     return null
