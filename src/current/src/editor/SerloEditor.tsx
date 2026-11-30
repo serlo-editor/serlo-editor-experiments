@@ -10,9 +10,7 @@ import styles from "./SerloEditor.module.css"
 export function SerloEditor({ editor }: { editor: Editor }) {
   useSyncExternalStore(editor.subscribe, editor.getRevision)
 
-  // Using EditorContents with key to `editor.mode` ensures that the editor is
-  // re-rendered when the mode changes, which is necessary to reset the state
-  // of the editor and its toolbar.
+  // Remount the contents when the mode changes to reset editor and toolbar state.
   return <EditorContents key={editor.mode} editor={editor} />
 }
 

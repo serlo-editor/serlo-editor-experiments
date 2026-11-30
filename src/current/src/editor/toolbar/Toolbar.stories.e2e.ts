@@ -27,12 +27,10 @@ test("nested units coexist in answering mode; overflow keeps controls interactiv
   await view.evaluate(
     "document.querySelector('[data-serlo-editor]').parentElement.style.width = '900px'",
   )
-  for (
-    let attempt = 0;
-    attempt < 30 && (await hasElement(view, "[aria-label='Weitere Werkzeuge']"));
-    attempt++
-  )
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (!(await hasElement(view, "[aria-label='Weitere Werkzeuge']"))) break
     await Bun.sleep(50)
+  }
   expect(await hasElement(view, "[aria-label='Weitere Werkzeuge']")).toBe(false)
   await view.click("[data-serlo-editor] > div > button")
   expect(await hasElement(view, "[role=toolbar] [aria-label='Table size']")).toBe(false)

@@ -4,6 +4,26 @@ import { useEffect, useState } from "react"
 
 import { ToolbarButton, useToolbar } from "./Toolbar.tsx"
 
+export function NestedAnswering() {
+  const editor = useStoryEditor(EditorMode.Answering)
+  return (
+    <div style={{ width: 290 }}>
+      <SerloEditor editor={editor} />
+    </div>
+  )
+}
+
+export function Feedback() {
+  const editor = useStoryEditor(EditorMode.GivingFeedback)
+  return <SerloEditor editor={editor} />
+}
+
+function useStoryEditor(mode: EditorMode) {
+  const [editor] = useState(() => new Editor({ schema: fixture, mode }))
+  useEffect(() => () => editor.dispose(), [editor])
+  return editor
+}
+
 const fixture = block({ type: "toolbar-fixture", fields: {}, render: () => <ExerciseTools /> })
 
 function ExerciseTools() {
@@ -66,20 +86,4 @@ function ReactiveControl() {
       onClick={() => setActive(!active)}
     />
   )
-}
-
-export function NestedAnswering() {
-  const [editor] = useState(() => new Editor({ schema: fixture, mode: EditorMode.Answering }))
-  useEffect(() => () => editor.dispose(), [editor])
-  return (
-    <div style={{ width: 290 }}>
-      <SerloEditor editor={editor} />
-    </div>
-  )
-}
-
-export function Feedback() {
-  const [editor] = useState(() => new Editor({ schema: fixture, mode: EditorMode.GivingFeedback }))
-  useEffect(() => () => editor.dispose(), [editor])
-  return <SerloEditor editor={editor} />
 }

@@ -115,18 +115,7 @@ export function Toolbar({ controller }: { controller: Store }) {
   useLayoutEffect(() => {
     const toolbar = host.current
     if (!toolbar) return
-    const measure = () => {
-      const nodes = [...toolbar.querySelectorAll<HTMLElement>("[data-toolbar-group]")]
-      const widths = nodes.map((node) => node.offsetWidth + 12)
-      const space = toolbar.clientWidth - 32
-      let used = widths.reduce((sum, width) => sum + width, 0)
-      let count = widths.length
-      if (used > space) {
-        used += 48
-        while (count > 0 && used > space) used -= widths[--count] ?? 0
-      }
-      setVisible(count)
-    }
+    const measure = () => setVisible(countVisibleGroups(toolbar))
     const observer = new ResizeObserver(measure)
     observer.observe(toolbar)
     toolbar
@@ -145,8 +134,9 @@ export function Toolbar({ controller }: { controller: Store }) {
       ))}
     </div>
   )
-  const left = groups.slice(0, visible).filter((group) => group.side === "left")
-  const right = groups.slice(0, visible).filter((group) => group.side === "right")
+  const shown = groups.slice(0, visible)
+  const left = shown.filter((group) => group.side === "left")
+  const right = shown.filter((group) => group.side === "right")
   const excess = groups.slice(visible)
 
   return (
@@ -172,4 +162,19 @@ export function Toolbar({ controller }: { controller: Store }) {
       )}
     </div>
   )
+}
+
+function countVisibleGroups(toolbar: HTMLDivElement) {
+  const widths = Array.from(
+    toolbar.querySelectorAll<HTMLElement>("[data-toolbar-group]"),
+    (node) => node.offsetWidth + 12,
+  )
+  const space = toolbar.clientWidth - 32
+  let used = widths.reduce((sum, width) => sum + width, 0)
+  let count = widths.length
+  if (used > space) {
+    used += 48
+    while (count > 0 && used > space) used -= widths[--count] ?? 0
+  }
+  return count
 }

@@ -87,11 +87,9 @@ function EditableText({ handle }: { handle: StoredRichText }) {
         const sharedToolbar = event.currentTarget
           .closest("[data-serlo-editor]")
           ?.querySelector("[role=toolbar]")
-        if (
-          !(event.relatedTarget instanceof Node && sharedToolbar?.contains(event.relatedTarget))
-        ) {
-          toolbar.deactivate("rich-text", handle.id)
-        }
+        if (event.relatedTarget instanceof Node && sharedToolbar?.contains(event.relatedTarget))
+          return
+        toolbar.deactivate("rich-text", handle.id)
       }}
     />
   )
