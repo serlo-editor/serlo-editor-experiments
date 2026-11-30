@@ -1,4 +1,4 @@
-import { useEditor, EditorMode } from "@editor/editor"
+import { useEditor, EditorMode, ToolbarButton, useToolbar, type ToolbarGroup } from "@editor/editor"
 
 import "prosekit/basic/style.css"
 import { richTextDefinition } from "@editor/rich-text"
@@ -42,7 +42,6 @@ function RichTextContent({ handle }: { handle: StoredRichText }) {
   return (
     <ProseKit editor={handle.getEditor()}>
       <div className={styles.field}>
-        <Toolbar />
         <EditableText handle={handle} />
       </div>
     </ProseKit>
@@ -52,13 +51,34 @@ function RichTextContent({ handle }: { handle: StoredRichText }) {
 function EditableText({ handle }: { handle: StoredRichText }) {
   const host = useRef<HTMLDivElement>(null)
   const editor = handle.getEditor()
+  const toolbar = useToolbar()
 
   useLayoutEffect(() => {
     editor.mount(host.current)
-    return () => editor.unmount()
-  }, [editor])
+    return () => {
+      toolbar.deactivate("rich-text", handle.id)
+      editor.unmount()
+    }
+  }, [editor, handle.id, toolbar])
 
-  return <div ref={host} className={styles.content} aria-label="Text" />
+  return (
+    <div
+      ref={host}
+      className={styles.content}
+      aria-label="Text"
+      onFocus={() => toolbar.activate("rich-text", handle.id, richTextGroups(editor))}
+      onBlur={(event) => {
+        const sharedToolbar = event.currentTarget
+          .closest("[data-serlo-editor]")
+          ?.querySelector("[role=toolbar]")
+        if (
+          !(event.relatedTarget instanceof Node && sharedToolbar?.contains(event.relatedTarget))
+        ) {
+          toolbar.deactivate("rich-text", handle.id)
+        }
+      }}
+    />
+  )
 }
 
 function ReadOnlyText({ handle }: { handle: StoredRichText }) {
@@ -76,58 +96,101 @@ function ReadOnlyText({ handle }: { handle: StoredRichText }) {
   return <div ref={host} className={styles.readOnly} />
 }
 
-function Toolbar() {
+function richTextGroups(editor: ProseKitEditor): ToolbarGroup[] {
+  return [
+    {
+      id: "style",
+      side: "left",
+      items: [
+        {
+          id: "style",
+          element: (
+            <ProseKit editor={editor}>
+              <StyleTool />
+            </ProseKit>
+          ),
+        },
+      ],
+    },
+    {
+      id: "marks",
+      side: "left",
+      items: markButtons.map((button) => ({
+        id: button.name,
+        element: (
+          <ProseKit editor={editor}>
+            <MarkTool button={button} />
+          </ProseKit>
+        ),
+      })),
+    },
+    {
+      id: "lists",
+      side: "left",
+      items: listButtons.map((button) => ({
+        id: button.kind,
+        element: (
+          <ProseKit editor={editor}>
+            <ListTool button={button} />
+          </ProseKit>
+        ),
+      })),
+    },
+  ]
+}
+
+function StyleTool() {
   const editor = useProseKitEditor({ update: true })
   const heading = isNodeActive(editor, "heading")
+  if (
+    !editor.mounted ||
+    (!getCommand(editor, "setHeading")?.canExec({ level: 1 }) &&
+      !getCommand(editor, "setParagraph")?.canExec())
+  )
+    return null
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label="Formatierung">
-      <select
-        className={styles.styleSelect}
-        aria-label="Textstil"
-        value={heading ? "heading" : "paragraph"}
-        disabled={!editor.mounted}
-        onChange={(event) => {
-          if (event.currentTarget.value === "heading")
-            getCommand(editor, "setHeading")?.({ level: 1 })
-          else getCommand(editor, "setParagraph")?.()
-        }}
-      >
-        <option value="paragraph">Absatz</option>
-        <option value="heading">Überschrift 1</option>
-      </select>
-      <div className={styles.buttonGroup}>
-        {markButtons.map(({ label, name, icon: Icon, mark }) => (
-          <button
-            key={label}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={isMarkActive(editor.state, mark)}
-            disabled={!editor.mounted || !getCommand(editor, name)?.canExec()}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => getCommand(editor, name)?.()}
-          >
-            <Icon size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <div className={styles.buttonGroup}>
-        {listButtons.map(({ label, kind, icon: Icon }) => (
-          <button
-            key={kind}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={isNodeActive(editor, "list", { kind })}
-            disabled={!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind })}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => getCommand(editor, "toggleList")?.({ kind })}
-          >
-            <Icon size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-    </div>
+    <select
+      className={styles.styleSelect}
+      aria-label="Textstil"
+      value={heading ? "heading" : "paragraph"}
+      onChange={(event) => {
+        if (event.currentTarget.value === "heading")
+          getCommand(editor, "setHeading")?.({ level: 1 })
+        else getCommand(editor, "setParagraph")?.()
+      }}
+    >
+      <option value="paragraph">Absatz</option>
+      <option value="heading">Überschrift 1</option>
+    </select>
+  )
+}
+
+function MarkTool({ button }: { button: (typeof markButtons)[number] }) {
+  const editor = useProseKitEditor({ update: true })
+  if (!editor.mounted || !getCommand(editor, button.name)?.canExec()) return null
+  const Icon = button.icon
+  return (
+    <ToolbarButton
+      icon={<Icon size={20} aria-hidden="true" />}
+      label={button.label}
+      active={isMarkActive(editor.state, button.mark)}
+      onClick={() => getCommand(editor, button.name)?.()}
+    />
+  )
+}
+
+function ListTool({ button }: { button: (typeof listButtons)[number] }) {
+  const editor = useProseKitEditor({ update: true })
+  if (!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind: button.kind }))
+    return null
+  const Icon = button.icon
+  return (
+    <ToolbarButton
+      icon={<Icon size={20} aria-hidden="true" />}
+      label={button.label}
+      active={isNodeActive(editor, "list", { kind: button.kind })}
+      onClick={() => getCommand(editor, "toggleList")?.({ kind: button.kind })}
+    />
   )
 }
 

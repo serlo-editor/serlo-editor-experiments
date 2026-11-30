@@ -1,0 +1,95 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 64px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: white;
+  position: relative;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.side:nth-child(2) {
+  margin-left: auto;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: white;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.button {
+  display: grid;
+  width: 38px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.button[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.button:hover {
+  background: var(--color-accent-subtle);
+}
+
+.button:focus-visible,
+.toolbar select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.overflow {
+  position: relative;
+  flex: none;
+}
+
+.popover {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  top: 100%;
+  max-width: min(320px, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 4px 12px #0002;
+}
+
+.popover[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}

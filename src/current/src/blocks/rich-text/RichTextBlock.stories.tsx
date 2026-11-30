@@ -1,6 +1,7 @@
-import { EditorMode } from "@editor/editor"
-import type { SnapshotOf } from "@editor/schema"
+import { Editor, EditorMode, SerloEditor } from "@editor/editor"
+import { block, BlockView, type SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
+import { useEffect, useState } from "react"
 
 import { RichTextBlock } from "./RichTextBlock.tsx"
 
@@ -34,6 +35,54 @@ export const EmptyAuthoring = createEditorStory({
   content: RichTextBlock.defaultValue(),
   mode: EditorMode.EditingContent,
 })
+
+const twoTexts = block({
+  type: "two-texts",
+  fields: { first: RichTextBlock, second: RichTextBlock },
+  render: ({ value }) => <TwoTexts first={value.first} second={value.second} />,
+})
+
+function TwoTexts({
+  first,
+  second,
+}: {
+  first: ReturnType<typeof RichTextBlock.bind>
+  second: ReturnType<typeof RichTextBlock.bind>
+}) {
+  const [showFirst, setShowFirst] = useState(true)
+  return (
+    <div>
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setShowFirst(false)}
+      >
+        Remove first
+      </button>
+      {showFirst && <BlockView value={first} />}
+      <BlockView value={second} />
+    </div>
+  )
+}
+
+export const FocusOrdering = createEditorStory({
+  schema: twoTexts,
+  content: twoTexts.defaultValue(),
+  mode: EditorMode.EditingContent,
+})
+
+export function SwitchingModes() {
+  const [editor] = useState(() => new Editor({ schema: RichTextBlock, initialContent: content }))
+  useEffect(() => () => editor.dispose(), [editor])
+  return (
+    <>
+      <button type="button" onClick={() => editor.setMode(EditorMode.Answering)}>
+        Answering mode
+      </button>
+      <SerloEditor editor={editor} />
+    </>
+  )
+}
 
 export const Learner = createEditorStory({
   schema: RichTextBlock,

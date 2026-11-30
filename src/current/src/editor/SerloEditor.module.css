@@ -1,5 +1,6 @@
 .editor {
   --color-accent: #4f5dbb;
+  --color-accent-subtle: #f2f3fc;
   --color-border: #d4d4d4;
   --color-text: #171717;
   display: grid;
