@@ -39,7 +39,6 @@
 .example [data-scroll-sync-frame]:last-child [data-scroll-sync-pane] {
   overflow-x: hidden;
   border-radius: 36px;
-  background: var(--color-surface);
 }
 
 .outline,
