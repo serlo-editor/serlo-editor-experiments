@@ -5,7 +5,12 @@ import { richTextDefinition } from "@editor/rich-text"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
 import { Bold, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
-import { isMarkActive, type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
+import {
+  findParentNode,
+  isMarkActive,
+  type CommandAction,
+  type Editor as ProseKitEditor,
+} from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
 import { useEditorDerivedValue } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
@@ -134,8 +139,9 @@ function getEditorState(editor: ProseKitEditor) {
 }
 
 function StyleTool({ editor }: { editor: ProseKitEditor }) {
-  useEditorDerivedValue(getEditorState, { editor })
-  const heading = isNodeActive(editor, "heading")
+  const state = useEditorDerivedValue(getEditorState, { editor })
+  const heading =
+    findParentNode((node) => node.type.name === "heading", state.selection.$from) !== undefined
   if (
     !editor.mounted ||
     (!getCommand(editor, "setHeading")?.canExec({ level: 1 }) &&
@@ -174,32 +180,23 @@ function MarkTool({ editor, button }: { editor: ProseKitEditor; button: MarkButt
 }
 
 function ListTool({ editor, button }: { editor: ProseKitEditor; button: ListButton }) {
-  useEditorDerivedValue(getEditorState, { editor })
+  const state = useEditorDerivedValue(getEditorState, { editor })
   if (!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind: button.kind }))
     return null
+  const active =
+    findParentNode(
+      (node) => node.type.name === "list" && node.attrs.kind === button.kind,
+      state.selection.$from,
+    ) !== undefined
   const Icon = button.icon
   return (
     <ToolbarButton
       icon={<Icon size={20} aria-hidden="true" />}
       label={button.label}
-      active={isNodeActive(editor, "list", { kind: button.kind })}
+      active={active}
       onClick={() => getCommand(editor, "toggleList")?.({ kind: button.kind })}
     />
   )
-}
-
-function isNodeActive(editor: ProseKitEditor, name: string, attrs: Record<string, string> = {}) {
-  const { $from } = editor.state.selection
-  for (let depth = $from.depth; depth >= 0; depth--) {
-    const node = $from.node(depth)
-    if (
-      node.type.name === name &&
-      Object.entries(attrs).every(([key, value]) => node.attrs[key] === value)
-    ) {
-      return true
-    }
-  }
-  return false
 }
 
 function getCommand(editor: ProseKitEditor, name: string): CommandAction | undefined {
