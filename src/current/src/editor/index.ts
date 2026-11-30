@@ -1,3 +1,5 @@
 export { Editor, EditorMode, type EditorOptions } from "./editor.ts"
 export { EditorContext, useEditor } from "./context.ts"
 export { SerloEditor } from "./SerloEditor.tsx"
+export { useToolbar, type ToolbarItem } from "./toolbar-context.tsx"
+export { ToolbarButton, type ToolbarButtonProps } from "./ToolbarButton.tsx"

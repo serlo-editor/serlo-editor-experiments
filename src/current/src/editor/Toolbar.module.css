@@ -1,0 +1,88 @@
+.toolbar {
+  box-sizing: border-box;
+  height: 64px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font-size: 0.875rem;
+}
+
+.row,
+.left,
+.right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.row {
+  width: 100%;
+  height: 100%;
+}
+
+.right {
+  margin-left: auto;
+}
+
+.item {
+  flex: none;
+}
+
+.item:empty {
+  display: none;
+}
+
+.overflow {
+  position: relative;
+  flex: none;
+}
+
+.overflow summary {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.overflow summary::-webkit-details-marker {
+  display: none;
+}
+
+.overflow summary:hover {
+  background: var(--color-accent-subtle);
+}
+
+.overflow summary:focus-visible,
+.popover :is(button, select):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.popover {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: max-content;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px #0002;
+}
+
+.overflow:not([open]) .popover {
+  visibility: hidden;
+  pointer-events: none;
+}
