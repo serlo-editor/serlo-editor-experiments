@@ -4,7 +4,7 @@ import "prosekit/basic/style.css"
 import { richTextDefinition } from "@editor/rich-text"
 import { block, richText } from "@editor/schema"
 import type { StoredRichText } from "@editor/schema/rich-text"
-import { Bold, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
+import { Bold, Heading1, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
 import { isMarkActive, type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
 import { DOMSerializer } from "prosekit/pm/model"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
@@ -81,52 +81,45 @@ function Toolbar() {
   const heading = isNodeActive(editor, "heading")
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Formatierung">
-      <select
-        className={styles.styleSelect}
-        aria-label="Textstil"
-        value={heading ? "heading" : "paragraph"}
-        disabled={!editor.mounted}
-        onChange={(event) => {
-          if (event.currentTarget.value === "heading")
-            getCommand(editor, "setHeading")?.({ level: 1 })
-          else getCommand(editor, "setParagraph")?.()
-        }}
+      {markButtons.map(({ label, name, icon: Icon, mark }) => (
+        <button
+          key={mark}
+          type="button"
+          title={label}
+          aria-label={label}
+          aria-pressed={isMarkActive(editor.state, mark)}
+          disabled={!editor.mounted || !getCommand(editor, name)?.canExec()}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => getCommand(editor, name)?.()}
+        >
+          <Icon aria-hidden="true" />
+        </button>
+      ))}
+      <button
+        type="button"
+        title="Überschrift"
+        aria-label="Überschrift"
+        aria-pressed={heading}
+        disabled={!editor.mounted || !getCommand(editor, "toggleHeading")?.canExec({ level: 1 })}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => getCommand(editor, "toggleHeading")?.({ level: 1 })}
       >
-        <option value="paragraph">Absatz</option>
-        <option value="heading">Überschrift 1</option>
-      </select>
-      <div className={styles.buttonGroup}>
-        {markButtons.map(({ label, name, icon: Icon, mark }) => (
-          <button
-            key={label}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={isMarkActive(editor.state, mark)}
-            disabled={!editor.mounted || !getCommand(editor, name)?.canExec()}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => getCommand(editor, name)?.()}
-          >
-            <Icon size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <div className={styles.buttonGroup}>
-        {listButtons.map(({ label, kind, icon: Icon }) => (
-          <button
-            key={kind}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={isNodeActive(editor, "list", { kind })}
-            disabled={!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind })}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => getCommand(editor, "toggleList")?.({ kind })}
-          >
-            <Icon size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
+        <Heading1 aria-hidden="true" />
+      </button>
+      {listButtons.map(({ label, kind, icon: Icon }) => (
+        <button
+          key={kind}
+          type="button"
+          title={label}
+          aria-label={label}
+          aria-pressed={isNodeActive(editor, "list", { kind })}
+          disabled={!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind })}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => getCommand(editor, "toggleList")?.({ kind })}
+        >
+          <Icon aria-hidden="true" />
+        </button>
+      ))}
     </div>
   )
 }
