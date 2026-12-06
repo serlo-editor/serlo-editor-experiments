@@ -1,8 +1,13 @@
 import "prosekit/basic/style.css"
 import type { StoredRichText } from "@editor/schema/rich-text"
 import { Bold, Heading1, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
-import { isMarkActive, type CommandAction, type Editor as ProseKitEditor } from "prosekit/core"
-import { DOMSerializer } from "prosekit/pm/model"
+import {
+  elementFromJSON,
+  findParentNode,
+  isMarkActive,
+  type CommandAction,
+  type Editor as ProseKitEditor,
+} from "prosekit/core"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
 import { useEffect, useLayoutEffect, useRef } from "react"
 
@@ -49,10 +54,8 @@ function ReadOnlyText({ value }: { value: StoredRichText }) {
   const content = JSON.stringify(value.snapshot())
 
   useEffect(() => {
-    const fragment = DOMSerializer.fromSchema(editor.schema).serializeFragment(
-      editor.schema.nodeFromJSON(JSON.parse(content)).content,
-    )
-    host.current?.replaceChildren(fragment)
+    const element = elementFromJSON(JSON.parse(content), { schema: editor.schema })
+    host.current?.replaceChildren(...element.childNodes)
   }, [content, editor])
 
   return <div ref={host} className={styles.readOnly} />
@@ -111,17 +114,12 @@ function Toolbar() {
 }
 
 function isNodeActive(editor: ProseKitEditor, name: string, attrs: Record<string, string> = {}) {
-  const { $from } = editor.state.selection
-  for (let depth = $from.depth; depth >= 0; depth--) {
-    const node = $from.node(depth)
-    if (
+  return !!findParentNode(
+    (node) =>
       node.type.name === name &&
-      Object.entries(attrs).every(([key, value]) => node.attrs[key] === value)
-    ) {
-      return true
-    }
-  }
-  return false
+      Object.entries(attrs).every(([key, value]) => node.attrs[key] === value),
+    editor.state.selection.$from,
+  )
 }
 
 function getCommand(editor: ProseKitEditor, name: string): CommandAction | undefined {
