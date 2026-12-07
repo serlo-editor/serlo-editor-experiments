@@ -1,9 +1,12 @@
 import {
   defineCommands,
+  defineKeymap,
   defineNodeSpec,
   defineNodeView,
   type Extension,
+  Priority,
   union,
+  withPriority,
 } from "prosekit/core"
 import { defineImage as defineProseKitImage } from "prosekit/extensions/image"
 import type { Node as ProseMirrorNode } from "prosekit/pm/model"
@@ -26,9 +29,37 @@ export function defineImage(): Extension {
       thumbnail: (src) => src || null,
       hint: () => null,
       brokenThumbnailHint: "Bild nicht gefunden",
+      addAnotherLabel: "Weiteres Bild",
     }),
     defineInsertMedia("image"),
+    // before the base keymap, which would select the image instead of removing the line
+    withPriority(
+      defineKeymap({ Backspace: joinImagesAround(-1), Delete: joinImagesAround(1) }),
+      Priority.high,
+    ),
   )
+}
+
+/**
+ * Removes an empty line between two images, so they become one gallery again, and selects
+ * the image the key points to.
+ */
+function joinImagesAround(direction: -1 | 1): Command {
+  return (state, dispatch) => {
+    const { selection } = state
+    if (!(selection instanceof TextSelection) || !selection.$cursor) return false
+    const { $cursor } = selection
+    if ($cursor.parent.content.size > 0 || $cursor.depth === 0) return false
+    const before = $cursor.before()
+    const after = $cursor.after()
+    const previous = state.doc.resolve(before).nodeBefore
+    const next = state.doc.resolve(after).nodeAfter
+    if (previous?.type.name !== "image" || next?.type.name !== "image") return false
+    const tr = state.tr.delete(before, after)
+    const selected = direction < 0 ? before - previous.nodeSize : before
+    dispatch?.(tr.setSelection(NodeSelection.create(tr.doc, selected)))
+    return true
+  }
 }
 
 /** A YouTube video on a line of its own. */
@@ -191,6 +222,8 @@ interface MediaCardOptions {
   hint: (src: string) => string | null
   /** shown when the thumbnail does not load */
   brokenThumbnailHint?: string
+  /** label of a button that adds the same media right after this one */
+  addAnotherLabel?: string
 }
 
 function defineMediaCard(name: string, options: MediaCardOptions): Extension {
@@ -208,7 +241,15 @@ function createMediaCard(
   initialNode: ProseMirrorNode,
   view: EditorView,
   getPos: () => number | undefined,
-  { label, placeholder, icon, thumbnail, hint, brokenThumbnailHint }: MediaCardOptions,
+  {
+    label,
+    placeholder,
+    icon,
+    thumbnail,
+    hint,
+    brokenThumbnailHint,
+    addAnotherLabel,
+  }: MediaCardOptions,
 ) {
   let node = initialNode
   const dom = element("div", "media-card")
@@ -220,6 +261,12 @@ function createMediaCard(
   input.placeholder = placeholder
   const hintText = element("span", "media-card__hint")
   fields.append(element("span", "media-card__label", label), input, hintText)
+  const addAnother = addAnotherLabel ? element("button", "media-card__add") : null
+  if (addAnother && addAnotherLabel) {
+    addAnother.type = "button"
+    addAnother.append(createIcon("plus"), addAnotherLabel)
+    fields.append(addAnother)
+  }
   const remove = element("button", "media-card__remove")
   remove.type = "button"
   remove.title = `${label} löschen`
@@ -255,6 +302,12 @@ function createMediaCard(
   }
   render()
 
+  // ProseMirror makes the card draggable, which in Chrome turns selecting the link into a drag
+  fields.addEventListener("pointerdown", () => {
+    dom.draggable = false
+    window.addEventListener("pointerup", () => (dom.draggable = true), { once: true })
+  })
+
   input.addEventListener("input", () => {
     const pos = getPos()
     if (pos === undefined) return
@@ -269,6 +322,13 @@ function createMediaCard(
     const after = view.state.doc.resolve(pos + node.nodeSize)
     view.focus()
     view.dispatch(view.state.tr.setSelection(TextSelection.near(after)))
+  })
+  addAnother?.addEventListener("click", () => {
+    const pos = getPos()
+    if (pos === undefined) return
+    view.focus()
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+    insertMedia(node.type.name)(view.state, view.dispatch)
   })
   remove.addEventListener("click", () => {
     const pos = getPos()
