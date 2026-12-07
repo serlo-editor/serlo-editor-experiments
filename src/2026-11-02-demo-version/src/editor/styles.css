@@ -1239,7 +1239,6 @@ details.spoiler[open]::details-content {
 .media-card--image + .media-card--image {
   position: relative;
   border-color: #c7d2fe;
-  border-left: 3px solid #6366f1;
 }
 
 .media-card--image:has(+ .media-card--image) {
@@ -1254,10 +1253,15 @@ details.spoiler[open]::details-content {
   border-top-right-radius: 0;
 }
 
+/* room for the label */
+.media-card--image:has(+ .media-card--image):not(.media-card--image + *) {
+  margin-top: 1.5rem;
+}
+
 .media-card--image:has(+ .media-card--image):not(.media-card--image + *)::before {
   position: absolute;
   top: -0.6rem;
-  right: 0.75rem;
+  left: 0.75rem;
   padding: 0 0.4rem;
   font-size: 0.7rem;
   font-weight: 700;
