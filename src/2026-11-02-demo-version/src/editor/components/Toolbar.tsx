@@ -23,6 +23,7 @@ import {
   Video,
 } from "lucide-react"
 import { type CommandAction, type Editor, isMarkActive } from "prosekit/core"
+import { NodeSelection } from "prosekit/pm/state"
 import { useEditor, useEditorDerivedValue } from "prosekit/react"
 import { type ReactNode, useState } from "react"
 
@@ -58,7 +59,7 @@ const toolGroups: Tool[][] = [
   ],
   [
     nodeTool("codeBlock", "Code-Block", Code, "toggleCodeBlock"),
-    nodeTool("mathInline", "Formel", Sigma, "insertMath"),
+    nodeTool("math", "Formel", Sigma, "toggleMath"),
     nodeTool("image", "Bild", Image, "insertImageCard"),
     nodeTool("video", "YouTube-Video", Video, "insertVideoCard"),
     nodeTool("geogebra", "GeoGebra", Shapes, "insertGeogebraCard"),
@@ -290,14 +291,15 @@ function getCommand(editor: Editor, commandName: string): CommandAction | null {
 }
 
 /** whether the cursor is inside a node of this type, with these attributes if given */
+/** Whether the selected node (e.g. a formula being edited) or one around the cursor matches. */
 function isNodeActive(editor: Editor, name: string, attrs?: Record<string, unknown>) {
-  const { $from } = editor.state.selection
-  for (let depth = $from.depth; depth > 0; depth--) {
-    const node = $from.node(depth)
-    if (node.type.name !== name) continue
-    if (!attrs || Object.entries(attrs).every(([key, value]) => node.attrs[key] === value)) {
-      return true
-    }
-  }
-  return false
+  const { selection } = editor.state
+  const { $from } = selection
+  const ancestors = Array.from({ length: $from.depth }, (_, index) => $from.node(index + 1))
+  const nodes = selection instanceof NodeSelection ? [selection.node, ...ancestors] : ancestors
+  return nodes.some(
+    (node) =>
+      node.type.name === name &&
+      (!attrs || Object.entries(attrs).every(([key, value]) => node.attrs[key] === value)),
+  )
 }

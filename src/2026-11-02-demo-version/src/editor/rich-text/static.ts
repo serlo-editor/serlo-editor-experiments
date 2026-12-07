@@ -6,14 +6,9 @@ import { boxTypeLabel, createBoxIcon } from "./titled-block.ts"
  * as plain blocks and box types as attributes, while node views render them in the editor.
  */
 export function renderStaticRichText(root: ParentNode) {
-  root
-    .querySelectorAll<HTMLElement>(".prosemirror-math-inline, .prosemirror-math-block")
-    .forEach((element) => {
-      const isBlock = element.classList.contains("prosemirror-math-block")
-      const text = element.textContent ?? ""
-      element.replaceChildren()
-      renderMath(text, element, isBlock)
-    })
+  root.querySelectorAll<HTMLElement>("span.math").forEach((element) => {
+    renderMath(element.dataset.latex ?? "", element, element.dataset.display === "true")
+  })
 
   root.querySelectorAll<HTMLElement>("div.spoiler").forEach((spoiler) => {
     const details = document.createElement("details")

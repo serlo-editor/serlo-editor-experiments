@@ -3,6 +3,8 @@
 @import "prosekit/extensions/yjs/style.css";
 @import "@fontsource/inclusive-sans/400.css";
 @import "@fontsource/inclusive-sans/400-italic.css";
+@import "mathlive/fonts.css";
+@import "temml/dist/Temml-Local.css";
 @import "@fontsource/inclusive-sans/500.css";
 @import "@fontsource/inclusive-sans/700.css";
 
@@ -787,17 +789,118 @@ summary {
   border-radius: var(--radius-1);
 }
 
-.prosemirror-math-source code {
+.math-node {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.2em;
+  vertical-align: middle;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+}
+
+.math-node--display {
+  display: flex;
+  justify-content: center;
+  padding: 0.25em;
+  margin: 0.25em 0;
+}
+
+.math-node--selected,
+.math-node:focus-within {
+  border-color: #c7d2fe;
+  box-shadow: 0 0 0 2px #e0e7ff;
+}
+
+.math-node__field {
+  min-width: 1.5em;
+  padding: 0;
+  font-size: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  --contains-highlight-background-color: transparent;
+}
+
+/* the node's own action bar replaces MathLive's buttons */
+.math-node__field::part(virtual-keyboard-toggle),
+.math-node__field::part(menu-toggle) {
+  display: none;
+}
+
+.math-node__source {
+  min-width: 4ch;
+  field-sizing: content;
   padding: 0 0.25em;
+  margin: 0.1em 0;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.9em;
-  background: #eef2ff;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.25rem;
+  outline: none;
+}
+
+/* floats above the formula while it is edited, so the text around it does not move */
+.math-node__actions {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -1px;
+  z-index: 10;
+  display: none;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
+}
+
+.math-node:focus-within .math-node__actions,
+.math-node--selected .math-node__actions {
+  display: flex;
+}
+
+.math-node__action {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: #4b5563;
+  background: transparent;
+  border: 0;
   border-radius: 0.25rem;
 }
 
-.prosemirror-math-block .prosemirror-math-display,
-.preview-rich-text .prosemirror-math-block {
-  text-align: center;
+.math-node [hidden] {
+  display: none;
+}
+
+.math-node__action:hover {
+  background: #f3f4f6;
+}
+
+.math-node__action[aria-pressed="true"] {
+  color: #4f46e5;
+  background: #e0e7ff;
+}
+
+.math-node__action svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Latin Modern is Computer Modern like MathLive's KaTeX fonts, so the preview matches the editor */
+@font-face {
+  font-family: "Latin Modern Math";
+  src: url("./fonts/latinmodernmath.woff2") format("woff2");
+  font-display: swap;
+}
+
+math {
+  font-family: "Latin Modern Math", math;
 }
 
 .math-empty {
@@ -860,6 +963,8 @@ summary {
 
 .rich-text-field__content img,
 .preview-rich-text img {
+  /* block, so its margins collapse with its neighbours' like the box's */
+  display: block;
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-1);
@@ -999,8 +1104,9 @@ details.spoiler:not([open]) > .spoiler__title,
   padding: 0.6em 0.8em;
 }
 
-.preview-rich-text .box {
-  margin-bottom: 1.5em;
+/* block media gets the same space below it */
+.preview-rich-text :is(.box, .image-gallery, :not(.image-gallery) > img) {
+  margin-bottom: 1em;
 }
 
 /* opening and closing slides the content out of and into the title */

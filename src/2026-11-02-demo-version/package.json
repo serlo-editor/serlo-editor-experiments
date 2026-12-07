@@ -24,6 +24,7 @@
     "clsx": "2.1.1",
     "es-toolkit": "1.46.1",
     "lucide-react": "1.65.0",
+    "mathlive": "0.111.4",
     "partyserver": "0.5.10",
     "prosekit": "0.20.2",
     "react": "19.2.6",
