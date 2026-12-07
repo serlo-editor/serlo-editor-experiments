@@ -1,9 +1,10 @@
-import { Trash2 } from "lucide-react"
+import { Trash2, Upload } from "lucide-react"
 import { type PointerEvent, useRef, useState } from "react"
 
 import { ExerciseBadge } from "../components/ExerciseBadge"
 import { array, boolean, number, object, richText, string, unit } from "../schema"
 import type { ObjectHandle } from "../schema/object"
+import { pickAndUploadImage } from "../upload-image"
 import {
   AddButton,
   AnswerRow,
@@ -69,14 +70,27 @@ function ImageDragAndDropEditor({ handle }: { handle: ObjectHandle<typeof imageF
       <FieldLabel hint="Link zu einem Bild. Ohne Bild wird eine leere Fläche verwendet.">
         Bild
       </FieldLabel>
-      <input
-        type="url"
-        className="text-input"
-        aria-label="Link zum Bild"
-        placeholder="https://…"
-        value={image.get()}
-        onChange={(event) => image.set(event.currentTarget.value)}
-      />
+      <div className="input-row">
+        <input
+          type="url"
+          className="text-input"
+          aria-label="Link zum Bild"
+          placeholder="https://…"
+          value={image.get()}
+          onChange={(event) => image.set(event.currentTarget.value)}
+        />
+        <button
+          type="button"
+          className="add-answer"
+          onClick={async () => {
+            const uploaded = await pickAndUploadImage()
+            if (uploaded) image.set(uploaded)
+          }}
+        >
+          <Upload aria-hidden="true" />
+          Hochladen
+        </button>
+      </div>
 
       <FieldLabel hint="Ziehe auf dem Bild, um eine Zone anzulegen. Ziehe eine Zone, um sie zu verschieben.">
         Ablagezonen

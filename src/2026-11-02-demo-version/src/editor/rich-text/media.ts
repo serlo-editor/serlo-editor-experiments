@@ -13,6 +13,7 @@ import type { Node as ProseMirrorNode } from "prosekit/pm/model"
 import { type Command, NodeSelection, TextSelection } from "prosekit/pm/state"
 import type { EditorView } from "prosekit/pm/view"
 
+import { pickAndUploadImage } from "../upload-image.ts"
 import { createIcon, type IconName } from "./icons.ts"
 
 /**
@@ -30,6 +31,7 @@ export function defineImage(): Extension {
       hint: () => null,
       brokenThumbnailHint: "Bild nicht gefunden",
       addAnotherLabel: "Weiteres Bild",
+      upload: pickAndUploadImage,
     }),
     defineInsertMedia("image"),
     // before the base keymap, which would select the image instead of removing the line
@@ -224,6 +226,8 @@ interface MediaCardOptions {
   brokenThumbnailHint?: string
   /** label of a button that adds the same media right after this one */
   addAnotherLabel?: string
+  /** asks the author for a file and resolves to its `src`, adds an upload button */
+  upload?: () => Promise<string | null>
 }
 
 function defineMediaCard(name: string, options: MediaCardOptions): Extension {
@@ -249,10 +253,11 @@ function createMediaCard(
     hint,
     brokenThumbnailHint,
     addAnotherLabel,
+    upload,
   }: MediaCardOptions,
 ) {
   let node = initialNode
-  const dom = element("div", "media-card")
+  const dom = element("div", `media-card media-card--${node.type.name}`)
   dom.contentEditable = "false"
   const thumbnailBox = element("span", "media-card__thumbnail")
   const fields = element("label", "media-card__fields")
@@ -260,12 +265,20 @@ function createMediaCard(
   input.type = "url"
   input.placeholder = placeholder
   const hintText = element("span", "media-card__hint")
-  fields.append(element("span", "media-card__label", label), input, hintText)
+  const inputRow = element("span", "media-card__row")
+  inputRow.append(input)
+  fields.append(element("span", "media-card__label", label), inputRow, hintText)
   const addAnother = addAnotherLabel ? element("button", "media-card__add") : null
   if (addAnother && addAnotherLabel) {
     addAnother.type = "button"
     addAnother.append(createIcon("plus"), addAnotherLabel)
     fields.append(addAnother)
+  }
+  const uploadButton = upload ? element("button", "media-card__add") : null
+  if (uploadButton) {
+    uploadButton.type = "button"
+    uploadButton.append(createIcon("upload"), "Hochladen")
+    inputRow.append(uploadButton)
   }
   const remove = element("button", "media-card__remove")
   remove.type = "button"
@@ -286,6 +299,8 @@ function createMediaCard(
     const url = thumbnail(src())
     if (url === shownThumbnail) return
     shownThumbnail = url
+    // only a picture that loads is worth adding another one after
+    if (addAnother) addAnother.hidden = true
     if (!url) {
       thumbnailBox.replaceChildren(createIcon(icon))
       return
@@ -293,6 +308,9 @@ function createMediaCard(
     const image = element("img")
     image.alt = ""
     image.draggable = false
+    image.addEventListener("load", () => {
+      if (addAnother) addAnother.hidden = false
+    })
     image.addEventListener("error", () => {
       thumbnailBox.replaceChildren(createIcon(icon))
       if (brokenThumbnailHint) showHint(brokenThumbnailHint)
@@ -322,6 +340,12 @@ function createMediaCard(
     const after = view.state.doc.resolve(pos + node.nodeSize)
     view.focus()
     view.dispatch(view.state.tr.setSelection(TextSelection.near(after)))
+  })
+  uploadButton?.addEventListener("click", async () => {
+    const uploaded = await upload?.()
+    const pos = getPos()
+    if (!uploaded || pos === undefined) return
+    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: uploaded }))
   })
   addAnother?.addEventListener("click", () => {
     const pos = getPos()

@@ -78,6 +78,8 @@ export const icons = {
     "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z",
     "M17.5 14a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z",
   ],
+  // Upload
+  upload: ["M12 3v12", "m17 8-5-5-5 5", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"],
   // Plus
   plus: ["M5 12h14", "M12 5v14"],
   // Keyboard (its rect as a path)

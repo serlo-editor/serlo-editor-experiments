@@ -573,6 +573,16 @@ summary {
   stroke: #dcfce7;
 }
 
+.input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.input-row .add-answer {
+  flex: none;
+}
+
 .add-answer {
   display: inline-flex;
   gap: 0.5rem;
@@ -1224,9 +1234,43 @@ details.spoiler[open]::details-content {
   border-radius: var(--radius-2);
 }
 
-.media-card--selected {
-  outline: 2px solid #c7d2fe;
-  outline-offset: 2px;
+/* images following each other become one gallery for learners (see static.ts), so they join */
+.media-card--image:has(+ .media-card--image),
+.media-card--image + .media-card--image {
+  position: relative;
+  border-color: #c7d2fe;
+  border-left: 3px solid #6366f1;
+}
+
+.media-card--image:has(+ .media-card--image) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.media-card--image + .media-card--image {
+  margin-top: 0;
+  border-top: 1px dashed #c7d2fe;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.media-card--image:has(+ .media-card--image):not(.media-card--image + *)::before {
+  position: absolute;
+  top: -0.6rem;
+  right: 0.75rem;
+  padding: 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  color: #4f46e5;
+  content: "Galerie";
+  background: #e0e7ff;
+  border-radius: 999px;
+}
+
+/* after the gallery rules, which also set the border color */
+.media-card.media-card--selected {
+  border-color: #6366f1;
 }
 
 .media-card__thumbnail {
@@ -1284,6 +1328,18 @@ details.spoiler[open]::details-content {
   box-shadow: 0 0 0 2px #e0e7ff;
 }
 
+.media-card__row {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.media-card__row .media-card__add {
+  flex: none;
+  align-self: auto;
+  margin-top: 0;
+}
+
 .media-card__hint {
   font-size: 0.75rem;
   color: #b45309;
@@ -1301,6 +1357,10 @@ details.spoiler[open]::details-content {
   background: transparent;
   border: 0;
   border-radius: 0.375rem;
+}
+
+.media-card__add[hidden] {
+  display: none;
 }
 
 .media-card__add:hover {
