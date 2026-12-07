@@ -13,6 +13,7 @@ import type { Node as ProseMirrorNode } from "prosekit/pm/model"
 import { type Command, NodeSelection, TextSelection } from "prosekit/pm/state"
 import type { EditorView } from "prosekit/pm/view"
 
+import { searchAndUploadPixabayImage } from "../pixabay-search.ts"
 import { pickAndUploadImage } from "../upload-image.ts"
 import { createIcon, type IconName } from "./icons.ts"
 
@@ -31,7 +32,10 @@ export function defineImage(): Extension {
       hint: () => null,
       brokenThumbnailHint: "Bild nicht gefunden",
       addAnotherLabel: "Weiteres Bild",
-      upload: pickAndUploadImage,
+      sources: [
+        { label: "Suchen", icon: "search", pick: searchAndUploadPixabayImage },
+        { label: "Hochladen", icon: "upload", pick: pickAndUploadImage },
+      ],
     }),
     defineInsertMedia("image"),
     // before the base keymap, which would select the image instead of removing the line
@@ -226,8 +230,8 @@ interface MediaCardOptions {
   brokenThumbnailHint?: string
   /** label of a button that adds the same media right after this one */
   addAnotherLabel?: string
-  /** asks the author for a file and resolves to its `src`, adds an upload button */
-  upload?: () => Promise<string | null>
+  /** buttons next to the link, each resolves to a `src` (or null when cancelled) */
+  sources?: { label: string; icon: IconName; pick: () => Promise<string | null> }[]
 }
 
 function defineMediaCard(name: string, options: MediaCardOptions): Extension {
@@ -253,7 +257,7 @@ function createMediaCard(
     hint,
     brokenThumbnailHint,
     addAnotherLabel,
-    upload,
+    sources = [],
   }: MediaCardOptions,
 ) {
   let node = initialNode
@@ -274,11 +278,17 @@ function createMediaCard(
     addAnother.append(createIcon("plus"), addAnotherLabel)
     fields.append(addAnother)
   }
-  const uploadButton = upload ? element("button", "media-card__add") : null
-  if (uploadButton) {
-    uploadButton.type = "button"
-    uploadButton.append(createIcon("upload"), "Hochladen")
-    inputRow.append(uploadButton)
+  for (const source of sources) {
+    const button = element("button", "media-card__add")
+    button.type = "button"
+    button.append(createIcon(source.icon), source.label)
+    button.addEventListener("click", async () => {
+      const picked = await source.pick()
+      const pos = getPos()
+      if (!picked || pos === undefined) return
+      view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: picked }))
+    })
+    inputRow.append(button)
   }
   const remove = element("button", "media-card__remove")
   remove.type = "button"
@@ -340,12 +350,6 @@ function createMediaCard(
     const after = view.state.doc.resolve(pos + node.nodeSize)
     view.focus()
     view.dispatch(view.state.tr.setSelection(TextSelection.near(after)))
-  })
-  uploadButton?.addEventListener("click", async () => {
-    const uploaded = await upload?.()
-    const pos = getPos()
-    if (!uploaded || pos === undefined) return
-    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: uploaded }))
   })
   addAnother?.addEventListener("click", () => {
     const pos = getPos()

@@ -1397,3 +1397,153 @@ details.spoiler[open]::details-content {
   width: 1rem;
   height: 1rem;
 }
+
+/* Pixabay image search, opened from image fields */
+.pixabay {
+  width: min(900px, 90vw);
+  max-height: 90vh;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-2);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+}
+
+.pixabay[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.pixabay::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.pixabay__header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+}
+
+.pixabay__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.pixabay__close {
+  display: grid;
+  place-items: center;
+  padding: 0.375rem;
+  color: #6b7280;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-1);
+}
+
+.pixabay__close:hover {
+  background: #f3f4f6;
+}
+
+.pixabay__close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.pixabay__body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 1.5rem;
+  overflow: auto;
+}
+
+.pixabay__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+
+.pixabay__suggestions[hidden],
+.pixabay__status[hidden] {
+  display: none;
+}
+
+.pixabay__suggestion {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.pixabay__suggestion:hover {
+  background: #eef2ff;
+}
+
+.pixabay__status {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+
+.pixabay__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.pixabay__results[inert] {
+  opacity: 0.5;
+}
+
+/* same-sized tiles, the photo cropped to fill them */
+.pixabay__result {
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: #f3f4f6;
+  border: 0;
+  border-radius: var(--radius-2);
+  outline: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  transition:
+    box-shadow 150ms,
+    transform 150ms;
+}
+
+.pixabay__result:hover,
+.pixabay__result:focus-visible {
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  transform: translateY(-2px);
+}
+
+.pixabay__result:focus-visible {
+  box-shadow:
+    0 0 0 3px #a5b4fc,
+    0 6px 16px rgb(0 0 0 / 0.18);
+}
+
+.pixabay__result img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms;
+}
+
+.pixabay__result:hover img {
+  transform: scale(1.05);
+}
+
+.pixabay__footer {
+  padding: 0.75rem 1.5rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+  text-align: center;
+}

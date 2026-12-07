@@ -1,7 +1,8 @@
-import { Trash2, Upload } from "lucide-react"
+import { Search, Trash2, Upload } from "lucide-react"
 import { type PointerEvent, useRef, useState } from "react"
 
 import { ExerciseBadge } from "../components/ExerciseBadge"
+import { searchAndUploadPixabayImage } from "../pixabay-search"
 import { array, boolean, number, object, richText, string, unit } from "../schema"
 import type { ObjectHandle } from "../schema/object"
 import { pickAndUploadImage } from "../upload-image"
@@ -79,6 +80,17 @@ function ImageDragAndDropEditor({ handle }: { handle: ObjectHandle<typeof imageF
           value={image.get()}
           onChange={(event) => image.set(event.currentTarget.value)}
         />
+        <button
+          type="button"
+          className="add-answer"
+          onClick={async () => {
+            const found = await searchAndUploadPixabayImage()
+            if (found) image.set(found)
+          }}
+        >
+          <Search aria-hidden="true" />
+          Suchen
+        </button>
         <button
           type="button"
           className="add-answer"
