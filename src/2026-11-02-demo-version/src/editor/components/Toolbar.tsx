@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronsDownUp,
   Code,
+  Equal,
   Heading1,
   Heading2,
   Image,
@@ -60,6 +61,7 @@ const toolGroups: Tool[][] = [
   [
     nodeTool("codeBlock", "Code-Block", Code, "toggleCodeBlock"),
     nodeTool("math", "Formel", Sigma, "toggleMath"),
+    nodeTool("equationChain", "Termumformung", Equal, "insertEquationChain"),
     nodeTool("image", "Bild", Image, "insertImageCard"),
     nodeTool("video", "YouTube-Video", Video, "insertVideoCard"),
     nodeTool("geogebra", "GeoGebra", Shapes, "insertGeogebraCard"),

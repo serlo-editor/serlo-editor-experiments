@@ -126,12 +126,7 @@ function createMathView(
   const field = document.createElement("math-field")
   field.className = "math-node__field"
   field.value = latex()
-  // MathLive only hands out its menu once the field is in the document
-  field.addEventListener("mount", () => {
-    field.menuItems = field.menuItems.filter(
-      (item) => !("id" in item && item.id && hiddenMenuItems.has(item.id)),
-    )
-  })
+  trimMenu(field)
   const source = document.createElement("input")
   source.className = "math-node__source"
   source.value = latex()
@@ -269,10 +264,19 @@ function createMathView(
   }
 }
 
-/** MathLive menu entries whose TeX the preview does not render, or that the TeX toggle covers */
+/** Drops MathLive menu entries whose TeX the preview does not render, or that the TeX toggle covers. */
+export function trimMenu(field: MathfieldElement) {
+  // MathLive only hands out its menu once the field is in the document
+  field.addEventListener("mount", () => {
+    field.menuItems = field.menuItems.filter(
+      (item) => !("id" in item && item.id && hiddenMenuItems.has(item.id)),
+    )
+  })
+}
+
 const hiddenMenuItems = new Set(["color", "background-color", "variant", "mode"])
 
-function actionButton(icon: IconName, label: string) {
+export function actionButton(icon: IconName, label: string) {
   const button = document.createElement("button")
   button.type = "button"
   button.className = "math-node__action"

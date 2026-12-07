@@ -1547,3 +1547,103 @@ details.spoiler[open]::details-content {
   color: #6b7280;
   text-align: center;
 }
+
+/* equations below each other, aligned at "=", with the operation after a bar */
+.equation-chain {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  column-gap: 0.4em;
+  row-gap: 0.15em;
+  align-items: center;
+  justify-content: center;
+  margin: 0.5em 0;
+  font-family: "Latin Modern Math", math;
+}
+
+.equation-chain__left {
+  justify-self: end;
+}
+
+.equation-chain__arrow {
+  grid-column: 2;
+  justify-self: center;
+  font-size: 1.6em;
+  line-height: 1;
+}
+
+.equation-chain__note {
+  grid-column: 3 / -1;
+}
+
+.equation-chain__operation:not(:empty) {
+  padding-left: 0.4em;
+  border-left: 1px solid currentcolor;
+}
+
+.equation-chain-node {
+  padding: 0.25em;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+}
+
+.equation-chain-node--selected,
+.equation-chain-node:focus-within {
+  border-color: #c7d2fe;
+  box-shadow: 0 0 0 2px #e0e7ff;
+}
+
+.equation-chain__field {
+  min-width: 1.5em;
+  padding: 0 0.15em;
+  font-size: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+  outline: none;
+  --contains-highlight-background-color: transparent;
+}
+
+.equation-chain__field--empty {
+  background: #eef0f3;
+}
+
+.equation-chain__field:focus-within {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #c7d2fe;
+}
+
+.equation-chain__field::part(virtual-keyboard-toggle),
+.equation-chain__field::part(menu-toggle) {
+  display: none;
+}
+
+.equation-chain-node {
+  position: relative;
+}
+
+.equation-chain-node:focus-within .math-node__actions,
+.equation-chain-node--selected .math-node__actions {
+  display: flex;
+}
+
+.equation-chain-node [hidden] {
+  display: none;
+}
+
+.equation-chain__source {
+  width: 8ch;
+  min-width: 4ch;
+  field-sizing: content;
+  padding: 0 0.25em;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.8em;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.25rem;
+  outline: none;
+}
+
+.equation-chain__source:focus {
+  border-color: #c7d2fe;
+}
