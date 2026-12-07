@@ -1647,3 +1647,22 @@ details.spoiler[open]::details-content {
 .equation-chain__source:focus {
   border-color: #c7d2fe;
 }
+
+/* looks like the plain sign until hovered, the native popup lists the other relations */
+.equation-chain__sign-select {
+  padding: 0 0.15em;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+}
+
+.equation-chain__sign-select:hover,
+.equation-chain__sign-select:focus-visible {
+  background: #eef0f3;
+  outline: none;
+}

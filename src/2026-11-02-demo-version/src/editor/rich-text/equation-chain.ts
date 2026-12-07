@@ -16,6 +16,8 @@ import { actionButton, renderMath, trimMenu } from "./math.ts"
 /** One line of a chain of equivalent equations, each part stored as TeX. */
 export interface EquationStep {
   readonly left: string
+  /** how the sides relate, "=" in most steps */
+  readonly sign: Relation
   readonly right: string
   /** what is done to both sides next, shown after a bar */
   readonly operation: string
@@ -23,9 +25,13 @@ export interface EquationStep {
   readonly note: string
 }
 
-type Part = keyof EquationStep
+/** the parts written in TeX */
+type Part = "left" | "right" | "operation" | "note"
 
-const emptyStep: EquationStep = { left: "", right: "", operation: "", note: "" }
+const relations = ["≈", "=", "≙", ">", "≥", "<", "≤", "≠"] as const
+type Relation = (typeof relations)[number]
+
+const emptyStep: EquationStep = { left: "", sign: "=", right: "", operation: "", note: "" }
 
 /**
  * Equation transformations ("Termumformungen"): equations below each other, aligned at the
@@ -63,13 +69,17 @@ export function defineEquationChain(): Extension {
 export function renderEquationChain(element: HTMLElement) {
   const steps = readSteps(parseJSON(element.dataset.steps))
   element.replaceChildren(
-    ...layoutSteps(steps, (index, part) => {
-      const latex = steps[index]?.[part] ?? ""
-      if (!latex.trim()) return null
-      const span = document.createElement("span")
-      renderMath(latex, span, false)
-      return span
-    }),
+    ...layoutSteps(
+      steps,
+      (index, part) => {
+        const latex = steps[index]?.[part] ?? ""
+        if (!latex.trim()) return null
+        const span = document.createElement("span")
+        renderMath(latex, span, false)
+        return span
+      },
+      (index) => steps[index]?.sign ?? "=",
+    ),
   )
 }
 
@@ -80,6 +90,7 @@ export function renderEquationChain(element: HTMLElement) {
 function layoutSteps(
   steps: readonly EquationStep[],
   cell: (index: number, part: Part) => HTMLElement | null,
+  sign: (index: number) => HTMLElement | string,
 ): HTMLElement[] {
   return steps.flatMap((_, index) => [
     ...(index > 0
@@ -89,7 +100,7 @@ function layoutSteps(
         ]
       : []),
     element("equation-chain__left", cell(index, "left")),
-    element("equation-chain__equals", "="),
+    element("equation-chain__sign", sign(index)),
     element("equation-chain__right", cell(index, "right")),
     element("equation-chain__operation", cell(index, "operation")),
   ])
@@ -152,10 +163,12 @@ function createEquationChainView(
   const keyboard = actionButton("keyboard", "Bildschirmtastatur")
   const menu = actionButton("ellipsis", "Weitere Befehle")
   const tex = actionButton("code", "Als TeX bearbeiten")
-  actions.append(keyboard, tex, menu)
+  const addLine = actionButton("plus", "Neue Zeile (Enter)")
+  actions.append(addLine, keyboard, tex, menu)
 
   let isTex = false
   let cells: Cell[] = []
+  let signs: HTMLSelectElement[] = []
   let active: Cell | undefined
   const cellAt = (index: number, part: Part) =>
     cells.find((cell) => cell.index === index && cell.part === part)
@@ -163,14 +176,23 @@ function createEquationChainView(
 
   const rebuild = () => {
     cells = []
+    signs = []
     dom.replaceChildren(
-      ...layoutSteps(steps(), (index, part) => {
-        const cell = createCell(index, part)
-        cells.push(cell)
-        const wrapper = document.createElement("span")
-        wrapper.append(cell.field, cell.source)
-        return wrapper
-      }),
+      ...layoutSteps(
+        steps(),
+        (index, part) => {
+          const cell = createCell(index, part)
+          cells.push(cell)
+          const wrapper = document.createElement("span")
+          wrapper.append(cell.field, cell.source)
+          return wrapper
+        },
+        (index) => {
+          const select = createSignSelect(index)
+          signs.push(select)
+          return select
+        },
+      ),
       actions,
     )
     active = undefined
@@ -187,6 +209,7 @@ function createEquationChainView(
       field.hidden = isTex
       source.hidden = !isTex
     }
+    signs.forEach((select, index) => (select.value = current[index]?.sign ?? "="))
     tex.setAttribute("aria-pressed", String(isTex))
     keyboard.hidden = isTex
     menu.hidden = isTex
@@ -199,10 +222,12 @@ function createEquationChainView(
     // new fields only take focus once MathLive has mounted them
     if (focus) requestAnimationFrame(() => focusCell(cellAt(focus.index, focus.part), "forward"))
   }
-  const write = (index: number, part: Part, value: string) => {
+  const write = (index: number, change: Partial<EquationStep>) => {
     const current = steps()
-    if (current[index]?.[part] === value) return
-    setSteps(current.map((step, i) => (i === index ? { ...step, [part]: value } : step)))
+    const step = current[index]
+    if (!step || Object.entries(change).every(([key, value]) => Reflect.get(step, key) === value))
+      return
+    setSteps(current.map((other, i) => (i === index ? { ...other, ...change } : other)))
   }
   const focusCell = (cell: Cell | undefined, otherwise: "forward" | "backward") =>
     cell ? editor(cell).focus() : leave(otherwise)
@@ -234,9 +259,9 @@ function createEquationChainView(
 
     field.addEventListener("input", () => {
       field.classList.toggle("equation-chain__field--empty", !field.value)
-      write(index, part, field.value)
+      write(index, { [part]: field.value })
     })
-    source.addEventListener("input", () => write(index, part, source.value))
+    source.addEventListener("input", () => write(index, { [part]: source.value }))
     const onFocus = () => (active = cell)
     const onKey = (event: KeyboardEvent) => onKeyDown(event, cell)
     field.addEventListener("focus", onFocus)
@@ -261,6 +286,23 @@ function createEquationChainView(
     return cell
   }
 
+  function createSignSelect(index: number) {
+    const select = document.createElement("select")
+    select.className = "equation-chain__sign-select"
+    select.setAttribute("aria-label", "Relationszeichen")
+    select.append(...relations.map((relation) => new Option(relation, relation)))
+    select.addEventListener("change", () => write(index, { sign: readRelation(select.value) }))
+    return select
+  }
+
+  function addStepAfter(index: number) {
+    const current = steps()
+    const step = current[index] ?? emptyStep
+    // the next line usually rewrites this one, so it starts as a copy
+    const next = { ...emptyStep, left: step.left, sign: step.sign, right: step.right }
+    setSteps(current.toSpliced(index + 1, 0, next), { index: index + 1, part: "left" })
+  }
+
   function onKeyDown(event: KeyboardEvent, { index, part }: Cell) {
     const take = () => {
       event.preventDefault()
@@ -270,14 +312,13 @@ function createEquationChainView(
     const step = current[index] ?? emptyStep
     if (event.key === "Enter") {
       take()
-      // the next line usually rewrites this one, so it starts as a copy
-      const next = { ...emptyStep, left: step.left, right: step.right }
-      setSteps(current.toSpliced(index + 1, 0, next), { index: index + 1, part: "left" })
+      addStepAfter(index)
     } else if (event.key === "Escape" && isTex) {
       take()
       leave("forward")
-    } else if (!isTex && event.key === "=" && part === "left") {
+    } else if (!isTex && part === "left" && ["=", "<", ">"].includes(event.key)) {
       take()
+      write(index, { sign: readRelation(event.key) })
       focusCell(cellAt(index, "right"), "forward")
     } else if (!isTex && event.key === "|" && part === "right") {
       take()
@@ -300,9 +341,28 @@ function createEquationChainView(
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
   })
 
+  // a click on the box but beside the fields edits the field closest to it
+  dom.addEventListener("mousedown", (event) => {
+    if (!(event.target instanceof Element)) return
+    if (event.target.closest("math-field, input, select, .math-node__actions")) return
+    event.preventDefault()
+    const distance = (cell: Cell) => {
+      const rect = editor(cell).getBoundingClientRect()
+      const x = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right)
+      const y = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom)
+      return x * x + y * y
+    }
+    const closest = cells.reduce<Cell | undefined>(
+      (best, cell) => (!best || distance(cell) < distance(best) ? cell : best),
+      undefined,
+    )
+    if (closest) editor(closest).focus()
+  })
+
   // buttons keep the focus where it is, so the field stays open while they are used
   actions.addEventListener("mousedown", (event) => event.preventDefault())
   const target = () => active ?? cells[0]
+  addLine.addEventListener("click", () => addStepAfter(active?.index ?? steps().length - 1))
   keyboard.addEventListener("click", () => target()?.field.executeCommand("toggleVirtualKeyboard"))
   menu.addEventListener("click", () => {
     const { left, bottom } = menu.getBoundingClientRect()
@@ -369,10 +429,15 @@ function readStep(value: unknown): EquationStep {
   }
   return {
     left: text("left"),
+    sign: readRelation(Reflect.get(record, "sign")),
     right: text("right"),
     operation: text("operation"),
     note: text("note"),
   }
+}
+
+function readRelation(value: unknown): Relation {
+  return relations.find((relation) => relation === value) ?? "="
 }
 
 function parseJSON(text: string | undefined): unknown {
