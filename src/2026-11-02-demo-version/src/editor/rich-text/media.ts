@@ -128,7 +128,7 @@ export function geogebraEmbedUrl(url: string): string | null {
 }
 
 /** The video id of a YouTube link: `watch?v=`, `youtu.be`, `embed`, `shorts`, `live`. */
-function youtubeVideoId(url: string): string | null {
+export function youtubeVideoId(url: string): string | null {
   const parsed = parseUrl(url.trim())
   if (!parsed) return null
   const host = parsed.hostname.replace(/^(www|m)\./, "")

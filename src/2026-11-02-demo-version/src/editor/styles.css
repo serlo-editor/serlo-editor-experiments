@@ -1666,3 +1666,110 @@ details.spoiler[open]::details-content {
   background: #eef0f3;
   outline: none;
 }
+
+/* interactive video, timeline shared by editor and learner preview */
+.video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  background: #000000;
+  border-radius: var(--radius-2);
+}
+
+.video-timeline {
+  position: relative;
+  height: 1.25rem;
+  margin: 0.5rem 0.5rem 0;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.video-timeline__dot {
+  position: absolute;
+  bottom: -0.45rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  padding: 0;
+  cursor: pointer;
+  background: #737373;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.video-timeline__dot[data-mandatory] {
+  background: #f59e0b;
+}
+
+.video-timeline__dot[data-solved] {
+  background: #22c55e;
+}
+
+.video-timeline__dot[data-active] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.video-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  list-style: none;
+}
+
+.video-marks__item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.4rem 0.75rem 0.4rem 0.4rem;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+}
+
+.video-marks__item:hover,
+.video-marks__item[aria-pressed="true"] {
+  background: var(--color-lavender);
+}
+
+.video-marks__title {
+  flex: 1;
+}
+
+.video-marks__time,
+.video-mark__settings {
+  color: var(--color-text-muted);
+}
+
+.video-mark__settings {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+/* the nested exercise is a unit of its own, set apart like on the page */
+.video-mark__child {
+  padding: 1rem;
+  margin-top: 0.5rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-2);
+}
+
+.video-player--youtube iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.add-answer:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

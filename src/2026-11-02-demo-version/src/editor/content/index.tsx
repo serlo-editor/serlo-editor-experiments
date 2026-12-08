@@ -6,6 +6,7 @@ import { DragAndDropBlanks, FillInTheBlank } from "./blanks"
 import { MultipleChoice, SingleChoice } from "./choice"
 import { FreeText } from "./free-text"
 import { ImageDragAndDrop } from "./image-drag-and-drop"
+import { InteractiveVideo } from "./interactive-video"
 import { TextInput } from "./text-input"
 
 export { DragAndDropBlanks, FillInTheBlank } from "./blanks"
@@ -18,6 +19,16 @@ export {
   type Rect,
   type ZoneHandle,
 } from "./image-drag-and-drop"
+export {
+  formatTime,
+  InteractiveVideo,
+  MarkTimeline,
+  markId,
+  markTitle,
+  sortedMarks,
+  type MarkChildHandle,
+  type MarkHandle,
+} from "./interactive-video"
 export { TextInput } from "./text-input"
 
 const textDefinition = definition.block({
@@ -41,6 +52,7 @@ export const Root = array(
     DragAndDropBlanks,
     ImageDragAndDrop,
     FreeText,
+    InteractiveVideo,
   ]),
 )
 export type RootHandle = HandleOf<typeof Root>
