@@ -1,10 +1,11 @@
 import clsx from "clsx"
-import { useState } from "react"
+import { useContext, useState } from "react"
 
 import { ExerciseBadge } from "../../editor/components/ExerciseBadge"
 import type { FreeText, TextInput } from "../../editor/content"
 import type { HandleOf } from "../../editor/schema/types"
 import { CheckBar, normalizeAnswer, plainText, PreviewTask, useAnswerCheck } from "./shared"
+import { WorksheetCheck } from "./worksheet"
 
 export function TextInputPreview({ handle }: { handle: HandleOf<typeof TextInput> }) {
   const [value, setValue] = useState("")
@@ -56,6 +57,8 @@ export function TextInputPreview({ handle }: { handle: HandleOf<typeof TextInput
 export function FreeTextPreview({ handle }: { handle: HandleOf<typeof FreeText> }) {
   const [value, setValue] = useState("")
   const [submitted, setSubmitted] = useState(false)
+  const worksheet = useContext(WorksheetCheck)
+  const checked = worksheet ? worksheet.review && submitted : submitted
   const length = value.trim().length
   const missing = Math.max(0, handle.field("minLength").get() - length)
 
@@ -67,7 +70,7 @@ export function FreeTextPreview({ handle }: { handle: HandleOf<typeof FreeText> 
         className="preview-input preview-input--multiline"
         aria-label="Deine Antwort"
         placeholder="Schreibe deine Antwort"
-        readOnly={submitted}
+        readOnly={checked}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
       />
@@ -75,7 +78,7 @@ export function FreeTextPreview({ handle }: { handle: HandleOf<typeof FreeText> 
         {missing > 0 ? `Noch ${missing} Zeichen` : `${length} Zeichen`}
       </p>
       <CheckBar
-        status={submitted ? "submitted" : "unchecked"}
+        status={checked ? "submitted" : "unchecked"}
         canCheck={length > 0 && missing === 0}
         checkLabel="Abschicken"
         onCheck={() => setSubmitted(true)}

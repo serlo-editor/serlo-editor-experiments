@@ -548,3 +548,48 @@
   width: 1rem;
   height: 1rem;
 }
+
+.worksheet--preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding-bottom: 2rem;
+}
+
+.worksheet__preview-item + .worksheet__preview-item {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.worksheet__preview-item > .exercise {
+  display: flex;
+  flex-direction: column;
+}
+
+.worksheet__feedback {
+  margin: 1.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.worksheet__feedback--correct,
+.worksheet__feedback--submitted {
+  color: #15803d;
+}
+
+.worksheet__feedback--incorrect {
+  color: #b45309;
+}
+
+.worksheet__check {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.worksheet__video-mark {
+  margin-top: 1.5rem;
+}
+
+.worksheet__video-mark h3 {
+  font-size: 1rem;
+}

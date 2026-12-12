@@ -1,12 +1,15 @@
+import { useContext } from "react"
+
 import type { EditorSession } from "../editor"
 import type { ContentHandle } from "../editor/content"
 import { useStorage } from "../editor/use-storage"
 import { DragAndDropBlanksPreview, FillInTheBlankPreview } from "./preview/blanks"
 import { ChoicePreview } from "./preview/choice"
 import { ImageDragAndDropPreview } from "./preview/image-drag-and-drop"
-import { InteractiveVideoPreview } from "./preview/interactive-video"
+import { InteractiveVideoPreview, WorksheetVideoPreview } from "./preview/interactive-video"
 import { PreviewRichText } from "./preview/shared"
 import { FreeTextPreview, TextInputPreview } from "./preview/text"
+import { WorksheetCheck, WorksheetPreview } from "./preview/worksheet"
 
 export function Preview({ session }: { session: EditorSession }) {
   useStorage(session.store)
@@ -20,6 +23,7 @@ export function Preview({ session }: { session: EditorSession }) {
 }
 
 function PreviewUnit({ handle }: { handle: ContentHandle }) {
+  const worksheet = useContext(WorksheetCheck)
   switch (handle.type) {
     case "text":
       return <PreviewRichText handle={handle.field("content")} />
@@ -36,7 +40,18 @@ function PreviewUnit({ handle }: { handle: ContentHandle }) {
       return <ImageDragAndDropPreview handle={handle} />
     case "free-text":
       return <FreeTextPreview handle={handle} />
+    case "worksheet":
+      return (
+        <WorksheetPreview handle={handle} renderChild={(child) => <PreviewUnit handle={child} />} />
+      )
     case "interactive-video":
+      if (worksheet)
+        return (
+          <WorksheetVideoPreview
+            handle={handle}
+            renderChild={(child) => <PreviewUnit handle={child} />}
+          />
+        )
       return (
         <InteractiveVideoPreview
           handle={handle}

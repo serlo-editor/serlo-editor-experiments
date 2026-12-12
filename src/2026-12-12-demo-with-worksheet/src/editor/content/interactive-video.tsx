@@ -3,28 +3,12 @@ import { useContext, useEffect, useRef, useState } from "react"
 
 import { ExerciseBadge } from "../components/ExerciseBadge"
 import { FocusedUnit } from "../focused-unit"
-import type { RichTextJSON } from "../rich-text"
-import { array, boolean, childUnit, number, object, string, unit, UnitView } from "../schema"
+import { array, boolean, number, object, string, unit, UnitView } from "../schema"
 import type { ObjectHandle } from "../schema/object"
-import type { HandleOf, SnapshotOf } from "../schema/types"
+import type { HandleOf } from "../schema/types"
 import { type PlayerControls, VideoPlayer } from "../video-player"
-import { DragAndDropBlanks, FillInTheBlank } from "./blanks"
-import { MultipleChoice, SingleChoice } from "./choice"
-import { FreeText } from "./free-text"
-import { ImageDragAndDrop } from "./image-drag-and-drop"
-import { emptyInlineText, FieldLabel } from "./shared"
-import { TextInput } from "./text-input"
-
-/** Exercises a video can pause for; any unit of this union renders itself via `UnitView`. */
-const markChild = childUnit([
-  SingleChoice,
-  MultipleChoice,
-  TextInput,
-  FillInTheBlank,
-  DragAndDropBlanks,
-  ImageDragAndDrop,
-  FreeText,
-])
+import { exerciseChild, exerciseTypes } from "./exercise-types"
+import { FieldLabel } from "./shared"
 
 const markFields = {
   /** shown on the timeline and above the exercise, falls back to a generic name */
@@ -35,7 +19,7 @@ const markFields = {
   autoOpen: boolean(),
   /** learners cannot continue the video until the exercise is solved */
   mandatory: boolean(),
-  child: markChild,
+  child: exerciseChild,
 }
 
 const videoFields = {
@@ -55,56 +39,7 @@ export const InteractiveVideo = unit({
 export const MIN_MARK_GAP = 3
 
 export type MarkHandle = ObjectHandle<typeof markFields>
-export type MarkChildHandle = HandleOf<typeof markChild>
-
-const emptyText: RichTextJSON = { type: "doc", content: [{ type: "paragraph" }] }
-
-/** what authors can add at a point of the video, with empty content to start from */
-const childTypes: { label: string; create: () => SnapshotOf<typeof markChild> }[] = [
-  {
-    label: "Single Choice",
-    create: () =>
-      SingleChoice.createUnit({
-        task: emptyText,
-        options: [
-          { isCorrect: true, text: emptyInlineText },
-          { isCorrect: false, text: emptyInlineText },
-        ],
-      }),
-  },
-  {
-    label: "Multiple Choice",
-    create: () =>
-      MultipleChoice.createUnit({
-        task: emptyText,
-        options: [
-          { isCorrect: true, text: emptyInlineText },
-          { isCorrect: false, text: emptyInlineText },
-        ],
-      }),
-  },
-  {
-    label: "Texteingabe",
-    create: () => TextInput.createUnit({ task: emptyText, answers: [emptyInlineText] }),
-  },
-  { label: "Lückentext", create: () => FillInTheBlank.createUnit({ content: emptyText }) },
-  {
-    label: "Lückentext (Drag & Drop)",
-    create: () => DragAndDropBlanks.createUnit({ content: emptyText, extraAnswers: [] }),
-  },
-  {
-    label: "Drag & Drop Bild",
-    create: () =>
-      ImageDragAndDrop.createUnit({
-        task: emptyText,
-        image: "",
-        zonesVisible: true,
-        zones: [],
-        extraAnswers: [],
-      }),
-  },
-  { label: "Freitext", create: () => FreeText.createUnit({ task: emptyText, minLength: 0 }) },
-]
+export type MarkChildHandle = HandleOf<typeof exerciseChild>
 
 function InteractiveVideoEditor({ handle }: { handle: ObjectHandle<typeof videoFields> }) {
   const src = handle.field("src")
@@ -128,7 +63,7 @@ function InteractiveVideoEditor({ handle }: { handle: ObjectHandle<typeof videoF
   }
 
   function add() {
-    const child = childTypes[childType]?.create()
+    const child = exerciseTypes[childType]?.create()
     if (!child || nearby) return
     player.current?.pause()
     const startTime = roundTime(time)
@@ -181,7 +116,7 @@ function InteractiveVideoEditor({ handle }: { handle: ObjectHandle<typeof videoF
           value={childType}
           onChange={(event) => setChildType(Number(event.currentTarget.value))}
         >
-          {childTypes.map(({ label }, index) => (
+          {exerciseTypes.map(({ label }, index) => (
             <option key={label} value={index}>
               {label}
             </option>

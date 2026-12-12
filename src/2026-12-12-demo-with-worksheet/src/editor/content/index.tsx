@@ -1,13 +1,13 @@
-import { RichTextField } from "../components/RichText"
-import { richText as definition } from "../rich-text"
-import { childUnit, array, richText, unit } from "../schema"
+import { childUnit, array } from "../schema"
 import type { HandleOf, SnapshotOf } from "../schema/types"
 import { DragAndDropBlanks, FillInTheBlank } from "./blanks"
 import { MultipleChoice, SingleChoice } from "./choice"
 import { FreeText } from "./free-text"
 import { ImageDragAndDrop } from "./image-drag-and-drop"
 import { InteractiveVideo } from "./interactive-video"
+import { TextContent } from "./text"
 import { TextInput } from "./text-input"
+import { Worksheet } from "./worksheet"
 
 export { DragAndDropBlanks, FillInTheBlank } from "./blanks"
 export { MultipleChoice, SingleChoice, type ChoiceHandle } from "./choice"
@@ -29,18 +29,14 @@ export {
   type MarkChildHandle,
   type MarkHandle,
 } from "./interactive-video"
+export { TextContent } from "./text"
 export { TextInput } from "./text-input"
-
-const textDefinition = definition.block({
-  marks: { bold: true, italic: true },
-  blocks: { paragraph: true, heading: true, orderedList: true, bulletList: true },
-})
-
-export const TextContent = unit({
-  type: "text",
-  fields: { content: richText({ definition: textDefinition }) },
-  render: ({ handle }) => <RichTextField handle={handle.field("content")} />,
-})
+export {
+  Worksheet,
+  sortedWorksheetItems,
+  type WorksheetHandle,
+  type WorksheetChild,
+} from "./worksheet"
 
 export const Root = array(
   childUnit([
@@ -53,6 +49,7 @@ export const Root = array(
     ImageDragAndDrop,
     FreeText,
     InteractiveVideo,
+    Worksheet,
   ]),
 )
 export type RootHandle = HandleOf<typeof Root>

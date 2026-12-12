@@ -17,6 +17,38 @@ import type { HandleOf } from "../../editor/schema/types"
 import { type PlayerControls, VideoPlayer } from "../../editor/video-player"
 import { type CheckStatus, CheckStatusListener } from "./shared"
 
+// Worksheet checking happens at the bottom, so video tasks stay visible and
+// mandatory marks cannot require a check during playback.
+export function WorksheetVideoPreview({
+  handle,
+  renderChild,
+}: {
+  handle: HandleOf<typeof InteractiveVideo>
+  renderChild: (child: MarkChildHandle) => ReactNode
+}) {
+  const marks = sortedMarks(handle.field("marks").children())
+  const src = handle.field("src").get()
+  const controls = useRef<PlayerControls>(null)
+  return (
+    <section className="exercise worksheet__video">
+      <ExerciseBadge label="Interaktives Video" help="Aufgaben im Video" />
+      {src ? (
+        <VideoPlayer src={src} controls={controls} onTime={() => {}} onDuration={() => {}} />
+      ) : (
+        <p className="exercise__hint">Noch kein Video ausgewählt.</p>
+      )}
+      {marks.map((mark) => (
+        <div key={markId(mark)} className="worksheet__video-mark">
+          <h3>
+            {markTitle(mark)} · {formatTime(mark.field("startTime").get())}
+          </h3>
+          {renderChild(mark.field("child"))}
+        </div>
+      ))}
+    </section>
+  )
+}
+
 /** marks without auto open offer a button for this many seconds after their start */
 const HINT_SECONDS = 3
 /** a bigger step between two time reports is a seek, not playback */

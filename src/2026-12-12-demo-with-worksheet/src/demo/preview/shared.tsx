@@ -13,12 +13,15 @@ import {
 
 import { renderStaticRichText } from "../../editor/rich-text"
 import type { RichTextHandle } from "../../editor/schema/rich-text"
+import { WorksheetCheck } from "./worksheet"
 
 type AnswerStatus = "unchecked" | "correct" | "incorrect"
 export type CheckStatus = AnswerStatus | "submitted"
 
 export function useAnswerCheck() {
-  const [status, setStatus] = useState<AnswerStatus>("unchecked")
+  const [storedStatus, setStatus] = useState<AnswerStatus>("unchecked")
+  const worksheet = useContext(WorksheetCheck)
+  const status = worksheet && !worksheet.review ? "unchecked" : storedStatus
   return {
     status,
     isChecked: status !== "unchecked",
@@ -105,7 +108,34 @@ export function CheckBar({
   | { status: "unchecked" | "submitted"; onRetry?: never }
 )) {
   const report = useContext(CheckStatusListener)
+  const worksheet = useContext(WorksheetCheck)
+  // Refs avoid rechecking on every rerender: only entering review triggers validation.
+  const current = useRef({ onCheck, canCheck })
+  current.current = { onCheck, canCheck }
+  useEffect(() => {
+    if (worksheet?.review && current.current.canCheck) current.current.onCheck()
+  }, [worksheet?.review])
   useEffect(() => report(status), [report, status])
+
+  if (worksheet) {
+    if (!worksheet.review) return null
+    return (
+      <p
+        className={`worksheet__feedback worksheet__feedback--${canCheck ? status : "unchecked"}`}
+        role="status"
+      >
+        {!canCheck
+          ? "Noch nicht beantwortet."
+          : status === "correct"
+            ? "✓ Genau richtig!"
+            : status === "submitted"
+              ? "✓ Danke für deine Antwort!"
+              : status === "incorrect"
+                ? "✗ Das stimmt leider noch nicht ganz."
+                : "Antwort wird überprüft …"}
+      </p>
+    )
+  }
 
   return (
     <div className={`check-bar check-bar--${status}`}>

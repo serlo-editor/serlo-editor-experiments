@@ -1,7 +1,8 @@
-# Design improvements
+# Exercise demo with worksheets
 
-Design iteration on `2026-10-24-designed-prototype-with-new-storage`, copied as
-its starting point. The source experiment remains independent and unchanged.
+Collaborative exercise editor and learner preview. Each exercise type has its own
+room; the **Arbeitsblatt** tab hosts one worksheet composed of text and any of
+the eight existing exercise types.
 
 ## Run and check
 
@@ -26,27 +27,34 @@ bun run build
   typeset formulas for the learner preview.
 - `src/editor/content/`: unit definitions with local authoring renderers for
   text, single/multiple choice, text input, fill-in-the-blank (typed and drag &
-  drop), image drag & drop, free text, and interactive video. Video marks hold a
+  drop), image drag & drop, free text, interactive video, and worksheet. Video marks hold a
   `childUnit` of the exercises, rendered by `UnitView` in the editor; in the preview
   nested exercises report their result through `CheckStatusListener` in `CheckBar`. Root is an array of explicit
-  child-unit variants. Unit IDs key content; rich-text IDs key answer rows and
-  scope remote cursors. Answers are inline rich text compared as plain text.
+  child-unit variants. Worksheet is a dedicated unit with an ordered list of
+  non-worksheet child units. Position changes preserve child and rich-text
+  identity; insertions, duplication, and deletion are collaborative. Unit IDs key
+  content; rich-text IDs key answer rows and scope remote cursors. Answers are inline rich text compared as plain text.
 - `src/editor/session.ts`: document/awareness lifetime, document binding, export.
 - `src/editor/components/`: authoring UI and local toolbar/focus state.
-- `src/demo/`: exercise types with their initial snapshots, two in-memory
-  synchronized peers per type, and an interactive learner preview with a simple
-  check per exercise (`src/demo/preview/`).
+- `src/demo/`: exercise types and a sample solar-system worksheet with their
+  initial snapshots, one collaborative session per tab, and an interactive
+  learner preview (`src/demo/preview/`). Standalone exercises check individually;
+  worksheet exercises use a single check button at the bottom.
 
-First peer initializes content once. Second peer imports first peer's Yjs state
-before binding its root. Transport uses an explicit origin to avoid echo without
-losing null-origin edits; awareness starts synchronized and remains editor-scoped.
+Sessions join their room before binding the root; the first peer seeds an empty
+room. Transport uses an explicit origin to avoid echo without losing null-origin
+edits; awareness remains editor-scoped. Without `PUBLIC_SYNC_HOST`, tabs sync
+locally via BroadcastChannel. With a configured host, the Cloudflare Worker
+stores room documents.
 React subscribes to store-local revisions. Focus/selection and learner answers
 never enter structural content or a replicated update counter.
 
 Preview reads typed handles and serializes rich-text JSON with its ProseMirror
 schema. It never mounts another editor view. Learner answers stay local to the
-preview and are not persisted; "Überprüfen" compares them with the authored
-answers, and reset remounts preview. Collaboration remains mounted while hidden.
+preview and are not persisted. Worksheet checking reviews all visible exercises
+at once; "Antworten bearbeiten" preserves learner input. Inside a worksheet,
+interactive-video mark exercises stay inline so the video cannot block playback
+waiting for a per-exercise check. Reset remounts preview. Collaboration remains mounted while hidden.
 
 ## Lifetime and limits
 

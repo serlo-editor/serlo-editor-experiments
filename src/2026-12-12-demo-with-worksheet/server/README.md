@@ -1,6 +1,6 @@
 # Sync server (Cloudflare Workers + y-partyserver)
 
-Small Cloudflare Worker that syncs the editor's Yjs documents. Each room (one per exercise type)
+Small Cloudflare Worker that syncs the editor's Yjs documents. Each room (one per exercise type plus the worksheet)
 is its own Durable Object, which keeps the document in Durable Object storage while nobody is
 connected. The frontend connects to it via `src/sync/partyserver.ts`.
 
@@ -10,7 +10,7 @@ the server can't be reached within 8 seconds, it falls back to syncing the tabs 
 
 ## One-time setup
 
-All commands run in `src/2026-11-02-demo-version`.
+All commands run in `src/2026-12-12-demo-with-worksheet`.
 
 1. Create a free Cloudflare account at <https://dash.cloudflare.com/sign-up>.
 2. Log in with Wrangler. This opens the browser:
@@ -85,14 +85,14 @@ Daily limits, reset at 00:00 UTC (as of November 2026, see
 
 | Limit                          | Free plan   | What uses it here                                                                   |
 | ------------------------------ | ----------- | ----------------------------------------------------------------------------------- |
-| Requests (Workers + DO)        | 100,000     | 7 per page load (one WebSocket per room), plus 1 per 20 incoming WebSocket messages |
+| Requests (Workers + DO)        | 100,000     | 9 per page load (one WebSocket per room), plus 1 per 20 incoming WebSocket messages |
 | Durable Object duration        | 13,000 GB-s | Time a room is awake. Hibernation keeps idle rooms from counting                    |
 | SQLite rows written            | 100,000     | `onSave`, at most every 2–10 s per room while someone edits                         |
 | SQLite rows read               | 5,000,000   | `onLoad` when a room wakes up                                                       |
 | Stored data (total, not daily) | 5 GB        | One Yjs document per room, a few KB each                                            |
 
-Rough estimate for this demo: an open tab sends presence updates every 15 s in each of the 7
-rooms, about 2,000 requests per day if left open all day. Typing and cursor moves add messages,
+Rough estimate for this demo: an open tab sends presence updates every 15 s in each of the 9
+rooms, about 2,600 requests per day if left open all day. Typing and cursor moves add messages,
 but at a 20:1 ratio. Even with many reloads during a demo day, you stay far below 100,000.
 
 If a limit is hit anyway, the worker returns errors until midnight UTC, and the frontend falls

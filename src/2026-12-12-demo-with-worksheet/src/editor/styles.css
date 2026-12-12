@@ -1702,3 +1702,117 @@ details.spoiler[open]::details-content {
   height: 100%;
   border: 0;
 }
+
+/* Worksheet composition keeps existing unit editors inside stable, movable cards. */
+.worksheet--editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.worksheet__item {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+
+.worksheet__item-header,
+.worksheet__actions,
+.worksheet__confirm {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.worksheet__item-header {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.worksheet__actions button,
+.worksheet__confirm button,
+.worksheet__insert {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+
+.worksheet__actions button:hover:not(:disabled),
+.worksheet__confirm button:hover,
+.worksheet__insert:hover {
+  background: var(--color-lavender);
+}
+
+.worksheet__actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.worksheet__insertion {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem 0;
+}
+
+.worksheet__insert {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.worksheet__picker {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 50%;
+  display: grid;
+  width: min(18rem, 100%);
+  max-height: 18rem;
+  padding: 0.4rem;
+  overflow: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  transform: translateX(-50%);
+}
+
+.worksheet__picker button {
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-1);
+}
+
+.worksheet__picker button:hover,
+.worksheet__picker button:focus-visible {
+  background: var(--color-lavender);
+}
+
+.worksheet__confirm {
+  flex-wrap: wrap;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-1);
+}
+
+.worksheet__empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-2);
+}

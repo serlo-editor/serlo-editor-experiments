@@ -8,6 +8,8 @@ import {
   type RootSnapshot,
   SingleChoice,
   TextInput,
+  TextContent,
+  Worksheet,
 } from "../editor/content"
 import type { RichTextJSON } from "../editor/rich-text"
 
@@ -100,6 +102,117 @@ export const exerciseTypes = [
     id: "free-text",
     label: "Freitext",
     content: [FreeText.createUnit({ task: paragraph("Wie war dein Tag heute?"), minLength: 50 })],
+  },
+  {
+    id: "worksheet",
+    label: "Arbeitsblatt",
+    content: [
+      Worksheet.createUnit({
+        items: [
+          {
+            position: 0,
+            child: TextContent.createUnit({
+              content: {
+                type: "doc",
+                content: [
+                  {
+                    type: "heading",
+                    attrs: { level: 1 },
+                    content: [{ type: "text", text: "Unser Sonnensystem" }],
+                  },
+                  {
+                    type: "paragraph",
+                    content: [
+                      {
+                        type: "text",
+                        text: "Acht Planeten bewegen sich um die Sonne. Die ersten vier sind Gesteinsplaneten. Jupiter ist der größte Planet unseres Sonnensystems.",
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+          },
+          {
+            position: 1,
+            child: SingleChoice.createUnit({
+              task: paragraph("Welcher Planet ist der größte in unserem Sonnensystem?"),
+              options: [
+                { isCorrect: false, text: inline("Erde") },
+                { isCorrect: true, text: inline("Jupiter") },
+                { isCorrect: false, text: inline("Mars") },
+              ],
+            }),
+          },
+          {
+            position: 2,
+            child: MultipleChoice.createUnit({
+              task: paragraph("Welche dieser Planeten sind Gesteinsplaneten?"),
+              options: [
+                { isCorrect: true, text: inline("Merkur") },
+                { isCorrect: true, text: inline("Venus") },
+                { isCorrect: false, text: inline("Jupiter") },
+                { isCorrect: true, text: inline("Mars") },
+              ],
+            }),
+          },
+          {
+            position: 3,
+            child: TextContent.createUnit({
+              content: {
+                type: "doc",
+                content: [
+                  {
+                    type: "heading",
+                    attrs: { level: 2 },
+                    content: [{ type: "text", text: "Die Erde und ihr Mond" }],
+                  },
+                  {
+                    type: "paragraph",
+                    content: [
+                      {
+                        type: "text",
+                        text: "Die Erde ist der dritte Planet von der Sonne aus gesehen. Ihr Mond ist ein natürlicher Satellit. Für eine Umrundung der Sonne benötigt die Erde ungefähr 365 Tage.",
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+          },
+          {
+            position: 4,
+            child: FillInTheBlank.createUnit({
+              content: paragraph(
+                "Die Erde ist der ",
+                gap("dritte"),
+                " Planet. Ihr natürlicher Satellit heißt ",
+                gap("Mond"),
+                ".",
+              ),
+            }),
+          },
+          {
+            position: 5,
+            child: TextInput.createUnit({
+              task: paragraph(
+                "Wie viele Tage benötigt die Erde ungefähr für eine Umrundung der Sonne?",
+              ),
+              answers: [inline("365"), inline("365 Tage")],
+            }),
+          },
+          {
+            position: 6,
+            child: FreeText.createUnit({
+              task: paragraph(
+                "Welchen Planeten würdest du gerne besuchen? Begründe deine Antwort.",
+              ),
+              minLength: 30,
+            }),
+          },
+        ],
+      }),
+    ],
   },
   {
     id: "interactive-video",
