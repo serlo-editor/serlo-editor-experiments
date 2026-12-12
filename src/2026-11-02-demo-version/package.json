@@ -22,7 +22,6 @@
   "dependencies": {
     "@fontsource/inclusive-sans": "5.3.0",
     "clsx": "2.1.1",
-    "es-toolkit": "1.46.1",
     "lucide-react": "1.65.0",
     "mathlive": "0.111.4",
     "partyserver": "0.5.10",

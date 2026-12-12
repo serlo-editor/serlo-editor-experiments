@@ -2,7 +2,7 @@ import { Circle, CircleCheck, Square, SquareCheck } from "lucide-react"
 
 import { ExerciseBadge } from "../components/ExerciseBadge"
 import { array, boolean, object, richText, unit } from "../schema"
-import type { ObjectHandle } from "../schema/object"
+import type { HandleOf } from "../schema/types"
 import {
   AddButton,
   AnswerRow,
@@ -15,38 +15,31 @@ import {
   taskDefinition,
 } from "./shared"
 
-export const choiceFields = {
+const choiceFields = {
   task: richText({ definition: taskDefinition }),
   options: array(
     object({ isCorrect: boolean(), text: richText({ definition: optionDefinition }) }),
   ),
 }
 
-export type ChoiceHandle = ObjectHandle<typeof choiceFields>
-
 export const SingleChoice = unit({
   type: "single-choice",
   fields: choiceFields,
-  render: ({ handle }) => (
-    <div className="exercise">
-      <ExerciseBadge label="Single Choice" help="Genau eine Antwort ist richtig." />
-      <ChoiceEditor handle={handle} mode="single" />
-    </div>
-  ),
+  render: ({ handle }) => <ChoiceEditor handle={handle} />,
 })
 
 export const MultipleChoice = unit({
   type: "multiple-choice",
   fields: choiceFields,
-  render: ({ handle }) => (
-    <div className="exercise">
-      <ExerciseBadge label="Multiple Choice" help="Mehrere Antworten können richtig sein." />
-      <ChoiceEditor handle={handle} mode="multiple" />
-    </div>
-  ),
+  render: ({ handle }) => <ChoiceEditor handle={handle} />,
 })
 
-function ChoiceEditor({ handle, mode }: { handle: ChoiceHandle; mode: "single" | "multiple" }) {
+export type ChoiceHandle = HandleOf<typeof SingleChoice | typeof MultipleChoice>
+
+function ChoiceEditor({ handle }: { handle: ChoiceHandle }) {
+  const single = handle.type === "single-choice"
+  const CheckedIcon = single ? CircleCheck : SquareCheck
+  const UncheckedIcon = single ? Circle : Square
   const options = handle.field("options")
   const addOption = (index: number) =>
     insertAndFocus(options, index, { isCorrect: false, text: emptyInlineText }, (option) =>
@@ -55,7 +48,7 @@ function ChoiceEditor({ handle, mode }: { handle: ChoiceHandle; mode: "single" |
 
   // single choice: marking one answer correct unmarks all others
   const setCorrect = (index: number, isCorrect: boolean) => {
-    if (mode === "multiple") {
+    if (!single) {
       options.children()[index]?.field("isCorrect").set(isCorrect)
       return
     }
@@ -63,7 +56,12 @@ function ChoiceEditor({ handle, mode }: { handle: ChoiceHandle; mode: "single" |
   }
 
   return (
-    <>
+    <div className="exercise">
+      {single ? (
+        <ExerciseBadge label="Single Choice" help="Genau eine Antwort ist richtig." />
+      ) : (
+        <ExerciseBadge label="Multiple Choice" help="Mehrere Antworten können richtig sein." />
+      )}
       <TaskField handle={handle.field("task")} />
       <FieldLabel>Antworten</FieldLabel>
       <ul className="answer-list">
@@ -83,12 +81,16 @@ function ChoiceEditor({ handle, mode }: { handle: ChoiceHandle; mode: "single" |
               <div className="correctness-slot">
                 <label className={isCorrect ? "correctness correctness--correct" : "correctness"}>
                   <input
-                    type={mode === "single" ? "radio" : "checkbox"}
+                    type={single ? "radio" : "checkbox"}
                     className="visually-hidden"
                     checked={isCorrect}
                     onChange={(event) => setCorrect(index, event.currentTarget.checked)}
                   />
-                  <CorrectnessIcon isCorrect={isCorrect} mode={mode} />
+                  {isCorrect ? (
+                    <CheckedIcon aria-hidden="true" />
+                  ) : (
+                    <UncheckedIcon aria-hidden="true" />
+                  )}
                   {isCorrect ? "Richtig" : "Falsch"}
                 </label>
               </div>
@@ -97,14 +99,6 @@ function ChoiceEditor({ handle, mode }: { handle: ChoiceHandle; mode: "single" |
         })}
       </ul>
       <AddButton onClick={() => addOption(options.length)}>Neue Antwort hinzufügen</AddButton>
-    </>
+    </div>
   )
-}
-
-/** round like a radio button for single choice, square like a checkbox for multiple choice */
-function CorrectnessIcon({ isCorrect, mode }: { isCorrect: boolean; mode: "single" | "multiple" }) {
-  if (mode === "multiple") {
-    return isCorrect ? <SquareCheck aria-hidden="true" /> : <Square aria-hidden="true" />
-  }
-  return isCorrect ? <CircleCheck aria-hidden="true" /> : <Circle aria-hidden="true" />
 }

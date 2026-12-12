@@ -41,12 +41,7 @@ export default function App() {
     }
   }, [])
 
-  const editorSessions = useMemo(
-    () =>
-      sessionsByType && new Map([...sessionsByType].map(([type, { session }]) => [type, session])),
-    [sessionsByType],
-  )
-  const viewers = useViewers(editorSessions, exerciseType)
+  const viewers = useViewers(sessionsByType, exerciseType)
 
   const session = sessionsByType?.get(exerciseType)?.session
   if (connectionError)

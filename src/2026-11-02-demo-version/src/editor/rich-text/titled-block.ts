@@ -13,7 +13,7 @@ import type { EditorView } from "prosekit/pm/view"
 import { createIcon, isIconName } from "./icons.ts"
 
 /** Box types with their label; the type adds a badge to the title row. */
-export const boxTypes = [
+const boxTypes = [
   { value: "blank", label: "Blanko" },
   { value: "example", label: "Beispiel" },
   { value: "quote", label: "Zitat" },
@@ -24,43 +24,31 @@ export const boxTypes = [
   { value: "definition", label: "Definition" },
   { value: "theorem", label: "Satz" },
   { value: "proof", label: "Beweis" },
-] as const
-
-export type BoxType = (typeof boxTypes)[number]["value"]
+]
 
 /** A collapsible block with a title, learners open it to see its content. */
 export function defineSpoiler(): Extension {
+  const names = { wrapper: "spoiler", title: "spoilerTitle", content: "spoilerContent" }
   return union(
-    defineTitledBlockSpecs({
-      wrapper: "spoiler",
-      title: "spoilerTitle",
-      content: "spoilerContent",
-    }),
-    defineCommands({
-      toggleSpoiler: () =>
-        toggleTitledBlock({ wrapper: "spoiler", title: "spoilerTitle", content: "spoilerContent" }),
-    }),
-    defineTitleKeymap("spoilerTitle"),
+    defineTitledBlockSpecs(names),
+    defineCommands({ toggleSpoiler: () => toggleTitledBlock(names) }),
+    defineTitleKeymap(names.title),
     defineSpoilerToggle(),
   )
 }
 
 /** A titled card that is always open, with a type that adds a badge to its title. */
 export function defineBox(): Extension {
+  const names = { wrapper: "box", title: "boxTitle", content: "boxContent" }
   return union(
     defineTitledBlockSpecs({
-      wrapper: "box",
-      title: "boxTitle",
-      content: "boxContent",
+      ...names,
       attrs: { type: { default: "blank" } },
       wrapperDOM: (node) => ["div", { class: "box", "data-box": String(node.attrs.type) }, 0],
       parseWrapper: (element) => ({ type: element.getAttribute("data-box") ?? "blank" }),
     }),
-    defineCommands({
-      toggleBox: () =>
-        toggleTitledBlock({ wrapper: "box", title: "boxTitle", content: "boxContent" }),
-    }),
-    defineTitleKeymap("boxTitle"),
+    defineCommands({ toggleBox: () => toggleTitledBlock(names) }),
+    defineTitleKeymap(names.title),
     defineBoxTypePicker(),
   )
 }
@@ -246,7 +234,7 @@ function moveCursorOutOfContent(view: EditorView, pos?: number) {
   const { from } = view.state.selection
   const contentStart = pos + 1 + title.nodeSize
   if (from < contentStart || from > pos + spoiler.nodeSize) return
-  const titleEnd = pos + 1 + title.nodeSize - 1
+  const titleEnd = contentStart - 1
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, titleEnd)))
 }
 

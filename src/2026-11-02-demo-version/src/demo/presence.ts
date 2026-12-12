@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
 
 import type { EditorSession } from "../editor"
+import type { ExerciseType } from "./initial-content"
+import type { DemoSession } from "./sessions"
 
-export interface Viewer {
+interface Viewer {
   clientId: number
   name: string
   color: string
@@ -12,15 +14,12 @@ export interface Viewer {
  * Every tab is connected to all rooms at once, so presence alone doesn't tell where a
  * peer is. Each tab therefore flags the room it currently shows as `viewing`.
  */
-export function useViewers<Key>(
-  sessions: Map<Key, EditorSession> | null,
-  active: Key,
-): Map<Key, Viewer[]> {
-  const [viewers, setViewers] = useState(() => new Map<Key, Viewer[]>())
+export function useViewers(sessions: Map<ExerciseType, DemoSession> | null, active: ExerciseType) {
+  const [viewers, setViewers] = useState(() => new Map<ExerciseType, Viewer[]>())
 
   useEffect(() => {
     if (!sessions) return
-    for (const [key, session] of sessions) {
+    for (const [key, { session }] of sessions) {
       session.awareness.setLocalStateField("viewing", key === active)
     }
   }, [sessions, active])
@@ -28,11 +27,11 @@ export function useViewers<Key>(
   useEffect(() => {
     if (!sessions) return
     const update = () =>
-      setViewers(new Map([...sessions].map(([key, session]) => [key, remoteViewers(session)])))
+      setViewers(new Map([...sessions].map(([key, { session }]) => [key, remoteViewers(session)])))
     update()
-    for (const session of sessions.values()) session.awareness.on("change", update)
+    for (const { session } of sessions.values()) session.awareness.on("change", update)
     return () => {
-      for (const session of sessions.values()) session.awareness.off("change", update)
+      for (const { session } of sessions.values()) session.awareness.off("change", update)
     }
   }, [sessions])
 

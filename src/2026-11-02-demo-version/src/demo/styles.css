@@ -14,7 +14,8 @@
   border-bottom: 1px solid #000000;
 }
 
-.app__header h1 {
+.app__header h1,
+.app__preview-title {
   margin: 0;
   font-size: 1.1rem;
 }
@@ -89,11 +90,6 @@
   margin-bottom: 2.5rem;
 }
 
-.app__preview-title {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
 .app__reset {
   display: grid;
   width: 2.25rem;
@@ -127,8 +123,9 @@
   border-radius: 2.5rem;
 }
 
-/* clips and scrolls the content, so the check bar can stick to the bottom edge */
+/* Clips the scrollable content and anchors the video exercise dialog. */
 .app__screen {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -168,7 +165,8 @@
   overflow-wrap: anywhere;
 }
 
-.learner-content > .exercise {
+.learner-content > .exercise,
+.mark-dialog > .exercise {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -233,13 +231,9 @@
   outline-offset: 3px;
 }
 
-.preview-gap {
-  width: 6rem;
-  max-width: 100%;
-  min-height: 2.5rem;
-  padding: 0.35rem 0.5rem;
-  margin: 0.2rem 0.25rem;
-  vertical-align: baseline;
+.preview-gap,
+.preview-input,
+.chip {
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid #bcbcc0;
@@ -247,18 +241,17 @@
   box-shadow: var(--shadow-1);
 }
 
+.preview-gap {
+  width: 6rem;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  margin: 0.2rem 0.25rem;
+  vertical-align: baseline;
+}
+
 .choice-card--correct,
-.choice-card--correct:has(:checked) {
-  background: #f1fce9;
-  border-color: #b7dfa0;
-}
-
-.choice-card--incorrect,
-.choice-card--incorrect:has(:checked) {
-  background: #fbf0e8;
-  border-color: #ecc7ae;
-}
-
+.choice-card--correct:has(:checked),
 .preview-gap.is-correct,
 .preview-input.is-correct,
 .drop-slot.is-correct {
@@ -266,6 +259,8 @@
   border-color: #b7dfa0;
 }
 
+.choice-card--incorrect,
+.choice-card--incorrect:has(:checked),
 .preview-gap.is-incorrect,
 .preview-input.is-incorrect,
 .drop-slot.is-incorrect {
@@ -277,11 +272,6 @@
   width: 100%;
   padding: 0.6rem 1rem;
   font-size: 1.25rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid #bcbcc0;
-  border-radius: var(--radius-2);
-  box-shadow: var(--shadow-1);
 }
 
 .preview-input--multiline {
@@ -302,12 +292,7 @@
   padding: 0.2rem 0.75rem;
   font-size: 1.1rem;
   line-height: 1.4;
-  color: var(--color-text);
   cursor: grab;
-  background: var(--color-surface);
-  border: 1px solid #bcbcc0;
-  border-radius: var(--radius-2);
-  box-shadow: var(--shadow-1);
 }
 
 .chip:disabled {
@@ -517,11 +502,6 @@
   transform: translateX(-50%);
 }
 
-/* lets the exercise dialog cover the device screen */
-.app__screen {
-  position: relative;
-}
-
 .mark-dialog__backdrop {
   position: absolute;
   inset: 0;
@@ -546,12 +526,6 @@
   box-shadow: 0 -4px 24px rgb(0 0 0 / 20%);
 }
 
-.mark-dialog > .exercise {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-}
-
 .mark-dialog__header {
   display: flex;
   gap: 0.75rem;
@@ -566,10 +540,8 @@
 }
 
 .mark-dialog__continue {
-  display: inline-flex;
   flex-shrink: 0;
   gap: 0.4rem;
-  align-items: center;
 }
 
 .mark-dialog__continue svg {

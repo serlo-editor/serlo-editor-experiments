@@ -99,10 +99,6 @@ export class FlatNodeStore implements FlatNodeStoreContract {
   getEditor(id: RichTextId, _config: RichTextEditorConfig): RichTextEditor {
     const editor = this.editors.get(id)
 
-    // Since the FlatNodeStore is only used in a single editor instance (no multiuser
-    // collaboration), we can assume that each queried editor was previously created by
-    // createRichText(). If the editor is not found, it means a deeper problem
-    // in the code.
     if (!editor) throw new Error(`Unknown rich-text ID: ${id}.`)
     return editor
   }
@@ -190,9 +186,9 @@ class ReferenceTable<Kind extends NodeKind, Value extends JSONValue> {
     return value
   }
 
-  applyUpdate(ref: FlatNodeRefs[Kind], updater: Update<Value>): void {
+  applyUpdate(ref: FlatNodeRefs[Kind], updater: (previous: Value) => Value): void {
     const previousValue = this.get(ref)
-    const value = typeof updater === "function" ? updater(previousValue) : updater
+    const value = updater(previousValue)
     if (Object.is(previousValue, value)) return
     this.table.set(ref, value)
     this.onChange()
@@ -202,5 +198,3 @@ class ReferenceTable<Kind extends NodeKind, Value extends JSONValue> {
     return this.table.has(ref as FlatNodeRefs[Kind])
   }
 }
-
-export type Update<Value extends JSONValue> = Value | ((previousValue: Value) => Value)

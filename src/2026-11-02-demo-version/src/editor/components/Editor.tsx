@@ -15,7 +15,7 @@ export function Editor({
 
   return (
     <form
-      className="editor-card panel"
+      className="editor-card"
       aria-label={session.name}
       onSubmit={(event) => event.preventDefault()}
       onKeyDown={handleArrowKeyNavigation}
@@ -31,12 +31,10 @@ export function Editor({
           {session.name}
         </h2>
       ) : null}
-      <section className="editor-frame">
-        <div className="editor-content">
-          {session.document.root.map((handle) => (
-            <UnitView key={handle.id} handle={handle} />
-          ))}
-        </div>
+      <section className="editor-content">
+        {session.document.root.map((handle) => (
+          <UnitView key={handle.id} handle={handle} />
+        ))}
       </section>
     </form>
   )

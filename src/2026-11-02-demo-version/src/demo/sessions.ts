@@ -32,7 +32,10 @@ const user = { name: pickRandom(names) ?? "Eifrige Eule", color: pickRandom(colo
 /** Long enough for a slow first connect, short enough to not stare at "Loading..." offline. */
 const syncTimeoutMs = 8000
 
-export type DemoSession = Awaited<ReturnType<typeof openDemoSession>>
+export interface DemoSession {
+  session: EditorSession
+  close(): void
+}
 
 /** Opens one room per exercise type; if any fails, the others are closed again. */
 export async function openDemoSessions(
@@ -54,11 +57,11 @@ export async function openDemoSessions(
 }
 
 /** Joins the room shared by all tabs; the first peer of an empty room seeds it. */
-export async function openDemoSession(
+async function openDemoSession(
   backend: SyncBackend,
   roomId: string,
   snapshot: RootSnapshot,
-): Promise<{ session: EditorSession; close: () => void }> {
+): Promise<DemoSession> {
   const connection = backend.connect(roomId)
   try {
     // Seeding only after remote state is loaded keeps peers from creating competing roots.

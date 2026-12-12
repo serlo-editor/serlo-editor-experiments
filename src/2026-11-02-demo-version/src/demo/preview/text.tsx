@@ -4,20 +4,20 @@ import { useState } from "react"
 import { ExerciseBadge } from "../../editor/components/ExerciseBadge"
 import type { FreeText, TextInput } from "../../editor/content"
 import type { HandleOf } from "../../editor/schema/types"
-import { CheckBar, type CheckStatus, normalizeAnswer, plainText, PreviewTask } from "./shared"
+import { CheckBar, normalizeAnswer, plainText, PreviewTask, useAnswerCheck } from "./shared"
 
 export function TextInputPreview({ handle }: { handle: HandleOf<typeof TextInput> }) {
   const [value, setValue] = useState("")
-  const [status, setStatus] = useState<CheckStatus>("unchecked")
-  const isChecked = status === "correct" || status === "incorrect"
+  const { status, isChecked, check, reset } = useAnswerCheck()
+  const canCheck = value.trim().length > 0
 
-  function check() {
+  function checkAnswer() {
     const input = normalizeAnswer(value)
     const isCorrect = handle
       .field("answers")
       .map(plainText)
       .some((answer) => answer.trim() && normalizeAnswer(answer) === input)
-    setStatus(isCorrect ? "correct" : "incorrect")
+    check(isCorrect)
   }
 
   return (
@@ -34,19 +34,19 @@ export function TextInputPreview({ handle }: { handle: HandleOf<typeof TextInput
         value={value}
         onChange={(event) => {
           setValue(event.currentTarget.value)
-          setStatus("unchecked")
+          reset()
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && value.trim() && !isChecked) check()
+          if (event.key === "Enter" && canCheck && !isChecked) checkAnswer()
         }}
       />
       <CheckBar
         status={status}
-        canCheck={value.trim().length > 0}
-        onCheck={check}
+        canCheck={canCheck}
+        onCheck={checkAnswer}
         onRetry={() => {
           setValue("")
-          setStatus("unchecked")
+          reset()
         }}
       />
     </section>
@@ -55,7 +55,7 @@ export function TextInputPreview({ handle }: { handle: HandleOf<typeof TextInput
 
 export function FreeTextPreview({ handle }: { handle: HandleOf<typeof FreeText> }) {
   const [value, setValue] = useState("")
-  const [status, setStatus] = useState<CheckStatus>("unchecked")
+  const [submitted, setSubmitted] = useState(false)
   const length = value.trim().length
   const missing = Math.max(0, handle.field("minLength").get() - length)
 
@@ -67,7 +67,7 @@ export function FreeTextPreview({ handle }: { handle: HandleOf<typeof FreeText> 
         className="preview-input preview-input--multiline"
         aria-label="Deine Antwort"
         placeholder="Schreibe deine Antwort"
-        readOnly={status === "submitted"}
+        readOnly={submitted}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
       />
@@ -75,11 +75,10 @@ export function FreeTextPreview({ handle }: { handle: HandleOf<typeof FreeText> 
         {missing > 0 ? `Noch ${missing} Zeichen` : `${length} Zeichen`}
       </p>
       <CheckBar
-        status={status}
+        status={submitted ? "submitted" : "unchecked"}
         canCheck={length > 0 && missing === 0}
         checkLabel="Abschicken"
-        onCheck={() => setStatus("submitted")}
-        onRetry={() => setStatus("unchecked")}
+        onCheck={() => setSubmitted(true)}
       />
     </section>
   )

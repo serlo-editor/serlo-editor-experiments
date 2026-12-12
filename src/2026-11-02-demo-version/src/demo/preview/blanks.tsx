@@ -7,21 +7,20 @@ import type { DragAndDropBlanks, FillInTheBlank } from "../../editor/content"
 import type { HandleOf } from "../../editor/schema/types"
 import {
   CheckBar,
-  type CheckStatus,
-  type Chip,
   ChipButton,
+  ChipPool,
   dropTarget,
   type GapSlot,
   normalizeAnswer,
   PreviewRichText,
-  shuffle,
+  useAnswerCheck,
+  useShuffledChips,
 } from "./shared"
 
 export function FillInTheBlankPreview({ handle }: { handle: HandleOf<typeof FillInTheBlank> }) {
   const [gaps, setGaps] = useState<GapSlot[]>([])
   const [values, setValues] = useState<Readonly<Record<number, string>>>({})
-  const [status, setStatus] = useState<CheckStatus>("unchecked")
-  const isChecked = status === "correct" || status === "incorrect"
+  const { status, isChecked, check, reset } = useAnswerCheck()
   const isGapCorrect = (gap: GapSlot, index: number) =>
     normalizeAnswer(values[index] ?? "") === normalizeAnswer(gap.answer)
 
@@ -45,7 +44,7 @@ export function FillInTheBlankPreview({ handle }: { handle: HandleOf<typeof Fill
             onChange={(event) => {
               const value = event.currentTarget.value
               setValues((current) => ({ ...current, [index]: value }))
-              setStatus("unchecked")
+              reset()
             }}
           />,
           gap.element,
@@ -55,10 +54,10 @@ export function FillInTheBlankPreview({ handle }: { handle: HandleOf<typeof Fill
       <CheckBar
         status={status}
         canCheck={Object.values(values).some((value) => value.trim())}
-        onCheck={() => setStatus(gaps.every(isGapCorrect) ? "correct" : "incorrect")}
+        onCheck={() => check(gaps.every(isGapCorrect))}
         onRetry={() => {
           setValues({})
-          setStatus("unchecked")
+          reset()
         }}
       />
     </section>
@@ -73,18 +72,10 @@ export function DragAndDropBlanksPreview({
   const [gaps, setGaps] = useState<GapSlot[]>([])
   /** which chip sits in which gap */
   const [placed, setPlaced] = useState<Readonly<Record<number, string>>>({})
-  const [status, setStatus] = useState<CheckStatus>("unchecked")
-  const [seed] = useState(Math.random)
-  const isChecked = status === "correct" || status === "incorrect"
-
-  const chips = shuffle(
-    [
-      ...gaps.map((gap, index) => ({ id: `gap:${index}`, text: gap.answer })),
-      ...handle
-        .field("extraAnswers")
-        .map((answer, index) => ({ id: `extra:${index}`, text: answer.get() })),
-    ].filter((chip) => chip.text.trim()),
-    seed,
+  const { status, isChecked, check, reset } = useAnswerCheck()
+  const chips = useShuffledChips(
+    gaps.map((gap, index) => ({ id: `gap:${index}`, text: gap.answer })),
+    handle.field("extraAnswers").snapshot(),
   )
   const chipById = (id: string | undefined) => chips.find((chip) => chip.id === id)
   const placedIds = new Set(Object.values(placed))
@@ -93,17 +84,13 @@ export function DragAndDropBlanksPreview({
     normalizeAnswer(chipById(placed[index])?.text ?? "") === normalizeAnswer(gap.answer)
 
   function place(chipId: string, index: number) {
-    setPlaced((current) => {
-      const next = withoutChip(current, chipId)
-      next[index] = chipId
-      return next
-    })
-    setStatus("unchecked")
+    setPlaced((current) => ({ ...withoutChip(current, chipId), [index]: chipId }))
+    reset()
   }
 
   function unplace(chipId: string) {
     setPlaced((current) => withoutChip(current, chipId))
-    setStatus("unchecked")
+    reset()
   }
 
   /** tapping a chip fills the first empty gap, no dragging needed */
@@ -143,42 +130,13 @@ export function DragAndDropBlanksPreview({
       <CheckBar
         status={status}
         canCheck={placedIds.size > 0}
-        onCheck={() => setStatus(gaps.every(isGapCorrect) ? "correct" : "incorrect")}
+        onCheck={() => check(gaps.every(isGapCorrect))}
         onRetry={() => {
           setPlaced({})
-          setStatus("unchecked")
+          reset()
         }}
       />
     </section>
-  )
-}
-
-export function ChipPool({
-  chips,
-  disabled,
-  pickedId,
-  onTap,
-  onDrop,
-}: {
-  chips: Chip[]
-  disabled: boolean
-  pickedId?: string | null
-  onTap: (chipId: string) => void
-  /** chips dropped on the pool leave their target */
-  onDrop: (chipId: string) => void
-}) {
-  return (
-    <div className="chip-pool" aria-label="Antworten" {...dropTarget(onDrop)}>
-      {chips.map((chip) => (
-        <ChipButton
-          key={chip.id}
-          chip={chip}
-          disabled={disabled}
-          isPicked={chip.id === pickedId}
-          onClick={() => onTap(chip.id)}
-        />
-      ))}
-    </div>
   )
 }
 

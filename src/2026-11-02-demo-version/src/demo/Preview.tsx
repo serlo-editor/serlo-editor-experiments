@@ -24,9 +24,8 @@ function PreviewUnit({ handle }: { handle: ContentHandle }) {
     case "text":
       return <PreviewRichText handle={handle.field("content")} />
     case "single-choice":
-      return <ChoicePreview handle={handle} mode="single" />
     case "multiple-choice":
-      return <ChoicePreview handle={handle} mode="multiple" />
+      return <ChoicePreview handle={handle} />
     case "text-input":
       return <TextInputPreview handle={handle} />
     case "fill-in-the-blank":

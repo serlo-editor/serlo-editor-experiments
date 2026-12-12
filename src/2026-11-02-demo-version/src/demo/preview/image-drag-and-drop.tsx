@@ -4,16 +4,16 @@ import { useState } from "react"
 import { ExerciseBadge } from "../../editor/components/ExerciseBadge"
 import { type ImageDragAndDrop, type ZoneHandle, zoneRect, zoneStyle } from "../../editor/content"
 import type { HandleOf } from "../../editor/schema/types"
-import { ChipPool } from "./blanks"
 import {
   CheckBar,
-  type CheckStatus,
   ChipButton,
+  ChipPool,
   dropTarget,
   normalizeAnswer,
   plainText,
   PreviewTask,
-  shuffle,
+  useAnswerCheck,
+  useShuffledChips,
 } from "./shared"
 
 export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof ImageDragAndDrop> }) {
@@ -21,23 +21,16 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
   const [placed, setPlaced] = useState<Readonly<Record<string, string>>>({})
   /** chip tapped in the pool, the next tapped zone receives it */
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [status, setStatus] = useState<CheckStatus>("unchecked")
-  const [seed] = useState(Math.random)
-  const isChecked = status === "correct" || status === "incorrect"
+  const { status, isChecked, check, reset } = useAnswerCheck()
   const image = handle.field("image").get()
   const zonesVisible = handle.field("zonesVisible").get()
   const zones = handle.field("zones").children()
 
-  const chips = shuffle(
-    [
-      ...zones
-        .flatMap((zone) => zone.field("answers").children())
-        .map((answer) => ({ id: answer.id, text: plainText(answer) })),
-      ...handle
-        .field("extraAnswers")
-        .map((answer, index) => ({ id: `extra:${index}`, text: answer.get() })),
-    ].filter((chip) => chip.text.trim()),
-    seed,
+  const chips = useShuffledChips(
+    zones.flatMap((zone) =>
+      zone.field("answers").map((answer) => ({ id: answer.id, text: plainText(answer) })),
+    ),
+    handle.field("extraAnswers").snapshot(),
   )
   const pool = chips.filter((chip) => !placed[chip.id])
   const chipsIn = (zoneId: string) => chips.filter((chip) => placed[chip.id] === zoneId)
@@ -45,7 +38,7 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
   function place(chipId: string, zoneId: string) {
     setPlaced((current) => ({ ...current, [chipId]: zoneId }))
     setPickedId(null)
-    setStatus("unchecked")
+    reset()
   }
 
   function unplace(chipId: string) {
@@ -54,7 +47,7 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
       delete next[chipId]
       return next
     })
-    setStatus("unchecked")
+    reset()
   }
 
   /** the zone is solved when exactly its answers are in it, no more, no less */
@@ -122,10 +115,10 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
       <CheckBar
         status={status}
         canCheck={Object.keys(placed).length > 0}
-        onCheck={() => setStatus(zones.every(isZoneSolved) ? "correct" : "incorrect")}
+        onCheck={() => check(zones.every(isZoneSolved))}
         onRetry={() => {
           setPlaced({})
-          setStatus("unchecked")
+          reset()
         }}
       />
     </section>

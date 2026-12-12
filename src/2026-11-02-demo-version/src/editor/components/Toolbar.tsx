@@ -29,15 +29,13 @@ import { useEditor, useEditorDerivedValue } from "prosekit/react"
 import { type ReactNode, useState } from "react"
 
 /**
- * Formatting tools, grouped like in the tiptap prototype. Each field only shows the tools
- * its schema supports, so the same toolbar serves single-line and full rich-text fields.
+ * Each field only shows the tools its schema supports.
  */
 const toolGroups: Tool[][] = [
   [
     markTool("bold", "Fett", Bold, "toggleBold"),
     markTool("italic", "Kursiv", Italic, "toggleItalic"),
     {
-      id: "link",
       label: "Link",
       icon: Link,
       isAvailable: (editor) => "link" in editor.schema.marks,
@@ -80,30 +78,23 @@ const tableActions = [
 export function Toolbar() {
   const editor = useEditor()
   const state = useEditorDerivedValue(deriveToolbarState)
-  const groups = toolGroups
-    .map((tools) => tools.filter((tool) => state.tools.get(tool)?.isAvailable))
-    .filter((tools) => tools.length > 0)
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatierung">
-      {groups.map((tools, index) => (
-        <div key={tools[0]?.label} className="toolbar__group">
+      {state.groups.map((tools, index) => (
+        <div key={tools[0]?.tool.label} className="toolbar__group">
           {index > 0 ? <span className="toolbar__divider" aria-hidden="true" /> : null}
-          {tools.map((tool) => {
-            const toolState = state.tools.get(tool)
-            const Icon = tool.icon
-            return (
-              <ToolbarButton
-                key={tool.label}
-                label={tool.label}
-                isActive={toolState?.isActive ?? false}
-                canExec={toolState?.canExec ?? false}
-                onClick={() => tool.run(editor)}
-              >
-                <Icon />
-              </ToolbarButton>
-            )
-          })}
+          {tools.map(({ tool, isActive, canExec }) => (
+            <ToolbarButton
+              key={tool.label}
+              label={tool.label}
+              isActive={isActive}
+              canExec={canExec}
+              onClick={() => tool.run(editor)}
+            >
+              <tool.icon />
+            </ToolbarButton>
+          ))}
         </div>
       ))}
       {state.isInTable ? <TableMenu editor={editor} /> : null}
@@ -124,7 +115,6 @@ export function Toolbar() {
 }
 
 interface Tool {
-  id: string
   label: string
   icon: LucideIcon
   isAvailable: (editor: Editor) => boolean
@@ -135,22 +125,20 @@ interface Tool {
 
 function deriveToolbarState(editor: Editor) {
   const mounted = editor.mounted
-  const tools = new Map(
-    toolGroups.flat().map((tool) => {
-      const isAvailable = tool.isAvailable(editor)
-      return [
-        tool,
-        {
-          isAvailable,
-          isActive: isAvailable && mounted && tool.isActive(editor),
-          canExec: isAvailable && mounted && tool.canExec(editor),
-        },
-      ]
-    }),
-  )
+  const groups = toolGroups
+    .map((tools) =>
+      tools
+        .filter((tool) => tool.isAvailable(editor))
+        .map((tool) => ({
+          tool,
+          isActive: mounted && tool.isActive(editor),
+          canExec: mounted && tool.canExec(editor),
+        })),
+    )
+    .filter((tools) => tools.length > 0)
   const gapAvailable = "gap" in editor.schema.marks
   return {
-    tools,
+    groups,
     isInTable: mounted && "table" in editor.schema.nodes && isNodeActive(editor, "table"),
     gap: {
       isAvailable: gapAvailable,
@@ -162,7 +150,6 @@ function deriveToolbarState(editor: Editor) {
 
 function markTool(name: string, label: string, icon: LucideIcon, command: string): Tool {
   return {
-    id: name,
     label,
     icon,
     isAvailable: (editor) => name in editor.schema.marks,
@@ -181,7 +168,6 @@ function nodeTool(
 ): Tool {
   const args = attrs ? [attrs] : []
   return {
-    id: name,
     label,
     icon,
     isAvailable: (editor) => name in editor.schema.nodes,
@@ -292,7 +278,6 @@ function getCommand(editor: Editor, commandName: string): CommandAction | null {
   return typeof command === "function" ? command : null
 }
 
-/** whether the cursor is inside a node of this type, with these attributes if given */
 /** Whether the selected node (e.g. a formula being edited) or one around the cursor matches. */
 function isNodeActive(editor: Editor, name: string, attrs?: Record<string, unknown>) {
   const { selection } = editor.state

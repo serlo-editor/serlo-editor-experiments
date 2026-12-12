@@ -2,7 +2,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { Selection } from "prosekit/pm/state"
 import { type ReactNode, useState } from "react"
 
-import { type ItemKeys, RichText, RichTextField } from "../components/RichText"
+import { InlineRichText, type ItemKeys, RichTextField } from "../components/RichText"
 import { richText as definition, type RichTextJSON } from "../rich-text"
 import type { ArrayHandle } from "../schema/array"
 import type { PrimitiveHandle } from "../schema/primitives"
@@ -53,15 +53,43 @@ export function FieldLabel({ children, hint }: { children: ReactNode; hint?: str
   )
 }
 
+export function AnswerList({
+  answers,
+  addLabel,
+}: {
+  answers: ArrayHandle<RichTextJSON, RichTextHandle>
+  addLabel: string
+}) {
+  const addAnswer = (index: number) =>
+    insertAndFocus(answers, index, emptyInlineText, (answer) => answer)
+
+  return (
+    <>
+      <ul className="answer-list">
+        {answers.map((answer, index) => (
+          <li key={answer.id}>
+            <AnswerRow
+              handle={answer}
+              onRemove={() => answers.remove(index)}
+              onEnter={() => addAnswer(index + 1)}
+              onDeleteEmpty={() => removeAndFocus(answers, index, (answer) => answer)}
+            />
+          </li>
+        ))}
+      </ul>
+      <AddButton onClick={() => addAnswer(answers.length)}>{addLabel}</AddButton>
+    </>
+  )
+}
+
 export function AnswerRow({
   handle,
   onRemove,
-  onEnter,
-  onDeleteEmpty,
+  ...keys
 }: { handle: RichTextHandle; onRemove: () => void } & ItemKeys) {
   return (
     <div className="answer-input">
-      <RichText handle={handle} inline onEnter={onEnter} onDeleteEmpty={onDeleteEmpty} />
+      <InlineRichText handle={handle} {...keys} />
       <button
         type="button"
         className="answer-input__remove"

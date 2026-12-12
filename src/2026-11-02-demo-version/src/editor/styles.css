@@ -23,12 +23,13 @@
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
-  --space-4: 2rem;
   --radius-1: 0.5rem;
   --radius-2: 0.75rem;
   --radius-3: 1rem;
   --shadow-1: 0 2px 4px rgb(0 0 0 / 10%);
   color-scheme: light;
+  /* Animate spoilers to their intrinsic height. */
+  interpolate-size: allow-keywords;
 }
 
 *,
@@ -72,11 +73,6 @@ summary {
   border: 0;
 }
 
-.surface {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
-}
-
 .editor-card {
   width: 100%;
   min-width: 0;
@@ -96,26 +92,26 @@ summary {
 .editor-card__accent {
   width: 0.5rem;
   height: 0.5rem;
-  background: var(--accent-color);
   border-radius: 50%;
 }
 
-.editor-frame {
-  background: var(--color-surface);
-  border: 0;
-  border-radius: 0;
-}
-
-.rich-text-field {
-  --toolbar-height: 2.625rem;
+.rich-text-field,
+.text-input,
+.answer-input {
   min-width: 0;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
 }
 
+.rich-text-field {
+  --toolbar-height: 2.625rem;
+  background: var(--color-surface);
+}
+
 /* thicker border on focus without shifting the layout */
-.rich-text-field:focus-within {
+.rich-text-field:focus-within,
+.text-input:focus,
+.answer-input:focus-within {
   border-color: var(--color-border-focus);
   box-shadow: 0 0 0 1px var(--color-border-focus);
 }
@@ -156,7 +152,10 @@ summary {
   place-items: center;
 }
 
-.toolbar__button svg {
+.toolbar__button svg,
+.toolbar__menu-item svg,
+.answer-input__remove svg,
+.extra-answers__remove svg {
   width: 1rem;
   height: 1rem;
 }
@@ -305,19 +304,11 @@ summary {
 
 .text-input {
   width: 100%;
-  min-width: 0;
   padding: 0.6rem 1rem;
   font-size: 1.125rem;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
   outline: none;
-}
-
-.text-input:focus {
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 1px var(--color-border-focus);
 }
 
 .text-input--number {
@@ -448,27 +439,23 @@ summary {
   display: flex;
   gap: var(--space-1);
   align-items: center;
-  min-width: 0;
   padding: 0.5rem 0.5rem 0.5rem 1rem;
   font-size: 1.125rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
 }
 
-.answer-input:focus-within {
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 1px var(--color-border-focus);
-}
-
-.answer-input__remove {
+.answer-input__remove,
+.extra-answers__remove {
   display: grid;
-  flex-shrink: 0;
-  padding: 0.5rem;
   color: #737373;
   background: transparent;
   border: 0;
   border-radius: 50%;
   place-items: center;
+}
+
+.answer-input__remove {
+  flex-shrink: 0;
+  padding: 0.5rem;
   transition:
     background-color 150ms,
     color 150ms;
@@ -478,11 +465,6 @@ summary {
 .answer-input__remove:active {
   color: #262626;
   background: #eef2ff;
-}
-
-.answer-input__remove svg {
-  width: 1rem;
-  height: 1rem;
 }
 
 .exercise__question .rich-text-field__content {
@@ -573,7 +555,8 @@ summary {
   stroke: #dcfce7;
 }
 
-.input-row {
+.input-row,
+.extra-answers__row {
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -600,6 +583,11 @@ summary {
 .add-answer:hover,
 .add-answer:active {
   background: #eef2ff;
+}
+
+.add-answer:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .add-answer svg {
@@ -640,23 +628,12 @@ summary {
 }
 
 .extra-answers__remove {
-  display: grid;
   padding: 0.375rem;
-  color: #737373;
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  place-items: center;
 }
 
 .extra-answers__remove:hover {
   color: #262626;
   background: #e5e5e5;
-}
-
-.extra-answers__remove svg {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* scoped to beat `.editor-content p` */
@@ -666,9 +643,6 @@ summary {
 }
 
 .extra-answers__row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
   max-width: 28rem;
 }
 
@@ -762,8 +736,6 @@ summary {
 }
 
 .toolbar__menu-item svg {
-  width: 1rem;
-  height: 1rem;
   color: #737373;
 }
 
@@ -799,15 +771,19 @@ summary {
   border-radius: var(--radius-1);
 }
 
-.math-node {
+.math-node,
+.equation-chain-node {
   position: relative;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+}
+
+.math-node {
   display: inline-flex;
   align-items: center;
   padding: 0 0.2em;
   vertical-align: middle;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.375rem;
 }
 
 .math-node--display {
@@ -818,12 +794,16 @@ summary {
 }
 
 .math-node--selected,
-.math-node:focus-within {
+.math-node:focus-within,
+.equation-chain-node--selected,
+.equation-chain-node:focus-within,
+.media-card__input:focus {
   border-color: #c7d2fe;
   box-shadow: 0 0 0 2px #e0e7ff;
 }
 
-.math-node__field {
+.math-node__field,
+.equation-chain__field {
   min-width: 1.5em;
   padding: 0;
   font-size: inherit;
@@ -835,21 +815,27 @@ summary {
 
 /* the node's own action bar replaces MathLive's buttons */
 .math-node__field::part(virtual-keyboard-toggle),
-.math-node__field::part(menu-toggle) {
+.math-node__field::part(menu-toggle),
+.equation-chain__field::part(virtual-keyboard-toggle),
+.equation-chain__field::part(menu-toggle) {
   display: none;
 }
 
-.math-node__source {
+.math-node__source,
+.equation-chain__source {
   min-width: 4ch;
   field-sizing: content;
   padding: 0 0.25em;
-  margin: 0.1em 0;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.9em;
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 0.25rem;
   outline: none;
+}
+
+.math-node__source {
+  margin: 0.1em 0;
+  font-size: 0.9em;
 }
 
 /* floats above the formula while it is edited, so the text around it does not move */
@@ -868,7 +854,9 @@ summary {
 }
 
 .math-node:focus-within .math-node__actions,
-.math-node--selected .math-node__actions {
+.math-node--selected .math-node__actions,
+.equation-chain-node:focus-within .math-node__actions,
+.equation-chain-node--selected .math-node__actions {
   display: flex;
 }
 
@@ -884,7 +872,8 @@ summary {
   border-radius: 0.25rem;
 }
 
-.math-node [hidden] {
+.math-node [hidden],
+.equation-chain-node [hidden] {
   display: none;
 }
 
@@ -996,7 +985,6 @@ math {
 .preview-rich-text .image-gallery img {
   flex: none;
   width: auto;
-  max-width: 100%;
   height: 14rem;
   object-fit: cover;
 }
@@ -1024,11 +1012,6 @@ math {
 }
 
 /* spoiler: a node view with a toggle in the editor, <details> in the preview */
-:root {
-  /* lets `height: auto` animate */
-  interpolate-size: allow-keywords;
-}
-
 .spoiler,
 .box {
   position: relative;
@@ -1154,7 +1137,7 @@ details.spoiler[open]::details-content {
 /* the title bar keeps its height without a title, and contains the floated badge */
 .box__title {
   display: flow-root;
-  min-height: calc(1.5em + 1em);
+  min-height: 2.5em;
   font-weight: 400;
 }
 
@@ -1325,11 +1308,6 @@ details.spoiler[open]::details-content {
   border: 1px solid #e5e7eb;
   border-radius: 0.375rem;
   outline: none;
-}
-
-.media-card__input:focus {
-  border-color: #c7d2fe;
-  box-shadow: 0 0 0 2px #e0e7ff;
 }
 
 .media-card__row {
@@ -1505,7 +1483,6 @@ details.spoiler[open]::details-content {
   aspect-ratio: 4 / 3;
   padding: 0;
   overflow: hidden;
-  cursor: pointer;
   background: #f3f4f6;
   border: 0;
   border-radius: var(--radius-2);
@@ -1582,26 +1559,11 @@ details.spoiler[open]::details-content {
 
 .equation-chain-node {
   padding: 0.25em;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.375rem;
-}
-
-.equation-chain-node--selected,
-.equation-chain-node:focus-within {
-  border-color: #c7d2fe;
-  box-shadow: 0 0 0 2px #e0e7ff;
 }
 
 .equation-chain__field {
-  min-width: 1.5em;
   padding: 0 0.15em;
-  font-size: inherit;
-  background: transparent;
-  border: 0;
   border-radius: 0.25rem;
-  outline: none;
-  --contains-highlight-background-color: transparent;
 }
 
 .equation-chain__field--empty {
@@ -1613,35 +1575,9 @@ details.spoiler[open]::details-content {
   box-shadow: inset 0 0 0 1px #c7d2fe;
 }
 
-.equation-chain__field::part(virtual-keyboard-toggle),
-.equation-chain__field::part(menu-toggle) {
-  display: none;
-}
-
-.equation-chain-node {
-  position: relative;
-}
-
-.equation-chain-node:focus-within .math-node__actions,
-.equation-chain-node--selected .math-node__actions {
-  display: flex;
-}
-
-.equation-chain-node [hidden] {
-  display: none;
-}
-
 .equation-chain__source {
   width: 8ch;
-  min-width: 4ch;
-  field-sizing: content;
-  padding: 0 0.25em;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.8em;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.25rem;
-  outline: none;
 }
 
 .equation-chain__source:focus {
@@ -1691,7 +1627,6 @@ details.spoiler[open]::details-content {
   width: 0.9rem;
   height: 0.9rem;
   padding: 0;
-  cursor: pointer;
   background: #737373;
   border: 2px solid #ffffff;
   border-radius: 50%;
@@ -1725,7 +1660,6 @@ details.spoiler[open]::details-content {
   align-items: center;
   width: 100%;
   padding: 0.4rem 0.75rem 0.4rem 0.4rem;
-  font: inherit;
   color: var(--color-text);
   text-align: left;
   background: transparent;
@@ -1767,9 +1701,4 @@ details.spoiler[open]::details-content {
   width: 100%;
   height: 100%;
   border: 0;
-}
-
-.add-answer:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
 }

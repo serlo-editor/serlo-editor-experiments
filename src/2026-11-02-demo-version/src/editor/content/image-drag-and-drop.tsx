@@ -7,14 +7,11 @@ import { array, boolean, number, object, richText, string, unit } from "../schem
 import type { ObjectHandle } from "../schema/object"
 import { pickAndUploadImage } from "../upload-image"
 import {
-  AddButton,
-  AnswerRow,
+  AnswerList,
   answerDefinition,
   emptyInlineText,
   ExtraAnswersPanel,
   FieldLabel,
-  insertAndFocus,
-  removeAndFocus,
   TaskField,
   taskDefinition,
 } from "./shared"
@@ -60,8 +57,9 @@ function ImageDragAndDropEditor({ handle }: { handle: ObjectHandle<typeof imageF
   const zonesVisible = handle.field("zonesVisible")
   const zones = handle.field("zones")
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selectedIndex = zones.children().findIndex((zone) => zone.field("id").get() === selectedId)
-  const selected = zones.children()[selectedIndex]
+  const zoneList = zones.children()
+  const selectedIndex = zoneList.findIndex((zone) => zone.field("id").get() === selectedId)
+  const selected = zoneList[selectedIndex]
 
   return (
     <div className="exercise">
@@ -117,7 +115,7 @@ function ImageDragAndDropEditor({ handle }: { handle: ObjectHandle<typeof imageF
       </label>
       <ZoneCanvas
         image={image.get()}
-        zones={zones.children()}
+        zones={zoneList}
         selectedId={selectedId}
         onSelect={setSelectedId}
         onCreate={(rect) => {
@@ -282,9 +280,6 @@ function ZonePanel({
   onRemove: () => void
 }) {
   const title = zone.field("title")
-  const answers = zone.field("answers")
-  const addAnswer = (index: number) =>
-    insertAndFocus(answers, index, emptyInlineText, (answer) => answer)
 
   return (
     <div className="zone-panel">
@@ -308,19 +303,7 @@ function ZonePanel({
         </button>
       </div>
       <p className="zone-panel__label">Richtige Antworten für diese Zone</p>
-      <ul className="answer-list">
-        {answers.map((answer, index) => (
-          <li key={answer.id}>
-            <AnswerRow
-              handle={answer}
-              onRemove={() => answers.remove(index)}
-              onEnter={() => addAnswer(index + 1)}
-              onDeleteEmpty={() => removeAndFocus(answers, index, (answer) => answer)}
-            />
-          </li>
-        ))}
-      </ul>
-      <AddButton onClick={() => addAnswer(answers.length)}>Antwort hinzufügen</AddButton>
+      <AnswerList answers={zone.field("answers")} addLabel="Antwort hinzufügen" />
     </div>
   )
 }

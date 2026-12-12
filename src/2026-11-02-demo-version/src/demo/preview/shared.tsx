@@ -1,12 +1,31 @@
 import clsx from "clsx"
 import { CheckCheck, RotateCcw } from "lucide-react"
 import { DOMSerializer } from "prosekit/pm/model"
-import { createContext, type DragEvent, useCallback, useContext, useEffect, useRef } from "react"
+import {
+  createContext,
+  type DragEvent,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 
 import { renderStaticRichText } from "../../editor/rich-text"
 import type { RichTextHandle } from "../../editor/schema/rich-text"
 
-export type CheckStatus = "unchecked" | "correct" | "incorrect" | "submitted"
+type AnswerStatus = "unchecked" | "correct" | "incorrect"
+export type CheckStatus = AnswerStatus | "submitted"
+
+export function useAnswerCheck() {
+  const [status, setStatus] = useState<AnswerStatus>("unchecked")
+  return {
+    status,
+    isChecked: status !== "unchecked",
+    check: (correct: boolean) => setStatus(correct ? "correct" : "incorrect"),
+    reset: () => setStatus("unchecked"),
+  }
+}
 
 /** a gap of the text, replaced by an empty element learners fill */
 export interface GapSlot {
@@ -15,7 +34,7 @@ export interface GapSlot {
 }
 
 /** one draggable answer, correct ones and decoys alike */
-export interface Chip {
+interface Chip {
   id: string
   text: string
 }
@@ -44,7 +63,6 @@ export function PreviewRichText({
     )
     const gaps = Array.from(fragment.querySelectorAll<HTMLElement>(".gap-mark"), (gap) => {
       const slot = document.createElement("span")
-      slot.className = "preview-slot"
       const answer = gap.textContent ?? ""
       gap.replaceWith(slot)
       return { answer, element: slot }
@@ -82,13 +100,10 @@ export function CheckBar({
   onCheck,
   onRetry,
   checkLabel = "Überprüfen",
-}: {
-  status: CheckStatus
-  canCheck: boolean
-  onCheck: () => void
-  onRetry: () => void
-  checkLabel?: string
-}) {
+}: { canCheck: boolean; onCheck: () => void; checkLabel?: string } & (
+  | { status: AnswerStatus; onRetry: () => void }
+  | { status: "unchecked" | "submitted"; onRetry?: never }
+)) {
   const report = useContext(CheckStatusListener)
   useEffect(() => report(status), [report, status])
 
@@ -117,7 +132,35 @@ export function CheckBar({
   )
 }
 
-/** Tapping moves the chip, dragging drops it on a target that reads `dropChipId`. */
+export function ChipPool({
+  chips,
+  disabled,
+  pickedId,
+  onTap,
+  onDrop,
+}: {
+  chips: Chip[]
+  disabled: boolean
+  pickedId?: string | null
+  onTap: (chipId: string) => void
+  /** chips dropped on the pool leave their target */
+  onDrop: (chipId: string) => void
+}) {
+  return (
+    <div className="chip-pool" aria-label="Antworten" {...dropTarget(onDrop)}>
+      {chips.map((chip) => (
+        <ChipButton
+          key={chip.id}
+          chip={chip}
+          disabled={disabled}
+          isPicked={chip.id === pickedId}
+          onClick={() => onTap(chip.id)}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function ChipButton({
   chip,
   disabled,
@@ -171,11 +214,13 @@ export function normalizeAnswer(text: string) {
 }
 
 /** Stable order per preview session, so chips do not jump around while answering. */
-export function shuffle<Item extends { id: string }>(items: Item[], seed: number): Item[] {
+export function useShuffledChips(answers: Chip[], extraAnswers: readonly string[]) {
+  const [seed] = useState(Math.random)
+  const chips = [...answers, ...extraAnswers.map((text, index) => ({ id: `extra:${index}`, text }))]
   const rank = (id: string) => {
     let hash = Math.floor(seed * 2 ** 31)
     for (const char of id) hash = (Math.imul(hash ^ char.charCodeAt(0), 2654435761) >>> 0) % 2 ** 31
     return hash
   }
-  return [...items].sort((a, b) => rank(a.id) - rank(b.id))
+  return chips.filter((chip) => chip.text.trim()).sort((a, b) => rank(a.id) - rank(b.id))
 }
