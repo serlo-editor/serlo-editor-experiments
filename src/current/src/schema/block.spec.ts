@@ -54,8 +54,12 @@ test("snapshots are independent of later edits to caller fields", () => {
   expect(snapshot.answers).toEqual(["First"])
 })
 
-test("each default block has a fresh identity", () => {
-  expect(choice.defaultValue().id).not.toBe(choice.defaultValue().id)
+test("default blocks have a fresh ID and each field's default value", () => {
+  const first = choice.defaultValue()
+  const second = choice.defaultValue()
+
+  expect(first).toEqual({ id: expect.any(String), type: "choice", question: "", answers: [""] })
+  expect(second.id).not.toBe(first.id)
 })
 
 test("rejects an empty block type", () => {

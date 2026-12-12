@@ -83,21 +83,31 @@ describeWithStores("store notifications", (getStore) => {
 
   test("each structural edit publishes one revision", () => {
     const store = getStore()
+    let notifications = 0
+    store.subscribe(() => {
+      notifications++
+      expect(store.getRevision()).toBe(notifications)
+    })
+
     const items = store.array.create([])
     const root = store.root.getOrCreate(() => store.map.create({ items }))
-    const revisions: number[] = []
-    store.subscribe(() => revisions.push(store.getRevision()))
+    expect(notifications).toBe(1)
 
     store.transact((write) => write.array.insert(items, 0, store.cell.create("Item")))
+    expect(notifications).toBe(2)
     store.transact((write) => write.array.remove(items, 0))
-    store.transact((write) => write.map.set(root, "title", store.cell.create("Title")))
-    store.transact((write) => write.map.remove(root, "title"))
-    store.transact((write) => write.root.save(store.cell.create("Replacement")))
+    expect(notifications).toBe(3)
 
-    expect(revisions).toEqual([2, 3, 4, 5, 6])
+    store.transact((write) => write.map.set(root, "title", store.cell.create("Title")))
+    expect(notifications).toBe(4)
+    store.transact((write) => write.map.remove(root, "title"))
+    expect(notifications).toBe(5)
+
+    store.transact((write) => write.root.save(store.cell.create("Replacement")))
+    expect(notifications).toBe(6)
   })
 
-  test("nested transactions publish only the final value", () => {
+  test("nested writes are readable immediately but publish only after the outer transaction", () => {
     const store = getStore()
     const cell = store.root.getOrCreate(() => store.cell.create("Initial"))
     const observed: JSONValue[] = []
@@ -106,10 +116,12 @@ describeWithStores("store notifications", (getStore) => {
     store.transact((write) => {
       write.cell.set(cell, "Outer")
       store.transact((inner) => inner.cell.set(cell, "Inner"))
-      write.cell.set(cell, "Final")
+
+      expect(store.cell.get(cell)).toBe("Inner")
+      expect(observed).toEqual([])
     })
 
-    expect(observed).toEqual(["Final"])
+    expect(observed).toEqual(["Inner"])
     expect(store.getRevision()).toBe(2)
   })
 

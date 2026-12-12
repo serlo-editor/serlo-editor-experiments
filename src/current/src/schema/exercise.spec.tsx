@@ -27,20 +27,27 @@ const question = exercise({
     </>
   ),
 })
+const product: SnapshotOf<typeof question> = { id: "product", type: "question", question: "6 × 7?" }
 const otherAnswer = taggedObject({ type: "other", fields: { response: string() } })
 const otherFeedback = taggedObject({ type: "other", fields: { comment: string() } })
 const answersSchema = record(discriminatedUnion([question.answer, otherAnswer]))
 const feedbacksSchema = record(discriminatedUnion([question.feedback, otherFeedback]))
 
 test.each([
-  [EditorMode.EditingContent, "editing-content: What?"],
-  [EditorMode.Answering, "answering: What? Answer: 42"],
-  [EditorMode.GivingFeedback, "giving-feedback: What? Answer: 42 Feedback: Reviewed"],
-  [EditorMode.ViewingFeedback, "viewing-feedback: What? Answer: 42 Feedback: Reviewed"],
-])("%s shows only the fields available in that mode", (mode, expected) => {
+  [EditorMode.EditingContent, "editing-content: 6 × 7?"],
+  [EditorMode.Answering, "answering: 6 × 7? Answer: 42"],
+  [EditorMode.GivingFeedback, "giving-feedback: 6 × 7? Answer: 42 Feedback: Reviewed"],
+  [EditorMode.ViewingFeedback, "viewing-feedback: 6 × 7? Answer: 42 Feedback: Reviewed"],
+])("%s shows only the current exercise's permitted fields", (mode, expected) => {
   const { html } = renderExercise(mode, {
-    answers: { task: { type: "question", response: "42" } },
-    feedbacks: { task: { type: "question", comment: "Reviewed" } },
+    answers: {
+      sum: { type: "question", response: "12" },
+      product: { type: "question", response: "42" },
+    },
+    feedbacks: {
+      sum: { type: "question", comment: "Try again" },
+      product: { type: "question", comment: "Reviewed" },
+    },
   })
 
   expect(html).toBe(expected)
@@ -49,38 +56,40 @@ test.each([
 test("answering creates a missing answer but no feedback", () => {
   const { answers, feedbacks } = renderExercise(EditorMode.Answering)
 
-  expect(answers).toEqual({ task: { type: "question", response: "" } })
+  expect(answers).toEqual({ product: { type: "question", response: "" } })
   expect(feedbacks).toEqual({})
 })
 
 test("viewing feedback persists missing answers and feedback", () => {
   const { answers, feedbacks } = renderExercise(EditorMode.ViewingFeedback)
 
-  expect(answers).toEqual({ task: { type: "question", response: "" } })
-  expect(feedbacks).toEqual({ task: { type: "question", comment: "" } })
+  expect(answers).toEqual({ product: { type: "question", response: "" } })
+  expect(feedbacks).toEqual({ product: { type: "question", comment: "" } })
 })
 
 test.each([
   { response: "42", comment: "Correct" },
-  { response: "Other", comment: "" },
+  { response: "41", comment: "" },
 ])("giving feedback for '$response' stores the grade or the default", ({ response, comment }) => {
   const { feedbacks } = renderExercise(EditorMode.GivingFeedback, {
-    answers: { task: { type: "question", response } },
+    answers: { product: { type: "question", response } },
   })
 
-  expect(feedbacks).toEqual({ task: { type: "question", comment } })
+  expect(feedbacks).toEqual({ product: { type: "question", comment } })
 })
 
 test("rejects an answer belonging to another exercise", () => {
   expect(() =>
-    renderExercise(EditorMode.Answering, { answers: { task: { type: "other", response: "42" } } }),
+    renderExercise(EditorMode.Answering, {
+      answers: { product: { type: "other", response: "42" } },
+    }),
   ).toThrow(Error)
 })
 
 test("rejects feedback belonging to another exercise", () => {
   expect(() =>
     renderExercise(EditorMode.ViewingFeedback, {
-      feedbacks: { task: { type: "other", comment: "Incorrect" } },
+      feedbacks: { product: { type: "other", comment: "Incorrect" } },
     }),
   ).toThrow(Error)
 })
@@ -100,11 +109,7 @@ function renderExercise(
     schema: question,
     answersSchema,
     feedbacksSchema,
-    initialSnapshot: {
-      content: { id: "task", type: "question", question: "What?" },
-      answers,
-      feedbacks,
-    },
+    initialSnapshot: { content: product, answers, feedbacks },
   })
   try {
     const html = renderToStaticMarkup(

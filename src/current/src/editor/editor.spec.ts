@@ -5,20 +5,33 @@ import { FlatDocumentStore } from "@editor/store"
 
 import { Editor, EditorMode } from "./editor.ts"
 
-test("editor starts with schema defaults and publishes content and mode changes", () => {
+test("editing default content notifies subscribers until they unsubscribe", () => {
+  const editor = new Editor({ schema: string() })
+  const observed: string[] = []
+  const unsubscribe = editor.subscribe(() => observed.push(editor.content.snapshot()))
+  expect(editor.content.snapshot()).toBe("")
+
+  editor.content.set("Draft")
+  unsubscribe()
+  editor.content.set("Published")
+
+  expect(observed).toEqual(["Draft"])
+  expect(editor.content.snapshot()).toBe("Published")
+  expect(editor.getRevision()).toBe(2)
+  editor.dispose()
+})
+
+test("setting the same mode twice publishes only one change", () => {
   const editor = new Editor({ schema: string() })
   const observed: EditorMode[] = []
   editor.subscribe(() => observed.push(editor.mode))
-
-  expect(editor.content.snapshot()).toBe("")
   expect(editor.mode).toBe(EditorMode.EditingContent)
 
-  editor.content.set("Updated")
+  editor.setMode(EditorMode.Answering)
   editor.setMode(EditorMode.Answering)
 
-  expect(editor.content.snapshot()).toBe("Updated")
-  expect(observed).toEqual([EditorMode.EditingContent, EditorMode.Answering])
-  expect(editor.getRevision()).toBe(2)
+  expect(observed).toEqual([EditorMode.Answering])
+  expect(editor.getRevision()).toBe(1)
   editor.dispose()
 })
 

@@ -29,6 +29,7 @@ describeWithStores("array schemas", (getStore) => {
 
     root.remove(0)
 
+    expect(root.length).toBe(1)
     expect(root.snapshot()).toEqual(["Grace"])
   })
 })

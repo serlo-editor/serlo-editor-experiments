@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { setImmediate } from "node:timers/promises"
 
 import { richTextDefinition, type RichTextJSON } from "@editor/rich-text"
 import { array, openRoot, richText } from "@editor/schema"
@@ -7,7 +8,7 @@ import { mountEditor, useTestDom } from "@editor/test-utils/dom"
 import { createPeer } from "@editor/test-utils/yjs-peer"
 import { TextSelection } from "prosekit/pm/state"
 
-import { FlatDocumentStore } from "./index.ts"
+import { type DocumentStore, FlatDocumentStore } from "./index.ts"
 
 const options = { definition: richTextDefinition.inline({ marks: { bold: true } }) }
 const schema = richText(options)
@@ -25,22 +26,24 @@ test("headless flat editors publish only changes to content", async () => {
   const observed: RichTextJSON[] = []
   store.subscribe(() => observed.push(root.snapshot()))
 
+  const replaced = nextChange(store)
   editor.setContent(content("Changed"))
-  await Promise.resolve()
+  await replaced
   expect(observed).toEqual([content("Changed")])
 
   editor.setContent(content("Changed"))
   editor.updateState(
     editor.state.apply(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 2))),
   )
-  await Promise.resolve()
+  await setImmediate()
   expect(observed).toEqual([content("Changed")])
 
+  const inserted = nextChange(store)
   editor.exec((state, dispatch) => {
     dispatch?.(state.tr.insertText("!", 1))
     return true
   })
-  await Promise.resolve()
+  await inserted
   expect(observed).toEqual([content("Changed"), content("!Changed")])
   store.dispose()
 })
@@ -56,19 +59,21 @@ describe("mounted rich-text editors", () => {
       const observed: RichTextJSON[] = []
       store.subscribe(() => observed.push(root.snapshot()))
 
+      const typed = nextChange(store)
       editor.view.dispatch(editor.state.tr.insertText("!", 3))
-      await Promise.resolve()
+      await typed
       expect(observed).toEqual([content("Hi!")])
 
       const revision = store.getRevision()
       editor.view.dispatch(
         editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, 4)),
       )
-      await Promise.resolve()
+      await setImmediate()
       expect(store.getRevision()).toBe(revision)
 
+      const formatted = nextChange(store)
       editor.view.dispatch(editor.state.tr.addMark(1, 4, editor.schema.marks.bold!.create()))
-      await Promise.resolve()
+      await formatted
       expect(observed).toEqual([
         content("Hi!"),
         {
@@ -160,12 +165,34 @@ describe("mounted rich-text editors", () => {
     editor.focus()
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, 3)))
     bob.syncPresenceFrom(alice)
-    await Bun.sleep(0)
 
-    expect(matching.view.dom.textContent).toContain("Alice")
+    await waitForText(matching.view.dom, "Alice")
     expect(sibling.view.dom.textContent).not.toContain("Alice")
   })
 })
+
+function nextChange(store: Pick<DocumentStore, "subscribe">) {
+  return new Promise<void>((resolve) => {
+    const unsubscribe = store.subscribe(() => {
+      unsubscribe()
+      resolve()
+    })
+  })
+}
+
+function waitForText(element: HTMLElement, text: string) {
+  return new Promise<void>((resolve) => {
+    const observer = new MutationObserver(check)
+    observer.observe(element, { childList: true, characterData: true, subtree: true })
+    check()
+
+    function check() {
+      if (!element.textContent.includes(text)) return
+      observer.disconnect()
+      resolve()
+    }
+  })
+}
 
 function content(text: string): RichTextJSON {
   return { type: "doc", content: [{ type: "inlineBlock", content: [{ type: "text", text }] }] }

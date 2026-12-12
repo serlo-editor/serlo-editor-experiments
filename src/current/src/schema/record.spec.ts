@@ -43,8 +43,10 @@ describeWithStores("record schemas", (getStore) => {
   test.each(["", "__proto__", "constructor"])("treats %j as an ordinary key", (key) => {
     const answers = openRoot(getStore(), record(string()), {})
 
-    answers.getOrCreate(key, () => "Stored")
-    expect(answers.snapshot()).toEqual({ [key]: "Stored" })
+    expect(answers.getOrCreate(key, () => "Initial").get()).toBe("Initial")
+
+    answers.set(key, "Revised")
+    expect(answers.snapshot()).toEqual({ [key]: "Revised" })
 
     answers.remove(key)
     expect(answers.snapshot()).toEqual({})

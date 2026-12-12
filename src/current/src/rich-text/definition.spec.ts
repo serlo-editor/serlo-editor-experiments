@@ -8,18 +8,23 @@ test.each([
   { name: "bold", marks: { bold: true }, mark: { type: "bold" } },
   { name: "italic", marks: { italic: true }, mark: { type: "italic" } },
   { name: "gap", marks: { gap: true }, mark: { type: "gap", attrs: { id: "gap-1" } } },
-])("supports configured $name marks", ({ marks, mark }) => {
+])("imports $name marks only when enabled", ({ marks, mark }) => {
+  const defaultContent = {
+    type: "doc",
+    content: [{ type: "inlineBlock", content: [{ type: "text", text: "Marked", marks: [mark] }] }],
+  }
   const editor = createEditor({
     extension: defineRichTextExtension(richTextDefinition.inline({ marks })),
-    defaultContent: {
-      type: "doc",
-      content: [
-        { type: "inlineBlock", content: [{ type: "text", text: "Marked", marks: [mark] }] },
-      ],
-    },
+    defaultContent,
   })
 
-  expect(editor.getDocJSON().content?.[0]?.content?.[0]?.marks).toEqual([mark])
+  expect(editor.getDocJSON()).toEqual(defaultContent)
+  expect(() =>
+    createEditor({
+      extension: defineRichTextExtension(richTextDefinition.inline()),
+      defaultContent,
+    }),
+  ).toThrow(RangeError)
 })
 
 test("supports headings with a default level", () => {
