@@ -100,7 +100,8 @@
   flex-direction: column;
   gap: 2.5rem;
   height: 100%;
-  padding: 1.75rem 1.5rem 0;
+  --screen-padding: 1.5rem;
+  padding: 1.75rem var(--screen-padding) 0;
   clip-path: inset(0 round calc(2.5rem - 6px));
   font-size: 1.25rem;
   line-height: 1.4;
@@ -121,6 +122,7 @@
 
 @container (max-width: 360px) {
   .screen {
-    padding: 1.5rem 1rem 0;
+    --screen-padding: 1rem;
+    padding-top: 1.5rem;
   }
 }

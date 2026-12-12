@@ -16,109 +16,139 @@ import {
 const question = exercise({
   unit: { type: "question", fields: { question: string() } },
   answer: { fields: { response: string() } },
-  feedback: { fields: { comment: string() } },
-  grade: (_unit, answer) =>
-    answer.response.get() === "42" ? { type: "question", comment: "Correct" } : null,
-  render: ({ unit, answer, feedback, mode }) => (
+  feedback: { fields: {} },
+  hasAnswer: (_, answer) => !!answer.response.trim(),
+  grade: (_, answer) => (answer.response === "?" ? null : { correct: answer.response === "42" }),
+  render: ({ unit, answer, feedback }) => (
     <>
-      {mode}: {unit.question.get()}
-      {answer && ` Answer: ${answer.response.get()}`}
-      {feedback && ` Feedback: ${feedback.comment.get()}`}
+      {unit.question.get()} {answer?.response} {feedback?.teacherComment}
     </>
   ),
 })
-const product: SnapshotOf<typeof question> = { id: "product", type: "question", question: "6 × 7?" }
-const otherAnswer = taggedObject({ type: "other", fields: { response: string() } })
-const otherFeedback = taggedObject({ type: "other", fields: { comment: string() } })
-const answersSchema = record(discriminatedUnion([question.answer, otherAnswer]))
-const feedbacksSchema = record(discriminatedUnion([question.feedback, otherFeedback]))
+const product: SnapshotOf<typeof question> = {
+  id: "product",
+  type: "question",
+  question: "6 × 7?",
+  interaction: { type: "individual", maxAttempts: 2 },
+}
+const other = taggedObject({ type: "other", fields: {} })
+const answersSchema = record(discriminatedUnion([question.answer, other]))
+const feedbacksSchema = record(discriminatedUnion([question.feedback, other]))
 
-test.each([
-  [EditorMode.EditingContent, "editing-content: 6 × 7?"],
-  [EditorMode.Answering, "answering: 6 × 7? Answer: 42"],
-  [EditorMode.GivingFeedback, "giving-feedback: 6 × 7? Answer: 42 Feedback: Reviewed"],
-  [EditorMode.ViewingFeedback, "viewing-feedback: 6 × 7? Answer: 42 Feedback: Reviewed"],
-])("%s shows only the current exercise's permitted fields", (mode, expected) => {
-  const { html } = renderExercise(mode, {
-    answers: {
-      sum: { type: "question", response: "12" },
-      product: { type: "question", response: "42" },
+test.each(Object.values(EditorMode))(
+  "rendering %s neither creates learner data nor grades an answer",
+  (mode) => {
+    const editor = open(mode)
+    const render = () =>
+      renderToStaticMarkup(
+        <EditorContext.Provider value={editor}>
+          <BlockView value={editor.content} />
+        </EditorContext.Provider>,
+      )
+    expect(render()).toContain("6 × 7?")
+    expect(editor.learnerSnapshot()).toEqual({ answers: {}, feedbacks: {}, attempts: {} })
+    editor.answers.set("product", { type: "question", response: "42" })
+    const html = render()
+    if (mode === EditorMode.EditingContent || mode === EditorMode.ReadOnly)
+      expect(html).not.toContain("42")
+    else expect(html).toContain("42")
+    expect(editor.feedbacks.snapshot()).toEqual({})
+    expect(editor.attempts.snapshot()).toEqual({})
+    editor.dispose()
+  },
+)
+
+test("answering, checking and retrying recheck live permissions and publish coherent learner data", () => {
+  const editor = open(EditorMode.Answering)
+  const actions = editor.content.operations(editor)
+  const answer = actions.answerExercise
+  expect(actions.checkExercise("individual")).toBe(false)
+  answer({ response: " " })
+  expect(actions.canCheck("individual")).toBe(false)
+  answer({ response: "?" })
+  expect(actions.checkExercise("individual")).toBe(false)
+  answer({ response: "41" })
+  expect(actions.checkExercise("collective")).toBe(false)
+  expect(editor.attempts.snapshot()).toEqual({})
+  const changes: unknown[] = []
+  const stop = editor.subscribe(() => changes.push(editor.learnerSnapshot()))
+  expect(actions.checkExercise("individual")).toBe(true)
+  expect(answer({ response: "42" })).toBe(false)
+  expect(actions.checkExercise("individual")).toBe(false)
+  expect(actions.retryExercise()).toBe(true)
+  stop()
+  expect(changes).toEqual([
+    {
+      answers: { product: { type: "question", response: "41" } },
+      feedbacks: {
+        product: { type: "question", evaluation: { correct: false }, teacherComment: "" },
+      },
+      attempts: { product: 1 },
     },
-    feedbacks: {
-      sum: { type: "question", comment: "Try again" },
-      product: { type: "question", comment: "Reviewed" },
-    },
+    { answers: {}, feedbacks: {}, attempts: { product: 1 } },
+  ])
+  editor.setMode(EditorMode.ViewingFeedback)
+  expect(answer({ response: "42" })).toBe(false)
+  editor.setMode(EditorMode.Answering)
+  answer({ response: "42" })
+  actions.checkExercise("individual")
+  const reopened = open(EditorMode.Answering, editor.learnerSnapshot())
+  const restored = reopened.content.operations(reopened)
+  expect(restored.feedback()?.evaluation).toEqual({ correct: true })
+  expect(restored.attemptsRemaining()).toBe(0)
+  expect(restored.retryExercise()).toBe(false)
+  expect(restored.answerExercise({ response: "1" })).toBe(false)
+  reopened.dispose()
+  editor.dispose()
+})
+
+test("only explicit teacher evaluation counts, preserving comments", () => {
+  const editor = open(EditorMode.Answering)
+  const actions = editor.content.operations(editor)
+  actions.answerExercise({ response: "42" })
+  expect(actions.evaluate(true)).toBe(false)
+  editor.setMode(EditorMode.GivingFeedback)
+  actions.comment("Well explained")
+  expect(actions.feedback()?.evaluation).toBeNull()
+  expect(editor.attempts.snapshot()).toEqual({})
+  expect(actions.evaluate()).toBe(true)
+  expect(actions.feedback()).toEqual({
+    type: "question",
+    teacherComment: "Well explained",
+    evaluation: { correct: true },
   })
-
-  expect(html).toBe(expected)
+  actions.comment("Good")
+  editor.setMode(EditorMode.ViewingFeedback)
+  expect(actions.comment("Overwritten")).toBe(false)
+  expect(actions.retryExercise()).toBe(false)
+  expect(editor.attempts.snapshot()).toEqual({ product: 1 })
+  editor.dispose()
 })
 
-test("answering creates a missing answer but no feedback", () => {
-  const { answers, feedbacks } = renderExercise(EditorMode.Answering)
-
-  expect(answers).toEqual({ product: { type: "question", response: "" } })
-  expect(feedbacks).toEqual({})
-})
-
-test("viewing feedback persists missing answers and feedback", () => {
-  const { answers, feedbacks } = renderExercise(EditorMode.ViewingFeedback)
-
-  expect(answers).toEqual({ product: { type: "question", response: "" } })
-  expect(feedbacks).toEqual({ product: { type: "question", comment: "" } })
-})
-
-test.each([
-  { response: "42", comment: "Correct" },
-  { response: "41", comment: "" },
-])("giving feedback for '$response' stores the grade or the default", ({ response, comment }) => {
-  const { feedbacks } = renderExercise(EditorMode.GivingFeedback, {
-    answers: { product: { type: "question", response } },
+test("rejects learner data belonging to another exercise type", () => {
+  const editor = open(EditorMode.Answering, {
+    answers: { product: { type: "other" } },
+    feedbacks: { product: { type: "other" } },
   })
-
-  expect(feedbacks).toEqual({ product: { type: "question", comment } })
+  const actions = editor.content.operations(editor)
+  expect(actions.answer).toThrow(TypeError)
+  expect(actions.feedback).toThrow(TypeError)
+  editor.dispose()
 })
 
-test("rejects an answer belonging to another exercise", () => {
-  expect(() =>
-    renderExercise(EditorMode.Answering, {
-      answers: { product: { type: "other", response: "42" } },
-    }),
-  ).toThrow(Error)
-})
-
-test("rejects feedback belonging to another exercise", () => {
-  expect(() =>
-    renderExercise(EditorMode.ViewingFeedback, {
-      feedbacks: { product: { type: "other", comment: "Incorrect" } },
-    }),
-  ).toThrow(Error)
-})
-
-function renderExercise(
+function open(
   mode: EditorMode,
-  {
-    answers = {},
-    feedbacks = {},
-  }: {
-    answers?: SnapshotOf<typeof answersSchema>
-    feedbacks?: SnapshotOf<typeof feedbacksSchema>
-  } = {},
+  data: {
+    answers: SnapshotOf<typeof answersSchema>
+    feedbacks: SnapshotOf<typeof feedbacksSchema>
+    attempts?: Readonly<Record<string, number>>
+  } = { answers: {}, feedbacks: {} },
 ) {
-  const editor = new Editor({
+  return new Editor({
     mode,
     schema: question,
     answersSchema,
     feedbacksSchema,
-    initialSnapshot: { content: product, answers, feedbacks },
+    initialSnapshot: { content: product, ...data },
   })
-  try {
-    const html = renderToStaticMarkup(
-      <EditorContext.Provider value={editor}>
-        <BlockView value={editor.content} />
-      </EditorContext.Provider>,
-    )
-    return { html, answers: editor.answers.snapshot(), feedbacks: editor.feedbacks.snapshot() }
-  } finally {
-    editor.dispose()
-  }
 }

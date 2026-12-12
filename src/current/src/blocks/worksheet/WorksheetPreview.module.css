@@ -1,0 +1,13 @@
+.workspace [data-scroll-sync] {
+  height: max(46rem, calc(100dvh - 7rem));
+}
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-size: 1rem;
+  text-align: center;
+}
+.release {
+  composes: primary from "../../schema/ExerciseControls.module.css";
+}

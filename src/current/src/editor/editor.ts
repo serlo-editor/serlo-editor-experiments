@@ -1,5 +1,7 @@
 import {
   type AnySchema,
+  cell,
+  type Interaction,
   object,
   openRoot,
   record,
@@ -9,6 +11,7 @@ import {
   type TaggedObjectDefinition,
   type BlockDefinition,
 } from "@editor/schema"
+import { practice } from "@editor/schema/interaction"
 import { FlatDocumentStore, type DocumentStore, type NodeRefs } from "@editor/store"
 
 export enum EditorMode {
@@ -16,8 +19,17 @@ export enum EditorMode {
   Answering = "answering",
   GivingFeedback = "giving-feedback",
   ViewingFeedback = "viewing-feedback",
+  ReadOnly = "read-only",
 }
 
+const attemptsSchema = record(
+  cell(
+    "attempt count",
+    (value): value is number =>
+      typeof value === "number" && Number.isSafeInteger(value) && value >= 0,
+    0,
+  ),
+)
 const emptySection = record(taggedObject({ type: "empty", fields: {} }))
 type EmptySection = typeof emptySection
 // Bare Editor exposes shared section operations; concrete editors retain inferred schemas.
@@ -27,7 +39,12 @@ type InitialSnapshot<
   Content extends AnySchema,
   Answers extends AnySchema,
   Feedbacks extends AnySchema,
-> = { content: SnapshotOf<Content>; answers: SnapshotOf<Answers>; feedbacks: SnapshotOf<Feedbacks> }
+> = {
+  content: SnapshotOf<Content>
+  answers: SnapshotOf<Answers>
+  feedbacks: SnapshotOf<Feedbacks>
+  attempts?: SnapshotOf<typeof attemptsSchema>
+}
 
 type SectionOptions<
   Content extends AnySchema,
@@ -48,6 +65,12 @@ export type EditorOptions<
 > = {
   schema: ContentSchema
   mode?: EditorMode
+  defaultInteraction?: (content: StoredValueOf<ContentSchema>) => Interaction
+  onSubmit?: (data: {
+    answers: SnapshotOf<AnswersSchema>
+    feedbacks: SnapshotOf<FeedbacksSchema>
+    attempts: SnapshotOf<typeof attemptsSchema>
+  }) => void
   /** External stores remain owned by the caller. */
   store?: DocumentStore<Refs>
 } & ([EmptySection, EmptySection] extends [AnswersSchema, FeedbacksSchema]
@@ -71,6 +94,10 @@ export class Editor<
   readonly content: StoredValueOf<ContentSchema>
   readonly answers: StoredValueOf<AnswersSchema>
   readonly feedbacks: StoredValueOf<FeedbacksSchema>
+  readonly attempts: StoredValueOf<typeof attemptsSchema>
+  readonly batch: <Result>(commit: () => Result) => Result
+  readonly defaultInteraction: () => Interaction
+  readonly requestSubmission: (() => void) | undefined
   private readonly ownedStore: FlatDocumentStore | undefined
   private currentMode: EditorMode
   private revision = 0
@@ -91,10 +118,16 @@ export class Editor<
       }
       const root = openRoot(
         store,
-        object({ content: schema, answers: answersSchema, feedbacks: feedbacksSchema }),
-        initialSnapshot,
+        object({
+          content: schema,
+          answers: answersSchema,
+          feedbacks: feedbacksSchema,
+          attempts: attemptsSchema,
+        }),
+        { attempts: {}, ...initialSnapshot },
       )
-      return { root, unsubscribe: store.subscribe(() => this.publish()) }
+      const batch = <Result>(commit: () => Result) => store.transact(() => commit())
+      return { root, batch, unsubscribe: store.subscribe(() => this.publish()) }
     }
     let opened: ReturnType<typeof open>
     if (options.store) {
@@ -108,7 +141,27 @@ export class Editor<
     // Without explicit section schemas, EditorOptions requires the default empty sections.
     this.answers = opened.root.answers as StoredValueOf<AnswersSchema>
     this.feedbacks = opened.root.feedbacks as StoredValueOf<FeedbacksSchema>
+    this.attempts = opened.root.attempts
+    this.batch = opened.batch
+    this.defaultInteraction = () => options.defaultInteraction?.(this.content) ?? practice
+    const { onSubmit } = options
+    if (onSubmit)
+      this.requestSubmission = () => {
+        if (this.mode === EditorMode.Answering) onSubmit(this.learnerSnapshot())
+      }
     this.unsubscribe = opened.unsubscribe
+  }
+
+  learnerSnapshot(): {
+    answers: SnapshotOf<AnswersSchema>
+    feedbacks: SnapshotOf<FeedbacksSchema>
+    attempts: SnapshotOf<typeof attemptsSchema>
+  } {
+    return {
+      answers: this.answers.snapshot(),
+      feedbacks: this.feedbacks.snapshot(),
+      attempts: this.attempts.snapshot(),
+    }
   }
 
   get mode(): EditorMode {
