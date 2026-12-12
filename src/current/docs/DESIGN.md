@@ -1,15 +1,53 @@
 # Editor design guide for coding agents
 
-Use this guide as the **source of truth for appearance and interaction**. It covers the editor, learning content and feedback, not the surrounding application. The values and layouts below are defaults. Preserve the interaction rules and accessibility requirements when adapting them to different containers or host themes.
+This guide explains design decisions for the editor, learning content and feedback, not the surrounding application. Use it alongside working examples. **A detail missing from this guide is not permission to remove it.**
 
 **Design for two different tasks.** A teacher should be able to build an exercise without knowing how the editor works. A learner should see the material, understand what to do next and recognize the result. Use labeled forms for authoring and direct interaction for learning. Keep the content recognizable across both views; do not make them pixel-identical.
+
+## Which reference to follow
+
+When sources conflict, use this order:
+
+1. Explicit requirements of the current task.
+2. Accessibility and interaction requirements in this guide.
+3. Intentional design decisions documented here, including departures from the demo.
+4. Approved [shared components](../src/blocks/shared-components/) and their gallery stories.
+5. The [November demo](../../2026-11-02-demo-version/) for visual details and interactions not covered locally.
+6. The closest related pattern and the visual defaults below for genuinely new UI.
+
+First check whether there is a conflict at all. A white learner surface **inside a phone frame** satisfies both the surface description and the demo. Do not assume a difference in current code was intentional. If a material conflict remains unresolved, ask before replacing an established design.
 
 ## Before changing UI
 
 1. Identify who is acting, what they can change and which states they need to see. Check the corresponding author **and** learner views, even if changing only one.
-2. Start with the layout below. Apply the relevant exercise or rich-content pattern. Decide what changes on focus, selection, submission, feedback and reset before styling the resting state.
-3. Reuse local components and semantic tokens. Co-locate `.module.css` files with components, use scoped classes and keep theme defaults on the editor root. Do not style the host page.
-4. For an unrepresented state, extend the closest pattern in this guide. Prefer discoverability over minimalism and accessibility over visual fidelity. Explain material departures; do not redesign unrelated UI.
+2. Find the closest local component, its `*.stories.tsx` examples and its styles. For patterns without an approved local example, inspect the relevant demo files below. Follow the repository's rules for reading other experiments: if the task does not link or authorize the demo, ask before opening it.
+3. Compare layout, markup, styles and behavior. Use the rendered example when available; otherwise check the source and verify the resulting DOM, computed styles and interactions in a browser. Decide what changes on focus, selection, submission, feedback and reset before styling the resting state.
+4. Reuse local components and [theme tokens](../src/editor/SerloEditor.module.css). When a pattern repeats, share its implementation and add gallery stories for meaningfully different states. Once approved, use those stories as the reference instead of repeatedly consulting the demo.
+5. Explain material departures. Do not redesign unrelated UI or remove existing behavior just because a reference does not show it.
+
+### Reference implementation index
+
+Paths below are relative to [the demo's `src/` directory](../../2026-11-02-demo-version/src/). Read only the relevant rows. For an exercise, pair its authoring and learner files with the shared styles.
+
+| Pattern                                                  | Files                                                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Theme, fields, rich content and exercise controls        | `editor/styles.css`                                                                           |
+| Workspace, phone frame, preview reset and learner styles | `demo/App.tsx`, `demo/Preview.tsx`, `demo/styles.css`                                         |
+| Standalone text, rich-text fields and toolbar            | `editor/content/index.tsx`, `editor/components/RichText.tsx`, `editor/components/Toolbar.tsx` |
+| Static rich content and galleries                        | `editor/rich-text/static.ts`                                                                  |
+| Badges, prompts, answer rows and check bar               | `editor/components/ExerciseBadge.tsx`, `editor/content/shared.tsx`, `demo/preview/shared.tsx` |
+| Single and multiple choice                               | `editor/content/choice.tsx`, `demo/preview/choice.tsx`                                        |
+| Text input and free text                                 | `editor/content/text-input.tsx`, `editor/content/free-text.tsx`, `demo/preview/text.tsx`      |
+| Typed and drag-and-drop gaps                             | `editor/content/blanks.tsx`, `demo/preview/blanks.tsx`                                        |
+| Image drag and drop                                      | `editor/content/image-drag-and-drop.tsx`, `demo/preview/image-drag-and-drop.tsx`              |
+| Interactive video                                        | `editor/content/interactive-video.tsx`, `demo/preview/interactive-video.tsx`                  |
+
+### Intentional departures from the demo
+
+- **Implementation:** reproduce the experience, not the demo's architecture, state management or global CSS. Follow [component styling conventions](COMPONENT_STYLING.md): co-locate `.module.css` files, scope classes and keep theme defaults on the editor root. Do not style the host page.
+- **Embedding:** respond to available container space, not browser width. Keep device framing and width constraints out of published content.
+- **Accessibility:** prefer accessible controls over visual fidelity. Make help available without hover, support keyboard and non-drag operation, manage focus, respect reduced motion and convey feedback without color alone.
+- **Activity rules:** the demo illustrates local self-checking. Do not apply it to graded or reviewer-led workflows unless the activity calls for it.
 
 ## Reference layout: single choice
 
@@ -64,7 +102,9 @@ Light borders and tints are not sufficient on their own for focus, control ident
 
 ## Authoring
 
-Lead with a small, unboxed accent type label (0.85rem, medium) and contextual help. Follow with labeled sections such as **Aufgabenstellung** and **Antworten**. Explain unfamiliar rules in a short hint directly beneath the label. Use the interface language and familiar terms, not schema or plugin names. Placeholders and tooltips supplement labels; they do not replace them.
+**Standalone text** starts with the rich-text field itself. Give it an accessible name, but do not add an exercise badge, type heading or help button by default. Learners see only the formatted content.
+
+**Exercises** lead with a small, unboxed accent type label (0.85rem, medium) and contextual help. Follow with labeled sections such as **Aufgabenstellung** and **Antworten**. Explain unfamiliar rules in a short hint directly beneath the label. Use the interface language and familiar terms, not schema or plugin names. Placeholders and tooltips supplement labels; they do not replace them.
 
 ### Rich-text fields
 
@@ -82,7 +122,7 @@ For choice exercises, leave 16px between the field and a trailing slot about 6re
 
 ## Learning and feedback
 
-Use a small outlined, muted type pill (0.75rem, bold) with contextual help, then the prompt or instruction, response controls and the next action. Omit empty draft options and empty prompts, but keep prompts consisting only of a formula or image. Never expose authoring labels, solution marks or the answer key while answering.
+For exercises, use a small outlined, muted type pill (0.75rem, bold) with contextual help, then the prompt or instruction, response controls and the next action. Omit empty draft options and empty prompts, but keep prompts consisting only of a formula or image. Never expose authoring labels, solution marks or the answer key while answering.
 
 **Keep focus, selection and evaluation independent.** For example, a chosen answer has a checked input, lavender fill and accent border. Keyboard focus adds an outer ring. Only after checking does the response take a green or peach tint. Keep the learner’s choice recognizable and pair the result with accessible feedback. Do not highlight unchosen solutions by default.
 
@@ -131,13 +171,23 @@ Preserve reading order, hierarchy and mathematical meaning. Replace editing affo
 - **Math:** edit inline or centered display formulas with compact actions floating above the selection. Typeset the result without editing chrome. Align equation chains at relation signs and separate operations with a vertical rule.
 - **Media:** use compact thumbnail and source controls while editing. Join consecutive image cards under **Galerie**; show a horizontal, scrollable strip on a light tint for learners. Keep essential diagram details visible. Render responsive embeds at their natural proportions (video 16:9, GeoGebra 4:3).
 
-## Preview, embedding and review
+## Live preview and embedding
 
-Preview uses the learner presentation with an isolated attempt. Author edits update the preview; answering, retrying or resetting the preview must not modify authored content or real submissions. Put a named reset button beside the preview heading, outside the learner content.
+Preview uses the learner presentation with an isolated attempt. Author edits update the preview; answering, retrying or resetting the preview must not modify authored content or real submissions.
 
-When showing both views, use equal columns with white authoring on the left and a warm off-white preview workspace on the right. Center a white learner surface in the preview. For a compact preview, start at a maximum width of 27rem with 24px side padding, reducing to 16px in narrow spaces. Do not impose that width on published content. Stack the panes when they no longer fit side by side (around 800px of available width). Respond to the container, not the browser window.
+### Workspace and mobile phone
 
-Before finishing a UI change, exercise the affected views in a browser:
+- **Layout:** use equal columns with white authoring on the left and a warm off-white preview workspace on the right. Separate them with a thin divider. Stack authoring above preview when they no longer fit side by side (around 800px of available container width).
+- **Header:** place the preview heading and a named circular reset button together above the phone, outside the learner content. Reset only the preview attempt.
+- **Phone frame:** center a recognizable mobile phone in the preview workspace, not a plain white card. Start with `width: 100%`, `max-width: 27rem`, `height: 42rem`, a `6px` dark gray (`#404040`) bezel and `2.5rem` corner radius. Preserve the two decorative side buttons on the left. Keep them out of the focus order and accessibility tree.
+- **Screen:** clip the white screen to the inside of the rounded bezel. Scroll learner content inside the screen, keeping the frame and preview header outside that scroll area. Use 24px side padding, reducing to 16px in narrow spaces. Keep the self-check bar at the bottom of the screen and video sheets within it.
+- **Embedding:** adapt device dimensions to the available space without clipping controls or shrinking text. The frame belongs to the live preview, never to the block itself or published learner content.
+
+## Browser review
+
+Use the [gallery and browser test guide](E2E_TESTS.md). Compare the affected views against the chosen reference in wide and narrow containers. Check observable behavior, not just the resting appearance:
+
+- [ ] Key visual details match the reference or have an explained reason to differ. For live preview, verify the phone frame, internal scrolling, reset and stacked layout.
 
 - [ ] A teacher can discover common actions without hover, shortcuts or technical instructions. Empty, loading and error states give a useful next step where applicable.
 - [ ] Keyboard and touch users can complete the same task. Controls have accessible names, visible focus and logical focus order. Dialogs contain focus and return it on close.
