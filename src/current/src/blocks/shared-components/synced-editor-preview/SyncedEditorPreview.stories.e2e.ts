@@ -35,6 +35,26 @@ test("mode controls show edit, preview, or both panes", async () => {
   expect(await selected("Edit and preview")).toBe(true)
 })
 
+test("narrow workspace stacks authoring above the framed preview", async () => {
+  await using view = createE2EView()
+  await navigateToStory(
+    view,
+    "blocks/shared-components/synced-editor-preview/SyncedEditorPreview/Worksheet",
+  )
+
+  expect(
+    await view.evaluate<boolean>(`(() => {
+      const workspace = document.querySelector('[data-scroll-sync]')
+      workspace.style.width = '600px'
+      const [authoring, preview] = workspace.querySelectorAll('[data-scroll-sync-frame]')
+      const phone = preview.lastElementChild
+      return preview.getBoundingClientRect().top >= authoring.getBoundingClientRect().bottom &&
+        phone.getBoundingClientRect().width <= 432 &&
+        getComputedStyle(preview).borderTopWidth === '1px'
+    })()`),
+  ).toBe(true)
+})
+
 test("scrolling either pane moves its partner through the worksheet", async () => {
   await using view = createE2EView()
   await navigateToStory(
@@ -45,10 +65,11 @@ test("scrolling either pane moves its partner through the worksheet", async () =
   expect(
     await view.evaluate<boolean>(`
       (() => {
-        const [outline, phone] = document.querySelectorAll('[data-scroll-sync-frame]')
-        const pane = phone.querySelector('[data-scroll-sync-pane]')
-        return phone.getBoundingClientRect().width < outline.getBoundingClientRect().width &&
-          parseFloat(getComputedStyle(phone).borderTopWidth) > 0 &&
+        const preview = document.querySelectorAll('[data-scroll-sync-frame]')[1]
+        const phone = preview.lastElementChild
+        const pane = preview.querySelector('[data-scroll-sync-pane]')
+        return phone.getBoundingClientRect().width <= 432 &&
+          parseFloat(getComputedStyle(phone).borderTopWidth) === 6 &&
           pane.scrollHeight > pane.clientHeight
       })()
     `),

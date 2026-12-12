@@ -142,9 +142,20 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
             {children[0]}
           </div>
         </div>
-        <div className={styles.frame} data-scroll-sync-frame hidden={mode === "edit"}>
-          <div ref={right} className={styles.pane} data-scroll-sync-pane>
-            {children[1]}
+        <div
+          className={`${styles.frame} ${styles.preview}`}
+          data-scroll-sync-frame
+          hidden={mode === "edit"}
+        >
+          <div className={styles.previewHeader}>
+            <h2>Vorschau</h2>
+          </div>
+          <div className={styles.device}>
+            <div className={styles.screen}>
+              <div ref={right} className={styles.pane} data-scroll-sync-pane>
+                {children[1]}
+              </div>
+            </div>
           </div>
         </div>
       </div>

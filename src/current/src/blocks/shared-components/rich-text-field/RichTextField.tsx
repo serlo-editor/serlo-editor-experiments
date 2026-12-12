@@ -1,6 +1,6 @@
 import "prosekit/basic/style.css"
 import type { StoredRichText } from "@editor/schema/rich-text"
-import { Bold, Heading1, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
+import { Bold, Heading1, Heading2, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
 import {
   elementFromJSON,
   findParentNode,
@@ -16,6 +16,11 @@ import styles from "./RichTextField.module.css"
 const markButtons: { label: string; name: string; icon: LucideIcon; mark: string }[] = [
   { label: "Fett", name: "toggleBold", icon: Bold, mark: "bold" },
   { label: "Kursiv", name: "toggleItalic", icon: Italic, mark: "italic" },
+]
+
+const headingButtons = [
+  { label: "Überschrift 1", level: 1, icon: Heading1 },
+  { label: "Überschrift 2", level: 2, icon: Heading2 },
 ]
 
 const listButtons: { label: string; kind: string; icon: LucideIcon }[] = [
@@ -45,7 +50,7 @@ function EditableText({ value }: { value: StoredRichText }) {
     return () => editor.unmount()
   }, [editor])
 
-  return <div ref={host} className={styles.content} aria-label="Text" />
+  return <div ref={host} className={styles.content} aria-label="Text bearbeiten" />
 }
 
 function ReadOnlyText({ value }: { value: StoredRichText }) {
@@ -65,55 +70,77 @@ function Toolbar() {
   const editor = useProseKitEditor({ update: true })
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Formatierung">
-      {markButtons
-        .filter(({ mark }) => editor.schema.marks[mark])
-        .map(({ label, name, icon: Icon, mark }) => (
-          <button
-            key={mark}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={isMarkActive(editor.state, mark)}
-            disabled={!editor.mounted || !getCommand(editor, name)?.canExec()}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => getCommand(editor, name)?.()}
-          >
-            <Icon aria-hidden="true" />
-          </button>
-        ))}
+      <div className={styles.toolGroup}>
+        {markButtons
+          .filter(({ mark }) => editor.schema.marks[mark])
+          .map(({ label, name, icon: Icon, mark }) => (
+            <button
+              key={mark}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={isMarkActive(editor.state, mark)}
+              disabled={!editor.mounted || !getCommand(editor, name)?.canExec()}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => getCommand(editor, name)?.()}
+            >
+              <Icon aria-hidden="true" />
+            </button>
+          ))}
+      </div>
       {editor.schema.nodes.heading && (
+        <div className={styles.toolGroup}>
+          {headingButtons.map(({ label, level, icon: Icon }) => (
+            <button
+              key={level}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={isNodeActive(editor, "heading", { level })}
+              disabled={!editor.mounted || !getCommand(editor, "toggleHeading")?.canExec({ level })}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => getCommand(editor, "toggleHeading")?.({ level })}
+            >
+              <Icon aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+      {editor.schema.nodes.list && (
+        <div className={styles.toolGroup}>
+          {listButtons.map(({ label, kind, icon: Icon }) => (
+            <button
+              key={kind}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={isNodeActive(editor, "list", { kind })}
+              disabled={!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind })}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => getCommand(editor, "toggleList")?.({ kind })}
+            >
+              <Icon aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+      {editor.schema.marks.gap && (
         <button
+          className={styles.gapButton}
           type="button"
-          title="Überschrift"
-          aria-label="Überschrift"
-          aria-pressed={isNodeActive(editor, "heading")}
-          disabled={!editor.mounted || !getCommand(editor, "toggleHeading")?.canExec({ level: 1 })}
+          aria-pressed={isMarkActive(editor.state, "gap")}
+          disabled={!editor.mounted || !getCommand(editor, "toggleGap")?.canExec()}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => getCommand(editor, "toggleHeading")?.({ level: 1 })}
+          onClick={() => getCommand(editor, "toggleGap")?.()}
         >
-          <Heading1 aria-hidden="true" />
+          Lücke
         </button>
       )}
-      {editor.schema.nodes.list &&
-        listButtons.map(({ label, kind, icon: Icon }) => (
-          <button
-            key={kind}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={isNodeActive(editor, "list", { kind })}
-            disabled={!editor.mounted || !getCommand(editor, "toggleList")?.canExec({ kind })}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => getCommand(editor, "toggleList")?.({ kind })}
-          >
-            <Icon aria-hidden="true" />
-          </button>
-        ))}
     </div>
   )
 }
 
-function isNodeActive(editor: ProseKitEditor, name: string, attrs: Record<string, string> = {}) {
+function isNodeActive(editor: ProseKitEditor, name: string, attrs: Record<string, unknown> = {}) {
   return !!findParentNode(
     (node) =>
       node.type.name === name &&

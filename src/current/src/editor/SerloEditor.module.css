@@ -1,15 +1,28 @@
+@import "@fontsource/inclusive-sans/400.css";
+@import "@fontsource/inclusive-sans/400-italic.css";
+@import "@fontsource/inclusive-sans/500.css";
+@import "@fontsource/inclusive-sans/700.css";
+
 .editor {
-  --color-accent: #4f5dbb;
-  --color-accent-subtle: #f2f3fc;
-  --color-border: #d4d4d4;
+  --color-accent: #5364c8;
+  --color-accent-subtle: #f4f4ff;
+  --color-border: #e5e5e5;
+  --color-border-emphasized: #d4d4d4;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f8f8f8;
-  --color-text: #171717;
-  --color-text-muted: #666666;
+  --color-surface-subtle: #faf8f7;
+  --color-text: #202020;
+  --color-text-muted: #757575;
+  --color-primary-action: #4c60ba;
+  --color-primary-action-hover: #3e4f9e;
+  --color-rich-content-header: #f3f6fd;
+  --color-correct-surface: #f1fce9;
+  --color-correct-border: #b7dfa0;
+  --color-incorrect-surface: #fbf0e8;
+  --color-incorrect-border: #ecc7ae;
   display: grid;
   gap: 24px;
   color: var(--color-text);
-  font-family: Karla, sans-serif;
+  font-family: "Inclusive Sans", sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
 }

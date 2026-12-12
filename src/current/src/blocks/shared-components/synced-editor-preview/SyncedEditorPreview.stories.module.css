@@ -1,53 +1,9 @@
 .example [data-scroll-sync] {
-  height: max(620px, calc(100dvh - 112px));
-  background: var(--color-surface-subtle);
-}
-
-.example [data-scroll-sync-frame]:last-child {
-  position: relative;
-  width: min(380px, calc(100% - 16px));
-  height: calc(100% - 32px);
-  justify-self: center;
-  align-self: center;
-  /* Inset scrollbar track to keep it clear of rounded bezel. */
-  padding: 24px 2px;
-  border: 7px solid var(--color-text);
-  border-radius: 48px;
-  background: var(--color-surface);
-}
-
-.example [data-scroll-sync-frame]:last-child::before,
-.example [data-scroll-sync-frame]:last-child::after {
-  position: absolute;
-  left: -11px;
-  width: 4px;
-  border-radius: 4px 0 0 4px;
-  background: var(--color-text);
-  content: "";
-}
-
-.example [data-scroll-sync-frame]:last-child::before {
-  top: 12%;
-  height: 7%;
-}
-
-.example [data-scroll-sync-frame]:last-child::after {
-  top: 22%;
-  height: 9%;
-}
-
-.example [data-scroll-sync-frame]:last-child [data-scroll-sync-pane] {
-  overflow-x: hidden;
-  border-radius: 36px;
-}
-
-.outline,
-.worksheet {
-  padding: 16px;
+  height: max(820px, calc(100dvh - 112px));
 }
 
 .outline {
-  background: var(--color-surface-subtle);
+  padding: 24px;
 }
 
 .card,
@@ -66,7 +22,6 @@
 
 .article {
   min-height: 190px;
-  font-size: 1.125rem;
   line-height: 1.5;
 }
 
