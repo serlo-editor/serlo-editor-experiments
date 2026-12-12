@@ -1,7 +1,7 @@
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100dvh;
 }
 
 .app__header {
@@ -68,16 +68,26 @@
 .app__workspace {
   display: grid;
   flex: 1;
+  min-height: 0;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  container-type: inline-size;
 }
 
 .app__authoring,
 .app__preview {
   min-width: 0;
-  padding: clamp(1.5rem, 4vw, 4rem);
+  min-height: 0;
+  padding: clamp(1.5rem, 4cqi, 4rem);
+}
+
+.app__authoring {
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .app__preview {
+  display: flex;
+  flex-direction: column;
   background: var(--color-surface-subtle);
   border-left: 1px solid #686868;
 }
@@ -117,6 +127,7 @@
   width: 100%;
   max-width: 27rem;
   height: 42rem;
+  min-height: 0;
   margin: 0 auto;
   background: var(--color-surface);
   border: 6px solid #404040;
@@ -160,12 +171,13 @@
   min-height: 0;
   padding: 1.75rem 1.5rem 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: 1.25rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.learner-content > .exercise,
+.learner-content > .preview-unit,
 .mark-dialog > .exercise {
   display: flex;
   flex: 1 0 auto;
@@ -445,6 +457,11 @@
 @media (max-width: 800px) {
   .app__workspace {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .app__device {
+    height: min(42rem, 100%);
   }
 
   .app__preview {

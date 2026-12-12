@@ -7,11 +7,11 @@ import { type ExerciseType, exerciseTypes } from "./initial-content"
 import { useViewers } from "./presence"
 import { Preview } from "./Preview"
 import { type DemoSession, openDemoSessions } from "./sessions"
+import { SyncedEditorPreview } from "./SyncedEditorPreview"
 
 export default function App() {
   const [sessionsByType, setSessionsByType] = useState<Map<ExerciseType, DemoSession> | null>(null)
   const [exerciseType, setExerciseType] = useState<ExerciseType>("single-choice")
-  const [previewVersion, resetPreview] = useState(0)
   const [connectionError, setConnectionError] = useState<string | null>(null)
   const [focusedId, focus] = useState<string | null>(null)
   const focusedUnit = useMemo(() => ({ id: focusedId, focus }), [focusedId])
@@ -85,41 +85,10 @@ export default function App() {
       </header>
 
       <FocusedUnit value={focusedUnit}>
-        <div className="app__workspace">
-          <section className="app__authoring" aria-label="Inhalt bearbeiten">
-            <Editor key={exerciseType} session={session} showName={false} />
-          </section>
-
-          <section className="app__preview" aria-label="Vorschau">
-            <header className="app__preview-header">
-              <h2 className="app__preview-title">Vorschau</h2>
-              <button
-                type="button"
-                className="app__reset"
-                aria-label="Vorschau zurücksetzen"
-                title="Vorschau zurücksetzen"
-                onClick={() => resetPreview((version) => version + 1)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M4 4v6h6M4.5 9a8 8 0 1 1-.2 6" />
-                </svg>
-              </button>
-            </header>
-            <div className="app__device">
-              <span className="app__device-button app__device-button--upper" aria-hidden="true" />
-              <span className="app__device-button app__device-button--lower" aria-hidden="true" />
-              <div className="app__screen">
-                <Preview key={`${exerciseType}-${previewVersion}`} session={session} />
-              </div>
-            </div>
-          </section>
-        </div>
+        <SyncedEditorPreview key={exerciseType}>
+          <Editor session={session} showName={false} />
+          <Preview session={session} />
+        </SyncedEditorPreview>
       </FocusedUnit>
     </main>
   )

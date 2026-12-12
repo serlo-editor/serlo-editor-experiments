@@ -33,7 +33,9 @@ export function Editor({
       ) : null}
       <section className="editor-content">
         {session.document.root.map((handle) => (
-          <UnitView key={handle.id} handle={handle} />
+          <div key={handle.id} data-id={handle.id}>
+            <UnitView handle={handle} />
+          </div>
         ))}
       </section>
     </form>

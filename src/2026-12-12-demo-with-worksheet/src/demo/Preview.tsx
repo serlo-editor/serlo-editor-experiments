@@ -14,9 +14,11 @@ import { WorksheetPhase, WorksheetPreview } from "./preview/worksheet"
 export function Preview({ session }: { session: EditorSession }) {
   useStorage(session.store)
   return (
-    <div className="learner-content" aria-label="Lernvorschau">
+    <div className="learner-content" role="region" aria-label="Lernvorschau" data-scroll-sync-pane>
       {session.document.root.map((handle) => (
-        <PreviewUnit key={handle.id} handle={handle} />
+        <div className="preview-unit" data-id={handle.id} key={handle.id}>
+          <PreviewUnit handle={handle} />
+        </div>
       ))}
     </div>
   )

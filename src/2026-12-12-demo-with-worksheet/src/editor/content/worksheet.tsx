@@ -117,7 +117,7 @@ function WorksheetCard({
   }, [focus])
 
   return (
-    <div ref={card} className="worksheet__item">
+    <div ref={card} className="worksheet__item" data-id={child.id}>
       <div className="worksheet__item-header">
         {child.type === "text" ? <span>Text</span> : null}
         <div className="worksheet__actions">

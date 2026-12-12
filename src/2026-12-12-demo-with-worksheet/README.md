@@ -54,7 +54,9 @@ schema. It never mounts another editor view. Learner answers stay local to the
 preview and are not persisted. Worksheet checking reviews all visible exercises
 at once; "Antworten bearbeiten" preserves learner input. Inside a worksheet,
 interactive-video mark exercises stay inline so the video cannot block playback
-waiting for a per-exercise check. Reset remounts preview. Collaboration remains mounted while hidden.
+waiting for a per-exercise check. Editor and learner panes scroll together using matching
+unit IDs (including worksheet items), with proportional fallback between anchors. Reset
+remounts preview without clearing authored content. Collaboration remains mounted while hidden.
 
 ## Lifetime and limits
 

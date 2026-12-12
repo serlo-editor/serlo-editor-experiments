@@ -34,7 +34,7 @@ export function WorksheetPreview({
         {items.map((item) => {
           const child = item.field("child")
           return (
-            <div key={child.id} className="worksheet__preview-item">
+            <div key={child.id} className="worksheet__preview-item" data-id={child.id}>
               {renderChild(child)}
             </div>
           )
