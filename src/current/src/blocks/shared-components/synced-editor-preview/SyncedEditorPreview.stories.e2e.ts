@@ -1,26 +1,22 @@
-import { expect, test } from "bun:test"
+import { expect } from "bun:test"
 
-import { createE2EView, navigateToStory } from "@editor/test-utils/gallery-e2e"
+import { testStory } from "@editor/test-utils/gallery-e2e"
 
 const worksheet = "blocks/shared-components/synced-editor-preview/SyncedEditorPreview/Worksheet"
 
-test("reset clears the learner's reading progress", async () => {
-  await using view = createE2EView()
-  await navigateToStory(view, worksheet)
-
-  await view.evaluate(`document.querySelector('[aria-label="Vorschau"]').scrollIntoView()`)
+testStory(worksheet, "reset clears the learner's reading progress", async (view) => {
   const checkbox = '[aria-label="Lernvorschau"] input[type=checkbox]'
   const checked = () => view.evaluate<boolean>(`document.querySelector('${checkbox}').checked`)
+
+  await view.scrollTo('[aria-label="Vorschau"]', { block: "start" })
   await view.click(checkbox)
   expect(await checked()).toBe(true)
+
   await view.click('[aria-label="Vorschau zurücksetzen"]')
   expect(await checked()).toBe(false)
 })
 
-test("preview moves below authoring when its container narrows", async () => {
-  await using view = createE2EView()
-  await navigateToStory(view, worksheet)
-
+testStory(worksheet, "preview moves below authoring in narrow containers", async (view) => {
   const stacked = (width: number) =>
     view.evaluate<boolean>(`(() => {
       const workspace = document.querySelector('[data-scroll-sync]')
@@ -34,23 +30,21 @@ test("preview moves below authoring when its container narrows", async () => {
   expect(await stacked(400)).toBe(true)
 })
 
-test("scrolling either pane moves its partner through the worksheet", async () => {
-  await using view = createE2EView()
-  await navigateToStory(view, worksheet)
+testStory(worksheet, "scrolling either pane moves its partner", async (view) => {
+  const [previewTop, authoringRemaining] = await view.evaluate<[number, number]>(`(async () => {
+    const authoring = document.querySelector('[aria-label="Inhalt bearbeiten"]')
+    const preview = document.querySelector('[aria-label="Lernvorschau"]')
+    const scroll = (source, top, target) => new Promise(resolve => {
+      target.addEventListener('scroll', resolve, { once: true })
+      source.scrollTop = top
+    })
 
-  const previewPosition = await view.evaluate<number>(`new Promise(resolve => {
-    const [authoring, preview] = document.querySelectorAll('[data-scroll-sync-pane]')
-    preview.addEventListener('scroll', () => resolve(preview.scrollTop), { once: true })
-    authoring.scrollTop = 100
-  })`)
-  expect(previewPosition).toBeGreaterThan(0)
+    await scroll(authoring, 100, preview)
+    const previewTop = preview.scrollTop
+    await scroll(preview, preview.scrollHeight, authoring)
+    return [previewTop, authoring.scrollHeight - authoring.clientHeight - authoring.scrollTop]
+  })()`)
 
-  const remaining = await view.evaluate<number>(`new Promise(resolve => {
-    const [authoring, preview] = document.querySelectorAll('[data-scroll-sync-pane]')
-    authoring.addEventListener('scroll', () => {
-      resolve(authoring.scrollHeight - authoring.clientHeight - authoring.scrollTop)
-    }, { once: true })
-    preview.scrollTop = preview.scrollHeight
-  })`)
-  expect(remaining).toBeLessThanOrEqual(1)
+  expect(previewTop).toBeGreaterThan(0)
+  expect(authoringRemaining).toBeLessThanOrEqual(1)
 })

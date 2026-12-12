@@ -10,7 +10,7 @@
 
 - Place test next to story with ending **`.stories.e2e.ts`**, for example [`RichTextBlock.stories.e2e.ts`](../src/blocks/rich-text/RichTextBlock.stories.e2e.ts). This ending keeps browser tests out of default `bun test src` discovery; run them explicitly.
 - Use `bun:test` and **`Bun.WebView`** with Chrome backend, not Happy DOM or Playwright. `bun run test:e2e` discovers all `src/**/*.stories.e2e.ts` files, starts gallery once on port 3000 if port is free, waits for it to respond, runs tests, then stops only server it started. Tests share gallery; do not start or stop it in test files.
-- In test, create `await using view = new Bun.WebView({ backend: "chrome", headless: true, argv: ["--no-sandbox", "--disable-dev-shm-usage"] })`; navigate to story URL and assert observable DOM and interactions using `view.evaluate()` or `view.click()`. `await using` closes view after test.
+- Use `testStory(storyId, name, async (view) => { … })` from [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-e2e.ts). It opens a fresh Chrome view, waits for the story to render, and closes the view after the test. Use `view.click()` for interactions, `waitForText(view, selector, text)` for asynchronous content, and `hasElement(view, selector)` or `view.evaluate()` for DOM assertions.
 - Run existing example from repository root with workstation Chrome binary:
 
 ```sh
