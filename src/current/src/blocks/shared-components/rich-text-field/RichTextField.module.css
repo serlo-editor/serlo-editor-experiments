@@ -11,17 +11,22 @@
   box-shadow: 0 0 0 1px var(--color-border-emphasized);
 }
 
-.field:has(.content :focus-visible) {
+.field:has(.content:focus-visible),
+.toolbar button:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+.toolbar,
+.toolGroup {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
   min-height: var(--toolbar-height);
-  gap: 2px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--color-border);
 }
@@ -30,13 +35,11 @@
   visibility: hidden;
 }
 
-.toolGroup {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+.toolGroup:empty {
+  display: none;
 }
 
-.toolGroup + .toolGroup::before {
+.toolGroup:not(:empty) ~ .toolGroup::before {
   width: 1px;
   height: 20px;
   margin: 0 6px;
@@ -47,32 +50,28 @@
 .toolbar button {
   display: grid;
   padding: 6px;
-  place-items: center;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--color-text);
-  font: inherit;
   cursor: pointer;
 }
 
-.toolbar button svg {
-  width: 16px;
-  height: 16px;
+.toolbar > button {
+  margin-left: auto;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
 }
 
-.toolbar button:hover:not(:disabled) {
+.toolbar button:enabled:hover:not([aria-pressed="true"]) {
   background: var(--color-surface-subtle);
 }
 
-.toolbar button[aria-pressed="true"] {
+.toolbar button[aria-pressed="true"],
+.content [data-gap] {
   background: var(--color-accent-subtle);
   color: var(--color-accent);
-}
-
-.toolbar button:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 .toolbar button:disabled {
@@ -80,21 +79,8 @@
   cursor: not-allowed;
 }
 
-.toolbar .gapButton {
-  margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.content,
-.readOnly {
-  min-width: 0;
-  min-height: 48px;
-  overflow-wrap: anywhere;
+.field .content:focus {
+  outline: none;
 }
 
 .content {
@@ -107,41 +93,30 @@
   line-height: 1.4;
 }
 
-.content :global(.ProseMirror) {
-  outline: none;
+.content,
+.readOnly {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.content :global(.ProseMirror p) {
-  font-size: inherit;
-}
-
-.readOnly :global(p),
-.content :global(.ProseMirror p) {
+:is(.content, .readOnly) :is(p, h1, h2, ul, ol) {
   margin: 0;
 }
 
-.readOnly > :not(:first-child),
-.content :global(.ProseMirror > :not(:first-child)) {
+:is(.content, .readOnly) > :not(:first-child) {
   margin-top: 0.75em;
 }
 
-.readOnly :global(h1),
-.content :global(.ProseMirror h1) {
-  margin: 0;
+:is(.content, .readOnly) h1 {
   font-size: 1.6em;
   line-height: 1.25;
 }
 
-.readOnly :global(h2),
-.content :global(.ProseMirror h2) {
-  margin: 0;
+:is(.content, .readOnly) h2 {
   font-size: 1.3em;
   line-height: 1.3;
 }
 
-.readOnly :global(ul),
-.readOnly :global(ol),
-.content :global(.ProseMirror ul),
-.content :global(.ProseMirror ol) {
+:is(.content, .readOnly) :is(ul, ol) {
   padding-left: 1.5em;
 }

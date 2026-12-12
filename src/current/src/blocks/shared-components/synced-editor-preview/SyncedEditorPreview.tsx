@@ -53,6 +53,8 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
     function sync() {
       frame = 0
       if (dirty) {
+        // A hidden pane has no scroll range. Wait for ResizeObserver when it returns.
+        if (!first.clientHeight || !second.clientHeight) return
         cached[0] = measure(first, second)
         cached[1] = measure(second, first)
         dirty = false
@@ -137,24 +139,20 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
         ))}
       </div>
       <div className={styles.frames} data-mode={mode}>
-        <div className={styles.frame} data-scroll-sync-frame hidden={mode === "preview"}>
-          <div ref={left} className={styles.pane} data-scroll-sync-pane>
-            {children[0]}
-          </div>
-        </div>
         <div
-          className={`${styles.frame} ${styles.preview}`}
+          ref={left}
+          className={styles.pane}
           data-scroll-sync-frame
-          hidden={mode === "edit"}
+          data-scroll-sync-pane
+          hidden={mode === "preview"}
         >
-          <div className={styles.previewHeader}>
-            <h2>Vorschau</h2>
-          </div>
+          {children[0]}
+        </div>
+        <div className={styles.preview} data-scroll-sync-frame hidden={mode === "edit"}>
+          <h2>Preview</h2>
           <div className={styles.device}>
-            <div className={styles.screen}>
-              <div ref={right} className={styles.pane} data-scroll-sync-pane>
-                {children[1]}
-              </div>
+            <div ref={right} className={styles.pane} data-scroll-sync-pane>
+              {children[1]}
             </div>
           </div>
         </div>

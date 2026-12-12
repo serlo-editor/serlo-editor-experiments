@@ -1,8 +1,10 @@
 .syncedEditorPreview {
+  composes: theme from "../../../editor/SerloEditor.module.css";
   display: flex;
   flex-direction: column;
   min-height: 0;
   container-type: inline-size;
+  background: var(--color-surface);
 }
 
 .toolbar {
@@ -11,17 +13,17 @@
   gap: 4px;
   padding: 8px;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
 }
 
 .toolbar button {
-  font: inherit;
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text);
+  color: inherit;
   cursor: pointer;
 }
 
@@ -42,55 +44,44 @@
 .frames {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-height: 0;
-}
-
-.frames[data-mode="edit"],
-.frames[data-mode="preview"] {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.frame {
-  min-width: 0;
   min-height: 0;
-  background: var(--color-surface);
 }
 
-.preview {
+.frames[data-mode="both"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.frames[data-mode="both"] .preview {
+  border-left: 1px solid var(--color-border);
+}
+
+.preview:not([hidden]) {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-height: 0;
+  gap: 24px;
   padding: 24px;
-  border-left: 1px solid var(--color-border);
   background: var(--color-surface-subtle);
 }
 
-.preview[hidden] {
-  display: none;
-}
-
-.previewHeader {
-  width: 100%;
-  margin-bottom: 24px;
-}
-
-.previewHeader h2 {
+.preview > h2 {
+  align-self: start;
   margin: 0;
   font-size: 1.125rem;
 }
 
 .device {
+  --bezel: #404040;
   position: relative;
-  width: 100%;
-  max-width: 27rem;
+  width: min(100%, 27rem);
   height: 42rem;
-  max-height: 42rem;
-  flex: 1 1 auto;
   min-height: 0;
-  border: 6px solid #404040;
+  border: 6px solid var(--bezel);
   border-radius: 2.5rem;
   background: var(--color-surface);
+  container-type: inline-size;
 }
 
 .device::before,
@@ -99,7 +90,7 @@
   left: -10px;
   width: 4px;
   border-radius: 4px 0 0 4px;
-  background: #404040;
+  background: var(--bezel);
   content: "";
 }
 
@@ -113,33 +104,24 @@
   height: 9%;
 }
 
-.screen {
-  height: 100%;
-  overflow: hidden;
-  border-radius: calc(2.5rem - 6px);
-}
-
 .pane {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
 }
 
-.screen .pane {
+.device .pane {
+  height: 100%;
   padding: 24px;
-  overflow-x: hidden;
+  clip-path: inset(0 round calc(2.5rem - 6px));
   font-size: 1.25rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 @container (max-width: 800px) {
   .frames[data-mode="both"] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(20rem, 1fr) minmax(42rem, 1fr);
-    min-height: 65rem;
+    grid-template-rows: 1fr 2fr;
   }
 
   .frames[data-mode="both"] .preview {
@@ -148,12 +130,9 @@
   }
 }
 
-@container (max-width: 480px) {
-  .preview {
-    padding: 16px;
-  }
-
-  .screen .pane {
+@container (max-width: 360px) {
+  .preview:not([hidden]),
+  .device .pane {
     padding: 16px;
   }
 }

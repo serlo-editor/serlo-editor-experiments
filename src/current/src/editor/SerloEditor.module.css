@@ -3,7 +3,7 @@
 @import "@fontsource/inclusive-sans/500.css";
 @import "@fontsource/inclusive-sans/700.css";
 
-.editor {
+.theme {
   --color-accent: #5364c8;
   --color-accent-subtle: #f4f4ff;
   --color-border: #e5e5e5;
@@ -12,17 +12,19 @@
   --color-surface-subtle: #faf8f7;
   --color-text: #202020;
   --color-text-muted: #757575;
-  --color-primary-action: #4c60ba;
-  --color-primary-action-hover: #3e4f9e;
-  --color-rich-content-header: #f3f6fd;
-  --color-correct-surface: #f1fce9;
-  --color-correct-border: #b7dfa0;
-  --color-incorrect-surface: #fbf0e8;
-  --color-incorrect-border: #ecc7ae;
-  display: grid;
-  gap: 24px;
   color: var(--color-text);
   font-family: "Inclusive Sans", sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
+}
+
+.theme,
+.theme * {
+  box-sizing: border-box;
+}
+
+.editor {
+  composes: theme;
+  display: grid;
+  gap: 24px;
 }
