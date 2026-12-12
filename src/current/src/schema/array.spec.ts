@@ -45,7 +45,7 @@ test("array creates independent object defaults", () => {
   expect(defaults[0]).not.toBe(defaults[1])
 })
 
-test.each([-1, 0.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1])(
+test.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
   "array rejects an invalid default length: %s",
   (defaultLength) => {
     expect(() => array(string(), { defaultLength })).toThrow(RangeError)

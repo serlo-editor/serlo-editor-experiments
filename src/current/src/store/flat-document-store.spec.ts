@@ -9,9 +9,5 @@ test("rejects a root reference from another flat store without replacing the cur
   const localRef = second.root.getOrCreate(() => second.cell.create("Local"))
 
   expect(() => second.transact((write) => write.root.save(foreignRef))).toThrow(Error)
-  expect(
-    second.root.getOrCreate(() => {
-      throw new Error("The original root was lost")
-    }),
-  ).toBe(localRef)
+  expect(second.root.getOrCreate(() => second.cell.create("Fallback"))).toBe(localRef)
 })

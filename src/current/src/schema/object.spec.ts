@@ -2,9 +2,7 @@ import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { boolean, object, string } from "./index.ts"
-import { openRoot } from "./open-root.ts"
-import type { SnapshotOf } from "./types.ts"
+import { boolean, object, openRoot, string } from "./index.ts"
 
 describeWithStores("object schemas", (getStore) => {
   test("reads typed fields and snapshots child edits", () => {
@@ -27,12 +25,11 @@ describeWithStores("object schemas", (getStore) => {
   })
 
   test("rejects fields removed from stored objects", () => {
-    const schema = object({ name: string(), bio: string() })
+    const schema = object({ name: string() })
     const store = getStore()
-    const ref = store.transact((write) =>
-      write.root.save(schema.create(store, { name: "Ada", bio: "Hello" })),
-    )
+    const ref = store.root.getOrCreate(() => schema.create(store, { name: "Ada" }))
     const root = schema.bind(store, ref)
+
     store.transact((write) => write.map.remove(ref, "name"))
 
     expect(() => root.name).toThrow(TypeError)
@@ -43,6 +40,7 @@ describeWithStores("object schemas", (getStore) => {
     const schema = object({ ["__proto__"]: string(), constructor: string(), toString: string() })
     const initial = { ["__proto__"]: "proto", constructor: "ctor", toString: "text" }
     const root = openRoot(getStore(), schema, initial)
+
     expect(root.snapshot()).toEqual(initial)
     expect(root.__proto__.get()).toBe("proto")
     expect(root.constructor.get()).toBe("ctor")
@@ -55,24 +53,13 @@ describeWithStores("object schemas", (getStore) => {
     expect(root.snapshot()).toEqual({})
   })
 })
-test("builds typed nested defaults", () => {
-  const schema = object({
-    title: string(),
-    enabled: boolean(),
-    profile: object({ label: string() }),
-  })
 
-  expect(schema.defaultValue() satisfies SnapshotOf<typeof schema>).toEqual({
-    title: "",
-    enabled: false,
-    profile: { label: "" },
-  })
-})
+test("creates fresh defaults for nested fields", () => {
+  const schema = object({ enabled: boolean(), profile: object({ label: string() }) })
 
-test("creates independent nested defaults", () => {
-  const schema = object({ profile: object({ label: string() }) })
   const first = schema.defaultValue()
   const second = schema.defaultValue()
 
+  expect(first).toEqual({ enabled: false, profile: { label: "" } })
   expect(first.profile).not.toBe(second.profile)
 })

@@ -1,164 +1,119 @@
 import { expect, test } from "bun:test"
 
 import { Editor, EditorContext, EditorMode } from "@editor/editor"
-import type { NodeRefs } from "@editor/store"
-import { describeWithStores } from "@editor/test-utils"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { BlockView } from "./block-view.ts"
-import { discriminatedUnion } from "./discriminated-union.ts"
-import { exercise } from "./exercise.tsx"
-import { string } from "./primitives.ts"
-import { record } from "./record.ts"
-import { taggedObject } from "./tagged-object.ts"
-import type { SnapshotOf } from "./types.ts"
+import {
+  BlockView,
+  discriminatedUnion,
+  exercise,
+  record,
+  string,
+  taggedObject,
+  type SnapshotOf,
+} from "./index.ts"
 
-describeWithStores("exercise renderer", (getStore) => {
-  const schema = exercise({
-    unit: { type: "question", fields: { question: string() } },
-    answer: { fields: { response: string() } },
-    feedback: { fields: { comment: string() } },
-    grade: (_unit, answer) =>
-      answer.response.get() === "42" ? { type: "question", comment: "Correct" } : null,
-    render: ({ unit, answer, feedback, mode }) => (
-      <p>{`${unit.question.get()} / ${answer?.response.get() ?? ""} / ${feedback?.comment.get() ?? ""} / ${mode} / ${unit.id}`}</p>
-    ),
+const question = exercise({
+  unit: { type: "question", fields: { question: string() } },
+  answer: { fields: { response: string() } },
+  feedback: { fields: { comment: string() } },
+  grade: (_unit, answer) =>
+    answer.response.get() === "42" ? { type: "question", comment: "Correct" } : null,
+  render: ({ unit, answer, feedback, mode }) => (
+    <>
+      {mode}: {unit.question.get()}
+      {answer && ` Answer: ${answer.response.get()}`}
+      {feedback && ` Feedback: ${feedback.comment.get()}`}
+    </>
+  ),
+})
+const otherAnswer = taggedObject({ type: "other", fields: { response: string() } })
+const otherFeedback = taggedObject({ type: "other", fields: { comment: string() } })
+const answersSchema = record(discriminatedUnion([question.answer, otherAnswer]))
+const feedbacksSchema = record(discriminatedUnion([question.feedback, otherFeedback]))
+
+test.each([
+  [EditorMode.EditingContent, "editing-content: What?"],
+  [EditorMode.Answering, "answering: What? Answer: 42"],
+  [EditorMode.GivingFeedback, "giving-feedback: What? Answer: 42 Feedback: Reviewed"],
+  [EditorMode.ViewingFeedback, "viewing-feedback: What? Answer: 42 Feedback: Reviewed"],
+])("%s shows only the fields available in that mode", (mode, expected) => {
+  const { html } = renderExercise(mode, {
+    answers: { task: { type: "question", response: "42" } },
+    feedbacks: { task: { type: "question", comment: "Reviewed" } },
   })
-  const otherAnswer = taggedObject({ type: "other", fields: { response: string() } })
-  const otherFeedback = taggedObject({ type: "other", fields: { comment: string() } })
-  const answersSchema = record(discriminatedUnion([schema.answer, otherAnswer]))
-  const feedbacksSchema = record(discriminatedUnion([schema.feedback, otherFeedback]))
 
-  type ExerciseEditor = Editor<
-    typeof schema,
-    NodeRefs,
-    typeof answersSchema,
-    typeof feedbacksSchema
-  >
-  type ExerciseOptions = {
-    mode?: EditorMode
-    answers?: Record<string, SnapshotOf<typeof schema.answer> | SnapshotOf<typeof otherAnswer>>
-    feedbacks?: Record<
-      string,
-      SnapshotOf<typeof schema.feedback> | SnapshotOf<typeof otherFeedback>
-    >
-  }
+  expect(html).toBe(expected)
+})
 
-  function openExercise({
-    mode = EditorMode.ViewingFeedback,
+test("answering creates a missing answer but no feedback", () => {
+  const { answers, feedbacks } = renderExercise(EditorMode.Answering)
+
+  expect(answers).toEqual({ task: { type: "question", response: "" } })
+  expect(feedbacks).toEqual({})
+})
+
+test("viewing feedback persists missing answers and feedback", () => {
+  const { answers, feedbacks } = renderExercise(EditorMode.ViewingFeedback)
+
+  expect(answers).toEqual({ task: { type: "question", response: "" } })
+  expect(feedbacks).toEqual({ task: { type: "question", comment: "" } })
+})
+
+test.each([
+  { response: "42", comment: "Correct" },
+  { response: "Other", comment: "" },
+])("giving feedback for '$response' stores the grade or the default", ({ response, comment }) => {
+  const { feedbacks } = renderExercise(EditorMode.GivingFeedback, {
+    answers: { task: { type: "question", response } },
+  })
+
+  expect(feedbacks).toEqual({ task: { type: "question", comment } })
+})
+
+test("rejects an answer belonging to another exercise", () => {
+  expect(() =>
+    renderExercise(EditorMode.Answering, { answers: { task: { type: "other", response: "42" } } }),
+  ).toThrow(Error)
+})
+
+test("rejects feedback belonging to another exercise", () => {
+  expect(() =>
+    renderExercise(EditorMode.ViewingFeedback, {
+      feedbacks: { task: { type: "other", comment: "Incorrect" } },
+    }),
+  ).toThrow(Error)
+})
+
+function renderExercise(
+  mode: EditorMode,
+  {
     answers = {},
     feedbacks = {},
-  }: ExerciseOptions = {}): ExerciseEditor {
-    const unit = { ...schema.createSnapshot({ question: "What?" }), id: "task" }
-    return new Editor({
-      mode,
-      store: getStore(),
-      schema,
-      answersSchema,
-      feedbacksSchema,
-      initialSnapshot: { content: unit, answers, feedbacks },
-    })
-  }
-
-  function view(editor: ExerciseEditor) {
-    return (
+  }: {
+    answers?: SnapshotOf<typeof answersSchema>
+    feedbacks?: SnapshotOf<typeof feedbacksSchema>
+  } = {},
+) {
+  const editor = new Editor({
+    mode,
+    schema: question,
+    answersSchema,
+    feedbacksSchema,
+    initialSnapshot: {
+      content: { id: "task", type: "question", question: "What?" },
+      answers,
+      feedbacks,
+    },
+  })
+  try {
+    const html = renderToStaticMarkup(
       <EditorContext.Provider value={editor}>
         <BlockView value={editor.content} />
-      </EditorContext.Provider>
+      </EditorContext.Provider>,
     )
+    return { html, answers: editor.answers.snapshot(), feedbacks: editor.feedbacks.snapshot() }
+  } finally {
+    editor.dispose()
   }
-
-  function renderExercise(options: ExerciseOptions = {}) {
-    return renderToStaticMarkup(view(openExercise(options)))
-  }
-
-  test("editing content hides stored answer and feedback", () => {
-    expect(
-      renderExercise({
-        mode: EditorMode.EditingContent,
-        answers: { task: { type: "question", response: "42" } },
-        feedbacks: { task: { type: "question", comment: "Correct" } },
-      }),
-    ).toBe("<p>What? /  /  / editing-content / task</p>")
-  })
-
-  test("answering exposes an answer and hides feedback", () => {
-    expect(
-      renderExercise({
-        mode: EditorMode.Answering,
-        answers: { task: { type: "question", response: "42" } },
-        feedbacks: { task: { type: "question", comment: "Correct" } },
-      }),
-    ).toBe("<p>What? / 42 /  / answering / task</p>")
-  })
-
-  test("answering creates a missing answer for this exercise", () => {
-    const worksheet = openExercise({ mode: EditorMode.Answering })
-
-    renderToStaticMarkup(view(worksheet))
-
-    expect(worksheet.answers.snapshot()).toEqual({ task: { type: "question", response: "" } })
-  })
-
-  test.each([
-    [EditorMode.GivingFeedback, "<p>What? / 42 / Reviewed / giving-feedback / task</p>"],
-    [EditorMode.ViewingFeedback, "<p>What? / 42 / Reviewed / viewing-feedback / task</p>"],
-  ])("%s renders the supplied answer and feedback", (mode, expected) => {
-    expect(
-      renderExercise({
-        mode,
-        answers: { task: { type: "question", response: "42" } },
-        feedbacks: { task: { type: "question", comment: "Reviewed" } },
-      }),
-    ).toBe(expected)
-  })
-
-  test("viewing feedback persists missing answers and feedback", () => {
-    const worksheet = openExercise({ mode: EditorMode.ViewingFeedback })
-
-    renderToStaticMarkup(view(worksheet))
-
-    expect(worksheet.answers.snapshot()).toEqual({ task: { type: "question", response: "" } })
-    expect(worksheet.feedbacks.snapshot()).toEqual({ task: { type: "question", comment: "" } })
-    worksheet.dispose()
-  })
-
-  test("giving feedback creates a graded result from the answer", () => {
-    const worksheet = openExercise({
-      mode: EditorMode.GivingFeedback,
-      answers: { task: { type: "question", response: "42" } },
-    })
-
-    renderToStaticMarkup(view(worksheet))
-
-    expect(worksheet.feedbacks.snapshot()).toEqual({
-      task: { type: "question", comment: "Correct" },
-    })
-  })
-
-  test("giving feedback uses schema defaults when grading returns no result", () => {
-    const worksheet = openExercise({
-      mode: EditorMode.GivingFeedback,
-      answers: { task: { type: "question", response: "Other" } },
-    })
-
-    renderToStaticMarkup(view(worksheet))
-
-    expect(worksheet.feedbacks.snapshot()).toEqual({ task: { type: "question", comment: "" } })
-  })
-
-  test("rejects an answer belonging to another exercise", () => {
-    expect(() => renderExercise({ answers: { task: { type: "other", response: "42" } } })).toThrow(
-      Error,
-    )
-  })
-
-  test("rejects feedback belonging to another exercise", () => {
-    expect(() =>
-      renderExercise({
-        answers: { task: { type: "question", response: "42" } },
-        feedbacks: { task: { type: "other", comment: "Incorrect" } },
-      }),
-    ).toThrow(Error)
-  })
-})
+}

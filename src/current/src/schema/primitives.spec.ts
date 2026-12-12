@@ -28,23 +28,20 @@ describeWithStores("primitive schemas", (getStore) => {
 
   test("rejects a non-string stored cell", () => {
     const store = getStore()
-    const ref = store.transact((write) => write.root.save(store.cell.create(false)))
+    const ref = store.root.getOrCreate(() => store.cell.create(false))
 
     expect(() => string().bind(store, ref).get()).toThrow(TypeError)
   })
 
   test("rejects a non-boolean stored cell", () => {
     const store = getStore()
-    const ref = store.transact((write) => write.root.save(store.cell.create("false")))
+    const ref = store.root.getOrCreate(() => store.cell.create("false"))
 
     expect(() => boolean().bind(store, ref).snapshot()).toThrow(TypeError)
   })
 })
 
-test("string defaults to an empty string", () => {
-  expect(string().defaultValue() satisfies string).toBe("")
-})
-
-test("boolean defaults to false", () => {
-  expect(boolean().defaultValue() satisfies boolean).toBe(false)
+test("primitive defaults are an empty string and false", () => {
+  expect(string().defaultValue()).toBe("")
+  expect(boolean().defaultValue()).toBe(false)
 })

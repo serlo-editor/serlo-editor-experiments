@@ -1,83 +1,53 @@
 import { expect, test } from "bun:test"
 
-import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness"
-import * as Y from "yjs"
+import { createPeer } from "@editor/test-utils/yjs-peer"
 
 import { createEditorSpecificAwareness } from "./editor-scoped-awareness.ts"
 
-// Presence transport is shared; only cursor reads/writes are scoped to an editor.
-test("scopes local cursor updates without erasing other presence", () => {
-  const doc = new Y.Doc()
-  const awareness = new Awareness(doc)
-  try {
-    const firstId = "worksheet:content:root:rich-text:first"
-    const secondId = "worksheet:answers:root:rich-text:first"
-    const first = createEditorSpecificAwareness(firstId, awareness)
-    const second = createEditorSpecificAwareness(secondId, awareness)
-    awareness.setLocalStateField("user", { name: "Local" })
+test("clearing a previous editor's cursor leaves the active cursor and user intact", () => {
+  using peer = createPeer()
+  const first = createEditorSpecificAwareness("first", peer.awareness)
+  const second = createEditorSpecificAwareness("second", peer.awareness)
+  const user = { name: "Ada" }
+  peer.awareness.setLocalStateField("user", user)
+  first.setLocalStateField("cursor", { anchor: 1, head: 1 })
+  expect(second.getLocalState()).toBeNull()
 
-    expect(first.getLocalState()).toBeNull()
+  const cursor = { anchor: 2, head: 2 }
+  second.setLocalStateField("cursor", cursor)
+  first.setLocalStateField("cursor", null)
 
-    first.setLocalStateField("cursor", { anchor: 1, head: 1 })
-    expect(first.getLocalState()).toEqual({
-      user: { name: "Local" },
-      editorId: firstId,
-      cursor: { anchor: 1, head: 1 },
-    })
-    expect(second.getLocalState()).toBeNull()
+  expect(first.getLocalState()).toBeNull()
+  expect(second.getLocalState()).toEqual({ user, editorId: "second", cursor })
 
-    second.setLocalStateField("cursor", { anchor: 2, head: 2 })
-    first.setLocalStateField("cursor", null)
-    expect(awareness.getLocalState()).toEqual({
-      user: { name: "Local" },
-      editorId: secondId,
-      cursor: { anchor: 2, head: 2 },
-    })
-    second.setLocalStateField("cursor", null)
-    expect(awareness.getLocalState()).toEqual({
-      user: { name: "Local" },
-      editorId: secondId,
-      cursor: null,
-    })
-
-    awareness.setLocalState(null)
-    first.setLocalStateField("cursor", null)
-    expect(awareness.getLocalState()).toBeNull()
-  } finally {
-    awareness.destroy()
-    doc.destroy()
-  }
+  second.setLocalStateField("cursor", null)
+  expect(peer.awareness.getLocalState()).toEqual({ user, editorId: "second", cursor: null })
 })
 
-test("filters remote presence by editor", () => {
-  const localDoc = new Y.Doc()
-  const remoteDoc = new Y.Doc()
-  const local = new Awareness(localDoc)
-  const remote = new Awareness(remoteDoc)
-  try {
-    const firstId = "worksheet:content:root:rich-text:first"
-    const secondId = "worksheet:answers:root:rich-text:first"
-    const first = createEditorSpecificAwareness(firstId, local)
-    const second = createEditorSpecificAwareness(secondId, local)
-    remote.setLocalState({ editorId: firstId, user: { name: "Remote" } })
-    applyAwarenessUpdate(local, encodeAwarenessUpdate(remote, [remote.clientID]), "remote")
-    expect(first.getStates().get(remote.clientID)).toEqual({
-      editorId: firstId,
-      user: { name: "Remote" },
-    })
-    expect(second.getStates().size).toBe(0)
+test("clearing a cursor does not recreate absent presence", () => {
+  using peer = createPeer()
+  const editor = createEditorSpecificAwareness("first", peer.awareness)
+  peer.awareness.setLocalState(null)
 
-    remote.setLocalState({ editorId: secondId, user: { name: "Remote" } })
-    applyAwarenessUpdate(local, encodeAwarenessUpdate(remote, [remote.clientID]), "remote")
-    expect(first.getStates().size).toBe(0)
-    expect(second.getStates().get(remote.clientID)).toEqual({
-      editorId: secondId,
-      user: { name: "Remote" },
-    })
-  } finally {
-    local.destroy()
-    remote.destroy()
-    localDoc.destroy()
-    remoteDoc.destroy()
-  }
+  editor.setLocalStateField("cursor", null)
+
+  expect(peer.awareness.getLocalState()).toBeNull()
+})
+
+test("remote presence follows the user between editors", () => {
+  using local = createPeer()
+  using remote = createPeer()
+  const first = createEditorSpecificAwareness("first", local.awareness)
+  const second = createEditorSpecificAwareness("second", local.awareness)
+  const id = remote.awareness.clientID
+
+  remote.awareness.setLocalState({ editorId: "first" })
+  local.syncPresenceFrom(remote)
+  expect(first.getStates().has(id)).toBe(true)
+  expect(second.getStates().has(id)).toBe(false)
+
+  remote.awareness.setLocalState({ editorId: "second" })
+  local.syncPresenceFrom(remote)
+  expect(first.getStates().has(id)).toBe(false)
+  expect(second.getStates().has(id)).toBe(true)
 })

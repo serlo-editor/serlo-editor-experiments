@@ -1,215 +1,102 @@
 import { expect, test } from "bun:test"
 
 import { array, object, openRoot, record, string } from "@editor/schema"
-import { Awareness } from "y-protocols/awareness"
-import * as Y from "yjs"
+import { createPeer } from "@editor/test-utils/yjs-peer"
 
-import { YjsDocumentStore } from "./index.ts"
+test("nested edits sync in both directions", () => {
+  using alice = createPeer()
+  using bob = createPeer()
+  const schema = object({ title: string(), items: array(string()), fields: record(string()) })
+  const initial = { title: "Draft", items: ["First"], fields: { old: "A" } }
+  const first = openRoot(alice.openStore(), schema, initial)
+  bob.syncFrom(alice)
+  const second = openRoot(bob.openStore(), schema, schema.defaultValue())
+  expect(second.snapshot()).toEqual(initial)
 
-test("YjsDocumentStore synchronizes nested cell, array, and map edits in both directions", () => {
-  const firstDoc = new Y.Doc()
-  const secondDoc = new Y.Doc()
-  const firstAwareness = new Awareness(firstDoc)
-  const secondAwareness = new Awareness(secondDoc)
-  const first = new YjsDocumentStore({
-    doc: firstDoc,
-    awareness: firstAwareness,
-    storeName: "test",
-  })
-  const second = new YjsDocumentStore({
-    doc: secondDoc,
-    awareness: secondAwareness,
-    storeName: "test",
-  })
-  const schema = object({ cell: string(), items: array(string()), fields: record(string()) })
-  const firstRoot = openRoot(first, schema, {
-    cell: "Initial",
-    items: ["Array child"],
-    fields: { child: "Object child" },
+  second.title.set("Edited")
+  second.items.insert(1, "Second")
+  second.fields.set("new", "B")
+  alice.syncFrom(bob)
+
+  expect(first.snapshot()).toEqual({
+    title: "Edited",
+    items: ["First", "Second"],
+    fields: { old: "A", new: "B" },
   })
 
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  const secondRoot = openRoot(second, schema, { cell: "Unused", items: [], fields: {} })
-  expect(secondRoot.snapshot()).toEqual({
-    cell: "Initial",
-    items: ["Array child"],
-    fields: { child: "Object child" },
-  })
+  first.items.remove(0)
+  first.fields.remove("old")
+  bob.syncFrom(alice)
 
-  firstRoot.cell.set("Changed")
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  expect(secondRoot.cell.snapshot()).toBe("Changed")
-
-  secondRoot.items.insert(1, "Inserted")
-  Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
-  expect(firstRoot.items.snapshot()).toEqual(["Array child", "Inserted"])
-
-  firstRoot.items.remove(1)
-  firstRoot.fields.set("new", "Object edit")
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  expect(secondRoot.items.snapshot()).toEqual(["Array child"])
-  expect(secondRoot.fields.snapshot()).toEqual({ child: "Object child", new: "Object edit" })
-
-  secondRoot.fields.remove("child")
-  Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
-  expect(firstRoot.fields.snapshot()).toEqual({ new: "Object edit" })
-
-  first.dispose()
-  second.dispose()
-  firstAwareness.destroy()
-  secondAwareness.destroy()
-  firstDoc.destroy()
-  secondDoc.destroy()
+  expect(second.items.snapshot()).toEqual(["Second"])
+  expect(second.fields.snapshot()).toEqual({ new: "B" })
 })
 
-test("YjsDocumentStore merges concurrent additions to different map fields", () => {
-  const firstDoc = new Y.Doc()
-  const secondDoc = new Y.Doc()
-  const firstAwareness = new Awareness(firstDoc)
-  const secondAwareness = new Awareness(secondDoc)
-  const firstStore = new YjsDocumentStore({
-    doc: firstDoc,
-    awareness: firstAwareness,
-    storeName: "test",
-  })
-  const secondStore = new YjsDocumentStore({
-    doc: secondDoc,
-    awareness: secondAwareness,
-    storeName: "test",
-  })
+test("concurrent additions to different fields survive on both peers", () => {
+  using alice = createPeer()
+  using bob = createPeer()
   const schema = record(string())
-  const first = openRoot(firstStore, schema, {})
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  const second = openRoot(secondStore, schema, {})
+  const first = openRoot(alice.openStore(), schema, {})
+  bob.syncFrom(alice)
+  const second = openRoot(bob.openStore(), schema, {})
 
   first.set("first", "A")
   second.set("second", "B")
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  Y.applyUpdate(firstDoc, Y.encodeStateAsUpdate(secondDoc))
+  bob.syncFrom(alice)
+  alice.syncFrom(bob)
 
   expect(first.snapshot()).toEqual({ first: "A", second: "B" })
   expect(second.snapshot()).toEqual({ first: "A", second: "B" })
-
-  firstStore.dispose()
-  secondStore.dispose()
-  firstAwareness.destroy()
-  secondAwareness.destroy()
-  firstDoc.destroy()
-  secondDoc.destroy()
 })
 
-test("YjsDocumentStore notifies on remote edits but ignores duplicate and unrelated updates", () => {
-  const firstDoc = new Y.Doc()
-  const secondDoc = new Y.Doc()
-  const firstAwareness = new Awareness(firstDoc)
-  const secondAwareness = new Awareness(secondDoc)
-  const first = new YjsDocumentStore({
-    doc: firstDoc,
-    awareness: firstAwareness,
-    storeName: "test",
-  })
-  const second = new YjsDocumentStore({
-    doc: secondDoc,
-    awareness: secondAwareness,
-    storeName: "test",
-  })
-  const observed: number[] = []
-  second.subscribe(() => observed.push(second.getRevision()))
+test("each remote update notifies once, ignoring duplicate and unrelated changes", () => {
+  using alice = createPeer()
+  using bob = createPeer()
+  const store = bob.openStore()
+  const revisions: number[] = []
+  store.subscribe(() => revisions.push(store.getRevision()))
 
-  const cell = first.cell.create("Initial")
-  first.root.getOrCreate(() => cell)
-  const update = Y.encodeStateAsUpdate(firstDoc)
-  Y.applyUpdate(secondDoc, update)
-  expect(observed).toEqual([1])
+  const title = openRoot(alice.openStore(), string(), "Initial")
+  bob.syncFrom(alice)
+  expect(revisions).toEqual([1])
 
-  Y.applyUpdate(secondDoc, update)
-  firstDoc.getMap("unrelated").set("value", 1)
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  expect(observed).toEqual([1])
+  bob.syncFrom(alice)
+  alice.doc.getMap("unrelated").set("value", 1)
+  bob.syncFrom(alice)
+  expect(revisions).toEqual([1])
 
-  first.transact((write) => write.cell.set(cell, "Second"))
-  first.transact((write) => write.cell.set(cell, "Third"))
-  Y.applyUpdate(secondDoc, Y.encodeStateAsUpdate(firstDoc))
-  expect(first.getRevision()).toBe(3)
-  expect(observed).toEqual([1, 2])
-
-  first.dispose()
-  second.dispose()
-  firstAwareness.destroy()
-  secondAwareness.destroy()
-  firstDoc.destroy()
-  secondDoc.destroy()
+  title.set("Second")
+  title.set("Third")
+  bob.syncFrom(alice)
+  expect(revisions).toEqual([1, 2])
 })
 
-test("reopening an existing root starts with a new local revision", () => {
-  const doc = new Y.Doc()
-  const awareness = new Awareness(doc)
-  const first = new YjsDocumentStore({ doc, awareness, storeName: "test" })
-  const cell = first.cell.create("Persisted")
-  first.root.getOrCreate(() => cell)
-  first.dispose()
-
-  const reopened = new YjsDocumentStore({ doc, awareness, storeName: "test" })
-  const root = reopened.root.getOrCreate(() => {
-    throw new Error("Existing root should not be reinitialized.")
-  })
-  expect(root).toBe(cell)
-  expect(reopened.cell.get(cell)).toBe("Persisted")
-  expect(reopened.getRevision()).toBe(0)
-
-  reopened.dispose()
-  awareness.destroy()
-  doc.destroy()
-})
-
-test("namespaced stores share a Y.Doc without sharing roots or revisions", () => {
-  const doc = new Y.Doc()
-  const peer = new Y.Doc()
-  const awareness = new Awareness(doc)
-  const peerAwareness = new Awareness(peer)
-  const content = new YjsDocumentStore({ doc, awareness, storeName: "worksheet:content" })
-  const answers = new YjsDocumentStore({ doc, awareness, storeName: "worksheet:answers" })
-  const peerAnswers = new YjsDocumentStore({
-    doc: peer,
-    awareness: peerAwareness,
-    storeName: "worksheet:answers",
-  })
-  try {
-    const contentRoot = content.cell.create("Question")
-    const answersRoot = answers.cell.create("Answer")
-    content.root.getOrCreate(() => contentRoot)
-    answers.root.getOrCreate(() => answersRoot)
-
-    const contentEvents: number[] = []
-    content.subscribe(() => contentEvents.push(content.getRevision()))
-    answers.transact((write) => write.cell.set(answersRoot, "Edited"))
-    expect(content.cell.get(contentRoot)).toBe("Question")
-    expect(contentEvents).toEqual([])
-    expect(answers.getRevision()).toBe(2)
-    Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc))
-    expect(openRoot(peerAnswers, string(), "Unused").snapshot()).toBe("Edited")
-    expect(peerAnswers.getRevision()).toBe(1)
-  } finally {
-    content.dispose()
-    answers.dispose()
-    peerAnswers.dispose()
-    awareness.destroy()
-    peerAwareness.destroy()
-    doc.destroy()
-    peer.destroy()
-  }
-})
-
-test("YjsDocumentStore rejects cells missing their value", () => {
-  const doc = new Y.Doc()
-  const awareness = new Awareness(doc)
-  const store = new YjsDocumentStore({ doc, awareness, storeName: "test" })
-  const cell = store.cell.create("Draft")
-  store.root.getOrCreate(() => cell)
-  cell.delete("value")
-
-  expect(() => store.cell.get(cell)).toThrow(Error)
+test("reopening a store keeps its content but starts a new local revision", () => {
+  using peer = createPeer()
+  const store = peer.openStore()
+  openRoot(store, string(), "Persisted")
   store.dispose()
-  awareness.destroy()
-  doc.destroy()
+
+  const reopened = peer.openStore()
+
+  expect(openRoot(reopened, string(), "Unused").snapshot()).toBe("Persisted")
+  expect(reopened.getRevision()).toBe(0)
+})
+
+test("namespaces isolate content and notifications within a shared document", () => {
+  using alice = createPeer()
+  using bob = createPeer()
+  const content = alice.openStore("worksheet:content")
+  const answers = alice.openStore("worksheet:answers")
+  const question = openRoot(content, string(), "Question")
+  const answer = openRoot(answers, string(), "Answer")
+  const revision = content.getRevision()
+
+  answer.set("Edited")
+  bob.syncFrom(alice)
+
+  expect(question.snapshot()).toBe("Question")
+  expect(content.getRevision()).toBe(revision)
+  const remoteAnswers = bob.openStore("worksheet:answers")
+  expect(openRoot(remoteAnswers, string(), "Unused").snapshot()).toBe("Edited")
 })

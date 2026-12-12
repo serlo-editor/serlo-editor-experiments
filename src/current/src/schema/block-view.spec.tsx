@@ -1,80 +1,48 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
-import { describeWithStores } from "@editor/test-utils"
-import { Window } from "happy-dom"
+import { FlatDocumentStore } from "@editor/store"
+import { useTestDom } from "@editor/test-utils/dom"
 import { useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
-import { renderToStaticMarkup } from "react-dom/server"
 
-import { array, string, block, BlockView } from "./index.ts"
-import { openRoot } from "./open-root.ts"
+import { array, string, block, BlockView, openRoot } from "./index.ts"
 
-describeWithStores("BlockView", (getStore) => {
-  test("remounts renderer state when a same-type child is replaced", async () => {
-    const window = new Window()
-    const globals = new Map<string, PropertyDescriptor | undefined>()
-    for (const key of ["window", "document", "navigator", "Node", "HTMLElement"]) {
-      globals.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
-      Object.defineProperty(globalThis, key, {
-        configurable: true,
-        writable: true,
-        value: Reflect.get(window, key),
-      })
-    }
-    const host = document.createElement("div")
-    document.body.append(host)
-    const reactRoot = createRoot(host)
+describe("BlockView", () => {
+  useTestDom()
 
-    try {
-      const text = block({
-        type: "text",
-        fields: { text: string() },
-        render: function TextView({ value }) {
-          const [mountedId] = useState(value.id)
-          return (
-            <p>
-              {mountedId}:{value.text.get()}
-            </p>
-          )
-        },
-      })
-
-      const initial = text.createSnapshot({ text: "First" })
-      const root = openRoot(getStore(), array(text), [initial])
-      const render = () =>
-        flushSync(() => reactRoot.render(<BlockView value={root.children()[0]!} />))
-      render()
-
-      expect(host.textContent).toBe(`${initial.id}:First`)
-      const replacement = text.createSnapshot({ text: "Replacement" })
-      root.remove(0)
-      root.insert(0, replacement)
-
-      render()
-      expect(host.textContent).toBe(`${replacement.id}:Replacement`)
-    } finally {
-      flushSync(() => reactRoot.unmount())
-      await window.happyDOM.close()
-      for (const [key, descriptor] of globals) {
-        if (descriptor) Object.defineProperty(globalThis, key, descriptor)
-        else Reflect.deleteProperty(globalThis, key)
-      }
-    }
-  })
-
-  test("renders updated stored content when its parent rerenders", () => {
+  test("keeps renderer state on edits and resets it for a replacement block", () => {
     const text = block({
       type: "text",
       fields: { text: string() },
-      render: ({ value }) => <p>{value.text.get()}</p>,
+      render: function TextView({ value }) {
+        const [initial] = useState(value.text.get())
+        return (
+          <p>
+            {initial} → {value.text.get()}
+          </p>
+        )
+      },
     })
-    const root = openRoot(getStore(), text, text.createSnapshot({ text: "First" }))
+    const store = new FlatDocumentStore()
+    const blocks = openRoot(store, array(text), [text.createSnapshot({ text: "First" })])
+    const host = document.createElement("div")
+    const root = createRoot(host)
+    const render = () => flushSync(() => root.render(<BlockView value={blocks.children()[0]!} />))
 
-    expect(renderToStaticMarkup(<BlockView value={root} />)).toBe("<p>First</p>")
+    try {
+      render()
+      blocks.children()[0]!.text.set("Edited")
+      render()
+      expect(host.textContent).toBe("First → Edited")
 
-    root.text.set("Updated")
-
-    expect(renderToStaticMarkup(<BlockView value={root} />)).toBe("<p>Updated</p>")
+      blocks.remove(0)
+      blocks.insert(0, text.createSnapshot({ text: "New" }))
+      render()
+      expect(host.textContent).toBe("New → New")
+    } finally {
+      root.unmount()
+      store.dispose()
+    }
   })
 })

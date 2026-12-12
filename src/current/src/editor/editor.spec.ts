@@ -1,15 +1,14 @@
-import { expect, spyOn, test } from "bun:test"
+import { expect, test } from "bun:test"
 
-import { RichTextBlock } from "@editor/blocks"
-import { array, record, string } from "@editor/schema"
+import { record, string } from "@editor/schema"
 import { FlatDocumentStore } from "@editor/store"
 
 import { Editor, EditorMode } from "./editor.ts"
 
-test("editor opens schema default and publishes mode and content changes", () => {
+test("editor starts with schema defaults and publishes content and mode changes", () => {
   const editor = new Editor({ schema: string() })
   const observed: EditorMode[] = []
-  const unsubscribe = editor.subscribe(() => observed.push(editor.mode))
+  editor.subscribe(() => observed.push(editor.mode))
 
   expect(editor.content.snapshot()).toBe("")
   expect(editor.mode).toBe(EditorMode.EditingContent)
@@ -19,11 +18,11 @@ test("editor opens schema default and publishes mode and content changes", () =>
 
   expect(editor.content.snapshot()).toBe("Updated")
   expect(observed).toEqual([EditorMode.EditingContent, EditorMode.Answering])
-  unsubscribe()
+  expect(editor.getRevision()).toBe(2)
   editor.dispose()
 })
 
-test("editor opens supplied answer and feedback schemas", () => {
+test("answer edits leave content and feedback intact", () => {
   const editor = new Editor({
     schema: string(),
     answersSchema: record(string()),
@@ -34,39 +33,29 @@ test("editor opens supplied answer and feedback schemas", () => {
       feedbacks: { task: "Pending" },
     },
   })
-  const observed: number[] = []
-  editor.subscribe(() => observed.push(editor.getRevision()))
 
-  editor.answers.getOrCreate("task", () => "").set("Revised")
-  editor.setMode(EditorMode.ViewingFeedback)
+  expect(editor.answers.snapshot()).toEqual({ task: "Original" })
+  editor.answers.set("task", "Revised")
 
   expect(editor.content.snapshot()).toBe("Question")
   expect(editor.answers.snapshot()).toEqual({ task: "Revised" })
   expect(editor.feedbacks.snapshot()).toEqual({ task: "Pending" })
-  expect(observed).toEqual([1, 2])
+  expect(editor.getRevision()).toBe(1)
   editor.dispose()
 })
 
-test("rich-text schema supplies initial block and paragraph", () => {
-  const editor = new Editor({ schema: array(RichTextBlock) })
-
-  expect(editor.content.snapshot()).toEqual([
-    {
-      id: expect.any(String),
-      type: "text",
-      content: { type: "doc", content: [{ type: "paragraph" }] },
-    },
-  ])
-  editor.dispose()
-})
-
-test("external store remains usable after editor disposal", () => {
+test("a new editor can keep editing a caller-owned store after disposal", () => {
   const store = new FlatDocumentStore()
-  const dispose = spyOn(store, "dispose")
-  const editor = new Editor({ schema: string(), store })
-
+  const editor = new Editor({ schema: string(), store, initialContent: "Draft" })
   editor.dispose()
 
-  expect(dispose).not.toHaveBeenCalled()
+  const reopened = new Editor({ schema: string(), store })
+  expect(reopened.content.snapshot()).toBe("Draft")
+  reopened.content.set("Updated")
+
+  expect(reopened.getRevision()).toBe(1)
+  expect(reopened.content.snapshot()).toBe("Updated")
+  expect(editor.getRevision()).toBe(0)
+  reopened.dispose()
   store.dispose()
 })

@@ -2,99 +2,67 @@ import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { array, object, string, boolean, block } from "./index.ts"
-import { openRoot } from "./open-root.ts"
+import { array, block, openRoot, string, type SnapshotOf } from "./index.ts"
 
-function choice() {
-  return block({
-    type: "choice",
-    fields: {
-      question: string(),
-      answers: array(object({ text: string(), correct: boolean() })),
-      explanation: string(),
-    },
-    render({ value }) {
-      return value.question.get() satisfies string
-    },
-  })
-}
-
-function choiceFields(question = "Which answer?") {
-  return { question, answers: [{ text: "First", correct: true }], explanation: "Because" }
-}
+const choice = block({
+  type: "choice",
+  fields: { question: string(), answers: array(string()) },
+  render: ({ value }) => value.question.get(),
+})
 
 describeWithStores("block schemas", (getStore) => {
-  test("opens a block with its stored identity, type, and fields", () => {
-    const schema = choice()
-    const initial = { id: "saved-id", type: "choice" as const, ...choiceFields() }
-
-    const value = openRoot(getStore(), schema, initial)
-
-    expect(value.id satisfies string).toBe("saved-id")
-    expect(value.type satisfies "choice").toBe("choice")
-    expect(value.question.get() satisfies string).toBe("Which answer?")
-    expect(value.snapshot()).toEqual({
+  test("opening a saved block preserves its identity, type and fields", () => {
+    const saved: SnapshotOf<typeof choice> = {
       id: "saved-id",
       type: "choice",
       question: "Which answer?",
-      answers: [{ text: "First", correct: true }],
-      explanation: "Because",
-    })
+      answers: ["First"],
+    }
+
+    const value = openRoot(getStore(), choice, saved)
+
+    expect(value.id).toBe("saved-id")
+    expect(value.type satisfies "choice").toBe("choice")
+    expect(value.question.get()).toBe("Which answer?")
+    expect(value.snapshot()).toEqual(saved)
   })
 })
 
-test("creates flat block snapshots with distinct identities", () => {
-  const schema = choice()
+test("new snapshots get distinct IDs and ignore caller-supplied identity and type", () => {
+  const fields = { id: "caller", type: "other", question: "Which?", answers: ["First"] }
 
-  const first = schema.createSnapshot(choiceFields())
-  const second = schema.createSnapshot(choiceFields())
+  const first = choice.createSnapshot(fields)
+  const second = choice.createSnapshot(fields)
 
   expect(first).toEqual({
     id: expect.any(String),
     type: "choice",
-    question: "Which answer?",
-    answers: [{ text: "First", correct: true }],
-    explanation: "Because",
+    question: "Which?",
+    answers: ["First"],
   })
   expect(first.id).not.toBe("")
+  expect(first.id).not.toBe("caller")
   expect(second.id).not.toBe(first.id)
 })
 
-test("snapshot creation copies nested caller fields", () => {
-  const schema = choice()
-  const fields = choiceFields()
+test("snapshots are independent of later edits to caller fields", () => {
+  const answers = ["First"]
+  const snapshot = choice.createSnapshot({ question: "Which?", answers })
 
-  const snapshot = schema.createSnapshot(fields)
-  fields.answers[0]!.text = "Caller changed"
+  answers[0] = "Changed"
 
-  expect(snapshot.answers).toEqual([{ text: "First", correct: true }])
+  expect(snapshot.answers).toEqual(["First"])
 })
 
-test("snapshot creation replaces caller-provided identity and type", () => {
-  const schema = choice()
-  const callerFields = { id: "caller", type: "other", ...choiceFields() }
-
-  const snapshot = schema.createSnapshot(callerFields)
-
-  expect(snapshot.id).not.toBe("caller")
-  expect(snapshot.type).toBe("choice")
-})
-
-test("generates distinct default block identities across calls", () => {
-  const schema = choice()
-
-  const first = schema.defaultValue()
-  const second = schema.defaultValue()
-
-  expect(first.id).not.toBe("")
-  expect(first.id).not.toBe(second.id)
+test("each default block has a fresh identity", () => {
+  expect(choice.defaultValue().id).not.toBe(choice.defaultValue().id)
 })
 
 test("rejects an empty block type", () => {
   expect(() => block({ type: "", fields: {}, render: () => null })).toThrow(TypeError)
 })
 
-test("rejects a block field that conflicts with its definition", () => {
+test("rejects a field that conflicts with the block definition", () => {
   expect(() =>
     block({ type: "bad", fields: { definition: string() }, render: () => null }),
   ).toThrow(TypeError)
