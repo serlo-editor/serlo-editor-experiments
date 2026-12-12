@@ -184,6 +184,16 @@
   flex-direction: column;
 }
 
+.preview-unit > .exercise {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.preview-unit > .worksheet--preview {
+  flex: 1;
+}
+
 .preview-rich-text p {
   margin: 0;
 }
@@ -570,7 +580,6 @@
   display: flex;
   flex-direction: column;
   gap: 2rem;
-  padding-bottom: 2rem;
 }
 
 .worksheet__preview-item + .worksheet__preview-item {
@@ -596,11 +605,6 @@
 
 .worksheet__feedback--incorrect {
   color: #b45309;
-}
-
-.worksheet__check {
-  width: 100%;
-  margin-top: 0.5rem;
 }
 
 .worksheet__video-mark {

@@ -1,5 +1,5 @@
-import { createContext, useState } from "react"
-import type { ReactNode } from "react"
+import { CheckCheck, Pencil } from "lucide-react"
+import { createContext, useState, type ReactNode } from "react"
 
 import {
   sortedWorksheetItems,
@@ -41,13 +41,12 @@ export function WorksheetPreview({
         })}
       </WorksheetPhase>
       {hasExercise ? (
-        <button
-          type="button"
-          className="check-bar__button worksheet__check"
-          onClick={() => setReview(!review)}
-        >
-          {review ? "Antworten bearbeiten" : "Arbeitsblatt überprüfen"}
-        </button>
+        <div className="check-bar">
+          <button type="button" className="check-bar__button" onClick={() => setReview(!review)}>
+            {review ? <Pencil aria-hidden="true" /> : <CheckCheck aria-hidden="true" />}
+            {review ? "Antworten bearbeiten" : "Überprüfen"}
+          </button>
+        </div>
       ) : null}
     </div>
   )

@@ -2,8 +2,12 @@ import { expect, test } from "bun:test"
 
 import { renderToStaticMarkup } from "react-dom/server"
 
+import { TextInput } from "../../editor/content"
+import { Worksheet } from "../../editor/content/worksheet"
+import { createDocument } from "../../editor/schema/document"
+import { FlatNodeStore } from "../../editor/storage/flat"
 import { CheckBar, useAnswerCheck } from "./shared"
-import { WorksheetPhase } from "./worksheet"
+import { WorksheetPhase, WorksheetPreview } from "./worksheet"
 
 function Answer({ canCheck, isCorrect }: { canCheck: boolean; isCorrect: boolean }) {
   const { status, isChecked, check, reset } = useAnswerCheck(canCheck, isCorrect)
@@ -48,4 +52,21 @@ test("standalone exercises retain individual check action", () => {
 
   expect(html).toContain("Überprüfen")
   expect(html).not.toContain("readOnly")
+})
+
+test("worksheet offers one shared check action below its exercises", () => {
+  const task = { type: "doc", content: [{ type: "paragraph" }] }
+  const child = TextInput.createUnit({ task, answers: [] })
+  const { root } = createDocument(
+    new FlatNodeStore(),
+    Worksheet,
+    Worksheet.createUnit({ items: [{ position: 0, child }] }),
+  )
+
+  const html = renderToStaticMarkup(
+    <WorksheetPreview handle={root} renderChild={() => <p>Aufgabe</p>} />,
+  )
+
+  expect(html).toMatch(/Aufgabe.*Überprüfen/s)
+  expect(html.match(/<button/g)).toHaveLength(1)
 })
