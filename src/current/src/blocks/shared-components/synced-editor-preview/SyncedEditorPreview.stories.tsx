@@ -51,22 +51,21 @@ export function Worksheet() {
   return (
     <div className={styles.example}>
       <SyncedEditorPreview>
-        <div className={styles.outline}>
-          {sections.map((section) => (
-            <section className={styles.card} data-id={section.id} key={section.id}>
-              <h3>{section.title}</h3>
-              <p>{section.note}</p>
-            </section>
-          ))}
-        </div>
-        <div className={styles.worksheet}>
-          {sections.map((section) => (
-            <section className={styles.article} data-id={section.id} key={section.id}>
-              <h3>{section.title}</h3>
-              <p>{section.content}</p>
-            </section>
-          ))}
-        </div>
+        {sections.map((section) => (
+          <section className={styles.card} data-id={section.id} key={section.id}>
+            <h3>{section.title}</h3>
+            <p>{section.note}</p>
+          </section>
+        ))}
+        {sections.map((section) => (
+          <section className={styles.article} data-id={section.id} key={section.id}>
+            <h3>{section.title}</h3>
+            <p>{section.content}</p>
+            <label>
+              <input type="checkbox" /> Mark as read
+            </label>
+          </section>
+        ))}
       </SyncedEditorPreview>
     </div>
   )

@@ -1,164 +1,135 @@
-import { Columns2, Pen, Tablet, type LucideIcon } from "lucide-react"
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { RotateCcw } from "lucide-react"
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
 
 import styles from "./SyncedEditorPreview.module.css"
 
-type Mode = "edit" | "both" | "preview"
-
-const modes: { mode: Mode; label: string; icon: LucideIcon }[] = [
-  { mode: "edit", label: "Edit only", icon: Pen },
-  { mode: "both", label: "Edit and preview", icon: Columns2 },
-  { mode: "preview", label: "Preview only", icon: Tablet },
-]
-
 export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactNode] }) {
-  const [mode, setMode] = useState<Mode>("both")
-  const left = useRef<HTMLDivElement>(null)
-  const right = useRef<HTMLDivElement>(null)
+  const [previewVersion, setPreviewVersion] = useState(0)
+  const authoring = useRef<HTMLElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    const panes = [left.current, right.current]
-    if (!panes[0] || !panes[1]) return
-    const [first, second] = panes
-    const cached: [AnchorPair[], AnchorPair[]] = [[], []]
-    const expected: [number | null, number | null] = [null, null]
-    const observed = new Set<Element>()
-    let active = 0
-    let dirty = true
-    let frame = 0
-
-    const resize = new ResizeObserver(() => invalidate())
-    const mutations = new MutationObserver(() => invalidate())
-    for (const pane of [first, second]) {
-      mutations.observe(pane, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ["data-id", "style", "class"],
-      })
-    }
-
-    function invalidate() {
-      dirty = true
-      schedule()
-    }
-
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(sync)
-    }
-
-    function sync() {
-      frame = 0
-      if (dirty) {
-        // A hidden pane has no scroll range. Wait for ResizeObserver when it returns.
-        if (!first.clientHeight || !second.clientHeight) return
-        cached[0] = measure(first, second)
-        cached[1] = measure(second, first)
-        dirty = false
-
-        const elements = new Set<Element>([
-          first,
-          second,
-          ...first.querySelectorAll("[data-id]"),
-          ...second.querySelectorAll("[data-id]"),
-          ...first.children,
-          ...second.children,
-        ])
-        for (const element of observed) {
-          if (!elements.has(element)) {
-            resize.unobserve(element)
-            observed.delete(element)
-          }
-        }
-        for (const element of elements) {
-          if (!observed.has(element)) {
-            resize.observe(element)
-            observed.add(element)
-          }
-        }
-      }
-
-      const source = active === 0 ? first : second
-      const target = active === 0 ? second : first
-      const targetIndex = active === 0 ? 1 : 0
-      const targetMax = maxScroll(target)
-      const next = mapScrollPosition(
-        source.scrollTop,
-        active === 0 ? cached[0] : cached[1],
-        targetMax,
-      )
-      if (Math.abs(next - target.scrollTop) > 0.5) {
-        expected[targetIndex] = next
-        target.scrollTop = next
-      }
-    }
-
-    function onScroll(index: 0 | 1) {
-      const pane = index === 0 ? first : second
-      if (expected[index] !== null && Math.abs(pane.scrollTop - expected[index]) <= 0.5) {
-        expected[index] = null
-        return
-      }
-      expected[index] = null
-      active = index
-      schedule()
-    }
-
-    const onFirstScroll = () => onScroll(0)
-    const onSecondScroll = () => onScroll(1)
-    first.addEventListener("scroll", onFirstScroll)
-    second.addEventListener("scroll", onSecondScroll)
-    schedule()
-
-    return () => {
-      cancelAnimationFrame(frame)
-      first.removeEventListener("scroll", onFirstScroll)
-      second.removeEventListener("scroll", onSecondScroll)
-      mutations.disconnect()
-      resize.disconnect()
-    }
+    if (authoring.current && screen.current) return syncScroll(authoring.current, screen.current)
   }, [])
 
   return (
     <div className={styles.syncedEditorPreview} data-scroll-sync>
-      <div className={styles.toolbar} role="group" aria-label="Visible panes">
-        {modes.map(({ mode: option, label, icon: Icon }) => (
-          <button
-            key={option}
-            type="button"
-            title={label}
-            aria-label={label}
-            aria-pressed={mode === option}
-            onClick={() => setMode(option)}
-          >
-            <Icon size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <div className={styles.frames} data-mode={mode}>
-        <div
-          ref={left}
-          className={styles.pane}
-          data-scroll-sync-frame
+      <div className={styles.workspace}>
+        <section
+          ref={authoring}
+          className={styles.authoring}
+          aria-label="Inhalt bearbeiten"
           data-scroll-sync-pane
-          hidden={mode === "preview"}
         >
           {children[0]}
-        </div>
-        <div className={styles.preview} data-scroll-sync-frame hidden={mode === "edit"}>
-          <h2>Preview</h2>
+        </section>
+        <section className={styles.preview} aria-label="Vorschau">
+          <header className={styles.header}>
+            <h2>Vorschau</h2>
+            <button
+              type="button"
+              aria-label="Vorschau zurücksetzen"
+              title="Vorschau zurücksetzen"
+              onClick={() => setPreviewVersion((version) => version + 1)}
+            >
+              <RotateCcw size={20} aria-hidden="true" />
+            </button>
+          </header>
           <div className={styles.device}>
-            <div ref={right} className={styles.pane} data-scroll-sync-pane>
-              {children[1]}
+            <div
+              ref={screen}
+              className={styles.screen}
+              role="region"
+              aria-label="Lernvorschau"
+              data-scroll-sync-pane
+            >
+              <Fragment key={previewVersion}>{children[1]}</Fragment>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   )
+}
+
+function syncScroll(first: HTMLElement, second: HTMLElement) {
+  const panes: [HTMLElement, HTMLElement] = [first, second]
+  const expected: [number | null, number | null] = [null, null]
+  let observed = new Set<Element>()
+  let anchors: [AnchorPair[], AnchorPair[]] | undefined
+  let active: 0 | 1 = 0
+  let frame = 0
+
+  const resize = new ResizeObserver(invalidate)
+  const mutations = new MutationObserver(invalidate)
+  for (const pane of panes) {
+    mutations.observe(pane, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["data-id", "style", "class"],
+    })
+  }
+
+  function invalidate() {
+    anchors = undefined
+    schedule()
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(sync)
+  }
+
+  function sync() {
+    frame = 0
+    if (!anchors) {
+      anchors = [measure(first, second), measure(second, first)]
+      const elements = new Set<Element>(panes)
+      for (const pane of panes) {
+        for (const element of pane.querySelectorAll(":scope > *, [data-id]")) elements.add(element)
+      }
+      for (const element of observed) {
+        if (!elements.has(element)) resize.unobserve(element)
+      }
+      for (const element of elements) {
+        if (!observed.has(element)) resize.observe(element)
+      }
+      observed = elements
+    }
+
+    const targetIndex = active === 0 ? 1 : 0
+    const target = panes[targetIndex]
+    const next = mapScrollPosition(panes[active].scrollTop, anchors[active], maxScroll(target))
+    if (Math.abs(next - target.scrollTop) > 0.5) {
+      expected[targetIndex] = next
+      target.scrollTop = next
+    }
+  }
+
+  function onScroll(index: 0 | 1) {
+    const position = expected[index]
+    expected[index] = null
+    if (position !== null && Math.abs(panes[index].scrollTop - position) <= 0.5) return
+    active = index
+    schedule()
+  }
+
+  const onFirstScroll = () => onScroll(0)
+  const onSecondScroll = () => onScroll(1)
+  first.addEventListener("scroll", onFirstScroll)
+  second.addEventListener("scroll", onSecondScroll)
+  schedule()
+
+  return () => {
+    cancelAnimationFrame(frame)
+    first.removeEventListener("scroll", onFirstScroll)
+    second.removeEventListener("scroll", onSecondScroll)
+    mutations.disconnect()
+    resize.disconnect()
+  }
 }
 
 function measure(source: HTMLElement, target: HTMLElement): AnchorPair[] {
