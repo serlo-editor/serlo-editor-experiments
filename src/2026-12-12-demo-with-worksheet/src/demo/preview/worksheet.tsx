@@ -8,7 +8,7 @@ import {
 } from "../../editor/content"
 
 /** Present only while rendering children of a worksheet. Learner state stays local. */
-export const WorksheetCheck = createContext<{ review: boolean } | null>(null)
+export const WorksheetPhase = createContext<"answering" | "review" | null>(null)
 
 export function WorksheetPreview({
   handle,
@@ -29,7 +29,7 @@ export function WorksheetPreview({
 
   return (
     <div className="worksheet worksheet--preview">
-      <WorksheetCheck value={{ review }}>
+      <WorksheetPhase value={review ? "review" : "answering"}>
         {items.length === 0 ? <p>Dieses Arbeitsblatt ist noch leer.</p> : null}
         {items.map((item) => {
           const child = item.field("child")
@@ -39,7 +39,7 @@ export function WorksheetPreview({
             </div>
           )
         })}
-      </WorksheetCheck>
+      </WorksheetPhase>
       {hasExercise ? (
         <button
           type="button"

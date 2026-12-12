@@ -1,14 +1,13 @@
-import type { RichTextJSON } from "../rich-text"
 import { childUnit } from "../schema"
 import type { SnapshotOf } from "../schema/types"
 import { DragAndDropBlanks, FillInTheBlank } from "./blanks"
 import { MultipleChoice, SingleChoice } from "./choice"
 import { FreeText } from "./free-text"
 import { ImageDragAndDrop } from "./image-drag-and-drop"
-import { emptyInlineText } from "./shared"
+import { emptyBlockText, emptyInlineText } from "./shared"
 import { TextInput } from "./text-input"
 
-export const exerciseChild = childUnit([
+export const exerciseDefinitions = [
   SingleChoice,
   MultipleChoice,
   TextInput,
@@ -16,9 +15,8 @@ export const exerciseChild = childUnit([
   DragAndDropBlanks,
   ImageDragAndDrop,
   FreeText,
-])
-
-const emptyText: RichTextJSON = { type: "doc", content: [{ type: "paragraph" }] }
+]
+export const exerciseChild = childUnit(exerciseDefinitions)
 
 /** Empty authoring units shared by video marks and worksheets. */
 export const exerciseTypes: {
@@ -27,11 +25,11 @@ export const exerciseTypes: {
   create: () => SnapshotOf<typeof exerciseChild>
 }[] = [
   {
-    type: "single-choice",
+    type: SingleChoice.type,
     label: "Single Choice",
     create: () =>
       SingleChoice.createUnit({
-        task: emptyText,
+        task: emptyBlockText,
         options: [
           { isCorrect: true, text: emptyInlineText },
           { isCorrect: false, text: emptyInlineText },
@@ -39,11 +37,11 @@ export const exerciseTypes: {
       }),
   },
   {
-    type: "multiple-choice",
+    type: MultipleChoice.type,
     label: "Multiple Choice",
     create: () =>
       MultipleChoice.createUnit({
-        task: emptyText,
+        task: emptyBlockText,
         options: [
           { isCorrect: true, text: emptyInlineText },
           { isCorrect: false, text: emptyInlineText },
@@ -51,26 +49,26 @@ export const exerciseTypes: {
       }),
   },
   {
-    type: "text-input",
+    type: TextInput.type,
     label: "Texteingabe",
-    create: () => TextInput.createUnit({ task: emptyText, answers: [emptyInlineText] }),
+    create: () => TextInput.createUnit({ task: emptyBlockText, answers: [emptyInlineText] }),
   },
   {
-    type: "fill-in-the-blank",
+    type: FillInTheBlank.type,
     label: "Lückentext",
-    create: () => FillInTheBlank.createUnit({ content: emptyText }),
+    create: () => FillInTheBlank.createUnit({ content: emptyBlockText }),
   },
   {
-    type: "drag-and-drop-blanks",
+    type: DragAndDropBlanks.type,
     label: "Lückentext (Drag & Drop)",
-    create: () => DragAndDropBlanks.createUnit({ content: emptyText, extraAnswers: [] }),
+    create: () => DragAndDropBlanks.createUnit({ content: emptyBlockText, extraAnswers: [] }),
   },
   {
-    type: "image-drag-and-drop",
+    type: ImageDragAndDrop.type,
     label: "Drag & Drop Bild",
     create: () =>
       ImageDragAndDrop.createUnit({
-        task: emptyText,
+        task: emptyBlockText,
         image: "",
         zonesVisible: true,
         zones: [],
@@ -78,8 +76,8 @@ export const exerciseTypes: {
       }),
   },
   {
-    type: "free-text",
+    type: FreeText.type,
     label: "Freitext",
-    create: () => FreeText.createUnit({ task: emptyText, minLength: 0 }),
+    create: () => FreeText.createUnit({ task: emptyBlockText, minLength: 0 }),
   },
 ]

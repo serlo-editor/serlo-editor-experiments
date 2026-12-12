@@ -1,13 +1,7 @@
 import { childUnit, array } from "../schema"
 import type { HandleOf, SnapshotOf } from "../schema/types"
-import { DragAndDropBlanks, FillInTheBlank } from "./blanks"
-import { MultipleChoice, SingleChoice } from "./choice"
-import { FreeText } from "./free-text"
-import { ImageDragAndDrop } from "./image-drag-and-drop"
-import { InteractiveVideo } from "./interactive-video"
-import { TextContent } from "./text"
-import { TextInput } from "./text-input"
 import { Worksheet } from "./worksheet"
+import { worksheetDefinitions } from "./worksheet-items"
 
 export { DragAndDropBlanks, FillInTheBlank } from "./blanks"
 export { MultipleChoice, SingleChoice, type ChoiceHandle } from "./choice"
@@ -31,27 +25,10 @@ export {
 } from "./interactive-video"
 export { TextContent } from "./text"
 export { TextInput } from "./text-input"
-export {
-  Worksheet,
-  sortedWorksheetItems,
-  type WorksheetHandle,
-  type WorksheetChild,
-} from "./worksheet"
+export { Worksheet, type WorksheetHandle } from "./worksheet"
+export { sortedWorksheetItems, type WorksheetChild } from "./worksheet-items"
 
-export const Root = array(
-  childUnit([
-    TextContent,
-    SingleChoice,
-    MultipleChoice,
-    TextInput,
-    FillInTheBlank,
-    DragAndDropBlanks,
-    ImageDragAndDrop,
-    FreeText,
-    InteractiveVideo,
-    Worksheet,
-  ]),
-)
+export const Root = array(childUnit([...worksheetDefinitions, Worksheet]))
 export type RootHandle = HandleOf<typeof Root>
 export type RootSnapshot = SnapshotOf<typeof Root>
 export type ContentHandle = ReturnType<RootHandle["children"]>[number]

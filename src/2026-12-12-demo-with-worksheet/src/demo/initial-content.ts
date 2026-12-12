@@ -11,6 +11,7 @@ import {
   TextContent,
   Worksheet,
 } from "../editor/content"
+import type { WorksheetChildSnapshot } from "../editor/content/worksheet-items"
 import type { RichTextJSON } from "../editor/rich-text"
 
 export const exerciseTypes = [
@@ -107,111 +108,54 @@ export const exerciseTypes = [
     id: "worksheet",
     label: "Arbeitsblatt",
     content: [
-      Worksheet.createUnit({
-        items: [
-          {
-            position: 0,
-            child: TextContent.createUnit({
-              content: {
-                type: "doc",
-                content: [
-                  {
-                    type: "heading",
-                    attrs: { level: 1 },
-                    content: [{ type: "text", text: "Unser Sonnensystem" }],
-                  },
-                  {
-                    type: "paragraph",
-                    content: [
-                      {
-                        type: "text",
-                        text: "Acht Planeten bewegen sich um die Sonne. Die ersten vier sind Gesteinsplaneten. Jupiter ist der größte Planet unseres Sonnensystems.",
-                      },
-                    ],
-                  },
-                ],
-              },
-            }),
-          },
-          {
-            position: 1,
-            child: SingleChoice.createUnit({
-              task: paragraph("Welcher Planet ist der größte in unserem Sonnensystem?"),
-              options: [
-                { isCorrect: false, text: inline("Erde") },
-                { isCorrect: true, text: inline("Jupiter") },
-                { isCorrect: false, text: inline("Mars") },
-              ],
-            }),
-          },
-          {
-            position: 2,
-            child: MultipleChoice.createUnit({
-              task: paragraph("Welche dieser Planeten sind Gesteinsplaneten?"),
-              options: [
-                { isCorrect: true, text: inline("Merkur") },
-                { isCorrect: true, text: inline("Venus") },
-                { isCorrect: false, text: inline("Jupiter") },
-                { isCorrect: true, text: inline("Mars") },
-              ],
-            }),
-          },
-          {
-            position: 3,
-            child: TextContent.createUnit({
-              content: {
-                type: "doc",
-                content: [
-                  {
-                    type: "heading",
-                    attrs: { level: 2 },
-                    content: [{ type: "text", text: "Die Erde und ihr Mond" }],
-                  },
-                  {
-                    type: "paragraph",
-                    content: [
-                      {
-                        type: "text",
-                        text: "Die Erde ist der dritte Planet von der Sonne aus gesehen. Ihr Mond ist ein natürlicher Satellit. Für eine Umrundung der Sonne benötigt die Erde ungefähr 365 Tage.",
-                      },
-                    ],
-                  },
-                ],
-              },
-            }),
-          },
-          {
-            position: 4,
-            child: FillInTheBlank.createUnit({
-              content: paragraph(
-                "Die Erde ist der ",
-                gap("dritte"),
-                " Planet. Ihr natürlicher Satellit heißt ",
-                gap("Mond"),
-                ".",
-              ),
-            }),
-          },
-          {
-            position: 5,
-            child: TextInput.createUnit({
-              task: paragraph(
-                "Wie viele Tage benötigt die Erde ungefähr für eine Umrundung der Sonne?",
-              ),
-              answers: [inline("365"), inline("365 Tage")],
-            }),
-          },
-          {
-            position: 6,
-            child: FreeText.createUnit({
-              task: paragraph(
-                "Welchen Planeten würdest du gerne besuchen? Begründe deine Antwort.",
-              ),
-              minLength: 30,
-            }),
-          },
-        ],
-      }),
+      worksheet([
+        section(
+          "Unser Sonnensystem",
+          "Acht Planeten bewegen sich um die Sonne. Die ersten vier sind Gesteinsplaneten. Jupiter ist der größte Planet unseres Sonnensystems.",
+          1,
+        ),
+        SingleChoice.createUnit({
+          task: paragraph("Welcher Planet ist der größte in unserem Sonnensystem?"),
+          options: [
+            { isCorrect: false, text: inline("Erde") },
+            { isCorrect: true, text: inline("Jupiter") },
+            { isCorrect: false, text: inline("Mars") },
+          ],
+        }),
+        MultipleChoice.createUnit({
+          task: paragraph("Welche dieser Planeten sind Gesteinsplaneten?"),
+          options: [
+            { isCorrect: true, text: inline("Merkur") },
+            { isCorrect: true, text: inline("Venus") },
+            { isCorrect: false, text: inline("Jupiter") },
+            { isCorrect: true, text: inline("Mars") },
+          ],
+        }),
+        section(
+          "Die Erde und ihr Mond",
+          "Die Erde ist der dritte Planet von der Sonne aus gesehen. Ihr Mond ist ein natürlicher Satellit. Für eine Umrundung der Sonne benötigt die Erde ungefähr 365 Tage.",
+          2,
+        ),
+        FillInTheBlank.createUnit({
+          content: paragraph(
+            "Die Erde ist der ",
+            gap("dritte"),
+            " Planet. Ihr natürlicher Satellit heißt ",
+            gap("Mond"),
+            ".",
+          ),
+        }),
+        TextInput.createUnit({
+          task: paragraph(
+            "Wie viele Tage benötigt die Erde ungefähr für eine Umrundung der Sonne?",
+          ),
+          answers: [inline("365"), inline("365 Tage")],
+        }),
+        FreeText.createUnit({
+          task: paragraph("Welchen Planeten würdest du gerne besuchen? Begründe deine Antwort."),
+          minLength: 30,
+        }),
+      ]),
     ],
   },
   {
@@ -252,6 +196,22 @@ export const exerciseTypes = [
 ] as const satisfies readonly { id: string; label: string; content: RootSnapshot }[]
 
 export type ExerciseType = (typeof exerciseTypes)[number]["id"]
+
+function worksheet(children: WorksheetChildSnapshot[]) {
+  return Worksheet.createUnit({ items: children.map((child, position) => ({ child, position })) })
+}
+
+function section(title: string, text: string, level: 1 | 2) {
+  return TextContent.createUnit({
+    content: {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level }, content: [{ type: "text", text: title }] },
+        { type: "paragraph", content: [{ type: "text", text }] },
+      ],
+    },
+  })
+}
 
 function inline(text: string): RichTextJSON {
   return { type: "doc", content: [{ type: "inlineBlock", content: [{ type: "text", text }] }] }

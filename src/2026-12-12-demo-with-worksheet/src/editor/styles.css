@@ -1734,6 +1734,10 @@ details.spoiler[open]::details-content {
   color: var(--color-accent);
 }
 
+.worksheet__actions {
+  margin-left: auto;
+}
+
 .worksheet__actions button,
 .worksheet__confirm button,
 .worksheet__insert {
@@ -1754,11 +1758,6 @@ details.spoiler[open]::details-content {
   background: var(--color-lavender);
 }
 
-.worksheet__actions button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 .worksheet__insertion {
   position: relative;
   display: flex;
@@ -1772,20 +1771,25 @@ details.spoiler[open]::details-content {
 }
 
 .worksheet__picker {
-  position: absolute;
-  z-index: 20;
-  top: 100%;
-  left: 50%;
-  display: grid;
-  width: min(18rem, 100%);
-  max-height: 18rem;
+  position: fixed;
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(center);
+  width: min(18rem, calc(100vw - 2rem));
+  max-height: min(18rem, 80vh);
   padding: 0.4rem;
+  margin: 0;
   overflow: auto;
+  position-try-fallbacks: flip-block;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
   transform: translateX(-50%);
+}
+
+.worksheet__picker:popover-open {
+  display: grid;
 }
 
 .worksheet__picker button {

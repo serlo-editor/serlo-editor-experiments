@@ -13,21 +13,18 @@ import {
 
 import { renderStaticRichText } from "../../editor/rich-text"
 import type { RichTextHandle } from "../../editor/schema/rich-text"
-import { WorksheetCheck } from "./worksheet"
+import { WorksheetPhase } from "./worksheet"
 
 type AnswerStatus = "unchecked" | "correct" | "incorrect"
 export type CheckStatus = AnswerStatus | "submitted"
 
-export function useAnswerCheck() {
-  const [storedStatus, setStatus] = useState<AnswerStatus>("unchecked")
-  const worksheet = useContext(WorksheetCheck)
-  const status = worksheet && !worksheet.review ? "unchecked" : storedStatus
-  return {
-    status,
-    isChecked: status !== "unchecked",
-    check: (correct: boolean) => setStatus(correct ? "correct" : "incorrect"),
-    reset: () => setStatus("unchecked"),
-  }
+export function useAnswerCheck(canCheck: boolean, isCorrect: boolean) {
+  const [checked, setChecked] = useState(false)
+  const phase = useContext(WorksheetPhase)
+  const isChecked = phase === "review" || (phase === null && checked)
+  const status: AnswerStatus =
+    !isChecked || !canCheck ? "unchecked" : isCorrect ? "correct" : "incorrect"
+  return { status, isChecked, check: () => setChecked(true), reset: () => setChecked(false) }
 }
 
 /** a gap of the text, replaced by an empty element learners fill */
@@ -100,39 +97,30 @@ export const CheckStatusListener = createContext<(status: CheckStatus) => void>(
 export function CheckBar({
   status,
   canCheck,
+  hasAnswer = canCheck,
   onCheck,
   onRetry,
   checkLabel = "Überprüfen",
-}: { canCheck: boolean; onCheck: () => void; checkLabel?: string } & (
+}: { canCheck: boolean; hasAnswer?: boolean; onCheck: () => void; checkLabel?: string } & (
   | { status: AnswerStatus; onRetry: () => void }
   | { status: "unchecked" | "submitted"; onRetry?: never }
 )) {
   const report = useContext(CheckStatusListener)
-  const worksheet = useContext(WorksheetCheck)
-  // Refs avoid rechecking on every rerender: only entering review triggers validation.
-  const current = useRef({ onCheck, canCheck })
-  current.current = { onCheck, canCheck }
-  useEffect(() => {
-    if (worksheet?.review && current.current.canCheck) current.current.onCheck()
-  }, [worksheet?.review])
+  const phase = useContext(WorksheetPhase)
   useEffect(() => report(status), [report, status])
 
-  if (worksheet) {
-    if (!worksheet.review) return null
+  if (phase !== null) {
+    if (phase === "answering") return null
+    const result = canCheck ? status : "unchecked"
+    const feedback: Record<CheckStatus, string> = {
+      unchecked: hasAnswer ? "Antwort noch nicht vollständig." : "Noch nicht beantwortet.",
+      correct: "✓ Genau richtig!",
+      incorrect: "✗ Das stimmt leider noch nicht ganz.",
+      submitted: "✓ Danke für deine Antwort!",
+    }
     return (
-      <p
-        className={`worksheet__feedback worksheet__feedback--${canCheck ? status : "unchecked"}`}
-        role="status"
-      >
-        {!canCheck
-          ? "Noch nicht beantwortet."
-          : status === "correct"
-            ? "✓ Genau richtig!"
-            : status === "submitted"
-              ? "✓ Danke für deine Antwort!"
-              : status === "incorrect"
-                ? "✗ Das stimmt leider noch nicht ganz."
-                : "Antwort wird überprüft …"}
+      <p className={`worksheet__feedback worksheet__feedback--${result}`} role="status">
+        {feedback[result]}
       </p>
     )
   }
@@ -164,12 +152,14 @@ export function CheckBar({
 
 export function ChipPool({
   chips,
+  scope,
   disabled,
   pickedId,
   onTap,
   onDrop,
 }: {
   chips: Chip[]
+  scope: string
   disabled: boolean
   pickedId?: string | null
   onTap: (chipId: string) => void
@@ -177,11 +167,12 @@ export function ChipPool({
   onDrop: (chipId: string) => void
 }) {
   return (
-    <div className="chip-pool" aria-label="Antworten" {...dropTarget(onDrop)}>
+    <div className="chip-pool" aria-label="Antworten" {...dropTarget(scope, onDrop)}>
       {chips.map((chip) => (
         <ChipButton
           key={chip.id}
           chip={chip}
+          scope={scope}
           disabled={disabled}
           isPicked={chip.id === pickedId}
           onClick={() => onTap(chip.id)}
@@ -193,11 +184,13 @@ export function ChipPool({
 
 export function ChipButton({
   chip,
+  scope,
   disabled,
   isPicked = false,
   onClick,
 }: {
   chip: Chip
+  scope: string
   disabled: boolean
   isPicked?: boolean
   onClick: () => void
@@ -209,7 +202,9 @@ export function ChipButton({
       draggable={!disabled}
       disabled={disabled}
       aria-pressed={isPicked}
-      onDragStart={(event) => event.dataTransfer.setData("text/plain", chip.id)}
+      onDragStart={(event) =>
+        event.dataTransfer.setData("application/x-serlo-chip", `${scope}\n${chip.id}`)
+      }
       onClick={(event) => {
         // chips inside drop targets must not trigger the target's own click
         event.stopPropagation()
@@ -222,14 +217,17 @@ export function ChipButton({
 }
 
 /** Props making an element accept dropped chips. */
-export function dropTarget(onDrop: (chipId: string) => void) {
+export function dropTarget(scope: string, onDrop: (chipId: string) => void) {
   return {
     onDragOver: (event: DragEvent) => event.preventDefault(),
     onDrop: (event: DragEvent) => {
       event.preventDefault()
       event.stopPropagation()
-      const chipId = event.dataTransfer.getData("text/plain")
-      if (chipId) onDrop(chipId)
+      const payload = event.dataTransfer.getData("application/x-serlo-chip")
+      if (payload.startsWith(`${scope}\n`)) {
+        const chipId = payload.slice(scope.length + 1)
+        if (chipId) onDrop(chipId)
+      }
     },
   }
 }

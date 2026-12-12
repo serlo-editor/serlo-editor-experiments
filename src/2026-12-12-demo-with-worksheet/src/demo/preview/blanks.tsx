@@ -20,9 +20,10 @@ import {
 export function FillInTheBlankPreview({ handle }: { handle: HandleOf<typeof FillInTheBlank> }) {
   const [gaps, setGaps] = useState<GapSlot[]>([])
   const [values, setValues] = useState<Readonly<Record<number, string>>>({})
-  const { status, isChecked, check, reset } = useAnswerCheck()
   const isGapCorrect = (gap: GapSlot, index: number) =>
     normalizeAnswer(values[index] ?? "") === normalizeAnswer(gap.answer)
+  const canCheck = Object.values(values).some((value) => value.trim())
+  const { status, isChecked, check, reset } = useAnswerCheck(canCheck, gaps.every(isGapCorrect))
 
   return (
     <section className="exercise">
@@ -53,8 +54,8 @@ export function FillInTheBlankPreview({ handle }: { handle: HandleOf<typeof Fill
       )}
       <CheckBar
         status={status}
-        canCheck={Object.values(values).some((value) => value.trim())}
-        onCheck={() => check(gaps.every(isGapCorrect))}
+        canCheck={canCheck}
+        onCheck={check}
         onRetry={() => {
           setValues({})
           reset()
@@ -72,7 +73,6 @@ export function DragAndDropBlanksPreview({
   const [gaps, setGaps] = useState<GapSlot[]>([])
   /** which chip sits in which gap */
   const [placed, setPlaced] = useState<Readonly<Record<number, string>>>({})
-  const { status, isChecked, check, reset } = useAnswerCheck()
   const chips = useShuffledChips(
     gaps.map((gap, index) => ({ id: `gap:${index}`, text: gap.answer })),
     handle.field("extraAnswers").snapshot(),
@@ -82,6 +82,8 @@ export function DragAndDropBlanksPreview({
   const pool = chips.filter((chip) => !placedIds.has(chip.id))
   const isGapCorrect = (gap: GapSlot, index: number) =>
     normalizeAnswer(chipById(placed[index])?.text ?? "") === normalizeAnswer(gap.answer)
+  const canCheck = placedIds.size > 0
+  const { status, isChecked, check, reset } = useAnswerCheck(canCheck, gaps.every(isGapCorrect))
 
   function place(chipId: string, index: number) {
     setPlaced((current) => ({ ...withoutChip(current, chipId), [index]: chipId }))
@@ -116,21 +118,32 @@ export function DragAndDropBlanksPreview({
               chip && "drop-slot--filled",
               isChecked && (isGapCorrect(gap, index) ? "is-correct" : "is-incorrect"),
             )}
-            {...(isChecked ? {} : dropTarget((chipId) => place(chipId, index)))}
+            {...(isChecked ? {} : dropTarget(handle.id, (chipId) => place(chipId, index)))}
           >
             {chip ? (
-              <ChipButton chip={chip} disabled={isChecked} onClick={() => unplace(chip.id)} />
+              <ChipButton
+                chip={chip}
+                scope={handle.id}
+                disabled={isChecked}
+                onClick={() => unplace(chip.id)}
+              />
             ) : null}
           </span>,
           gap.element,
           String(index),
         )
       })}
-      <ChipPool chips={pool} disabled={isChecked} onTap={placeInFirstEmpty} onDrop={unplace} />
+      <ChipPool
+        chips={pool}
+        scope={handle.id}
+        disabled={isChecked}
+        onTap={placeInFirstEmpty}
+        onDrop={unplace}
+      />
       <CheckBar
         status={status}
-        canCheck={placedIds.size > 0}
-        onCheck={() => check(gaps.every(isGapCorrect))}
+        canCheck={canCheck}
+        onCheck={check}
         onRetry={() => {
           setPlaced({})
           reset()

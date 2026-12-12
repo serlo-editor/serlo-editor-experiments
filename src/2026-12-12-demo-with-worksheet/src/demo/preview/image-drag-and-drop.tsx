@@ -21,7 +21,6 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
   const [placed, setPlaced] = useState<Readonly<Record<string, string>>>({})
   /** chip tapped in the pool, the next tapped zone receives it */
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const { status, isChecked, check, reset } = useAnswerCheck()
   const image = handle.field("image").get()
   const zonesVisible = handle.field("zonesVisible").get()
   const zones = handle.field("zones").children()
@@ -62,6 +61,8 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
       .sort()
     return expected.length === given.length && expected.every((text, i) => text === given[i])
   }
+  const canCheck = Object.keys(placed).length > 0
+  const { status, isChecked, check, reset } = useAnswerCheck(canCheck, zones.every(isZoneSolved))
 
   return (
     <section className="exercise">
@@ -90,13 +91,14 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
               )}
               style={zoneStyle(zoneRect(zone))}
               onClick={() => pickedId && !isChecked && place(pickedId, id)}
-              {...(isChecked ? {} : dropTarget((chipId) => place(chipId, id)))}
+              {...(isChecked ? {} : dropTarget(handle.id, (chipId) => place(chipId, id)))}
             >
               {zonesVisible && title ? <span className="drop-zone__title">{title}</span> : null}
               {chipsIn(id).map((chip) => (
                 <ChipButton
                   key={chip.id}
                   chip={chip}
+                  scope={handle.id}
                   disabled={isChecked}
                   onClick={() => unplace(chip.id)}
                 />
@@ -107,6 +109,7 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
       </div>
       <ChipPool
         chips={pool}
+        scope={handle.id}
         disabled={isChecked}
         pickedId={pickedId}
         onTap={(chipId) => setPickedId((current) => (current === chipId ? null : chipId))}
@@ -114,8 +117,8 @@ export function ImageDragAndDropPreview({ handle }: { handle: HandleOf<typeof Im
       />
       <CheckBar
         status={status}
-        canCheck={Object.keys(placed).length > 0}
-        onCheck={() => check(zones.every(isZoneSolved))}
+        canCheck={canCheck}
+        onCheck={check}
         onRetry={() => {
           setPlaced({})
           reset()

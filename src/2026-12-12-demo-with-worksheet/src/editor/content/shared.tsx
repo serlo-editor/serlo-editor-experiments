@@ -33,6 +33,7 @@ export const optionDefinition = definition.inline({ marks: { bold: true, italic:
 /** Answers learners type are compared as plain text. */
 export const answerDefinition = definition.inline()
 
+export const emptyBlockText: RichTextJSON = { type: "doc", content: [{ type: "paragraph" }] }
 export const emptyInlineText: RichTextJSON = { type: "doc", content: [{ type: "inlineBlock" }] }
 
 export function TaskField({ handle }: { handle: RichTextHandle }) {

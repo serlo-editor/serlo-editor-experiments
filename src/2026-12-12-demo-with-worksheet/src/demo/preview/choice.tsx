@@ -9,12 +9,16 @@ export function ChoicePreview({ handle }: { handle: ChoiceHandle }) {
   const single = handle.type === "single-choice"
   const task = handle.field("task")
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  const { status, isChecked, check, reset } = useAnswerCheck()
   // empty answers are still being written, learners never see them
   const options = handle
     .field("options")
     .map((option) => ({ text: option.field("text"), isCorrect: option.field("isCorrect") }))
     .filter(({ text }) => plainText(text).trim())
+  const canCheck = selected.size > 0
+  const isCorrect = options.every(
+    ({ text, isCorrect }) => isCorrect.get() === selected.has(text.id),
+  )
+  const { status, isChecked, check, reset } = useAnswerCheck(canCheck, isCorrect)
 
   function toggle(id: string, checked: boolean) {
     setSelected((current) => {
@@ -62,10 +66,8 @@ export function ChoicePreview({ handle }: { handle: ChoiceHandle }) {
       </div>
       <CheckBar
         status={status}
-        canCheck={selected.size > 0}
-        onCheck={() =>
-          check(options.every(({ text, isCorrect }) => isCorrect.get() === selected.has(text.id)))
-        }
+        canCheck={canCheck}
+        onCheck={check}
         onRetry={() => {
           setSelected(new Set())
           reset()

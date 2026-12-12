@@ -29,16 +29,31 @@ export function WorksheetVideoPreview({
   const marks = sortedMarks(handle.field("marks").children())
   const src = handle.field("src").get()
   const controls = useRef<PlayerControls>(null)
+  const [duration, setDuration] = useState(0)
   return (
     <section className="exercise worksheet__video">
       <ExerciseBadge label="Interaktives Video" help="Aufgaben im Video" />
       {src ? (
-        <VideoPlayer src={src} controls={controls} onTime={() => {}} onDuration={() => {}} />
+        <VideoPlayer src={src} controls={controls} onTime={() => {}} onDuration={setDuration} />
       ) : (
         <p className="exercise__hint">Noch kein Video ausgewählt.</p>
       )}
+      <MarkTimeline
+        marks={marks}
+        duration={duration}
+        onClick={(mark) => {
+          controls.current?.seek(mark.field("startTime").get())
+          document
+            .getElementById(`worksheet-mark-${markId(mark)}`)
+            ?.scrollIntoView({ block: "nearest" })
+        }}
+      />
       {marks.map((mark) => (
-        <div key={markId(mark)} className="worksheet__video-mark">
+        <div
+          id={`worksheet-mark-${markId(mark)}`}
+          key={markId(mark)}
+          className="worksheet__video-mark"
+        >
           <h3>
             {markTitle(mark)} · {formatTime(mark.field("startTime").get())}
           </h3>
