@@ -91,11 +91,22 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
   const links = experiments
     .filter(({ name }) => name !== "current")
     .reverse()
-    .map(
-      ({ name }) =>
-        `      <li><a href="${basePath}${encodeURIComponent(name)}/">${escapeHtml(name)}</a></li>`,
-    )
+    .map(({ name }) => experimentLink(name, basePath))
     .join("\n")
+
+  for (const file of [
+    "inclusive-sans-latin-400-normal.woff2",
+    "inclusive-sans-latin-700-normal.woff2",
+  ]) {
+    await cp(
+      Bun.resolveSync(`@fontsource/inclusive-sans/files/${file}`, repoRoot),
+      join(outputDir, file),
+    )
+  }
+  await cp(
+    Bun.resolveSync("@fontsource/inclusive-sans/LICENSE", repoRoot),
+    join(outputDir, "inclusive-sans-LICENSE.txt"),
+  )
 
   await writeFile(
     join(outputDir, "index.html"),
@@ -106,61 +117,101 @@ async function writeIndex(experiments: Experiment[], basePath: string) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Serlo Editor experiments</title>
     <style>
-      :root {
-        --color-accent: #4f5dbb;
-        --color-accent-subtle: #f2f3fc;
-        --color-link: #0076b9;
-        --color-text: #171717;
-        --color-border: #d4d4d4;
-        --color-surface-subtle: #f8f8f8;
-        --color-focus: #4f5dbb;
-        font-family: Karla, sans-serif;
-        color: var(--color-text);
-        background: white;
+      @font-face {
+        font-family: "Inclusive Sans";
+        src: url("./inclusive-sans-latin-400-normal.woff2") format("woff2");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Inclusive Sans";
+        src: url("./inclusive-sans-latin-700-normal.woff2") format("woff2");
+        font-weight: 700;
+        font-display: swap;
       }
 
-      body { margin: 0; }
-      main { max-width: 48rem; margin: 0 auto; padding: 48px 24px; }
-      header { padding: 24px; border-radius: 12px; background: var(--color-accent-subtle); }
-      h1 { margin: 0 0 20px; font-size: 2rem; line-height: 1.25; }
-      header a {
-        display: inline-block;
-        padding: 12px 20px;
-        border-radius: 8px;
-        background: var(--color-accent);
-        color: white;
-        font-weight: 700;
-        line-height: 1.4;
-        text-decoration: none;
+      :root {
+        --color-accent: #5364c8;
+        --color-lavender: #f4f4ff;
+        --gutter: clamp(1rem, 4vw, 4rem);
+        font: 1rem/1.4 "Inclusive Sans", sans-serif;
+        color: #202020;
+        background: #faf8f7;
       }
-      h2 { margin: 40px 0 16px; font-size: 1.5rem; line-height: 1.3; }
-      ul { margin: 0; padding: 0; list-style: none; }
-      li { border-bottom: 1px solid var(--color-border); }
-      li:first-child { border-top: 1px solid var(--color-border); }
+      body { margin: 0; }
+      a {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+        transition: background-color 150ms, border-color 150ms;
+      }
+      a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem var(--gutter);
+        background: white;
+        border-bottom: 1px solid black;
+        font-size: 1.1rem;
+      }
+      header a {
+        gap: 0.5rem;
+        padding: 0.5rem 1.25rem;
+        border-radius: 999px;
+        background: #4c60ba;
+        color: white;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      header a:hover { background: #3e4f9e; }
+
+      main { max-width: 48rem; margin: auto; padding: clamp(2rem, 4vw, 4rem) var(--gutter); }
+      h1 { margin: 0 0 1.5rem; font-size: 1.5rem; }
+      ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
       li a {
-        display: block;
-        padding: 12px 8px;
-        border-radius: 8px;
-        color: var(--color-link);
-        line-height: 1.4;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+        border: 1px solid #e5e5e5;
+        border-radius: 0.75rem;
+        background: white;
+        box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
+        color: inherit;
+        font-size: 1.125rem;
         overflow-wrap: anywhere;
       }
-      li a:hover { background: var(--color-surface-subtle); }
-      header a:hover { text-decoration: underline; }
-      a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-
-      @media (max-width: 600px) {
-        main { padding: 32px 16px; }
+      li a:hover, li a:focus-visible { background: var(--color-lavender); border-color: var(--color-accent); }
+      li a::after {
+        content: "";
+        flex: none;
+        width: 0.45rem;
+        height: 0.45rem;
+        margin-left: auto;
+        border: solid var(--color-accent);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      li span::first-letter { text-transform: uppercase; }
+      time {
+        flex: 0 0 5.5rem;
+        color: #4c60ba;
+        font-size: 0.875rem;
+      }
+      @media (max-width: 36rem) {
+        header a { padding-inline: 1rem; font-size: 0.875rem; }
+        li a { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
+        li a::after { grid-area: 1 / 2 / span 2; }
       }
     </style>
   </head>
   <body>
+    <header>
+      <strong>Serlo Editor</strong>
+      <a href="${basePath}current/gallery/">Open gallery <span aria-hidden="true">→</span></a>
+    </header>
     <main>
-      <header>
-        <h1>Serlo Editor: Gallery</h1>
-        <a href="${basePath}current/gallery/">Open gallery <span aria-hidden="true">→</span></a>
-      </header>
-      <h2>Experiments</h2>
+      <h1>Experiments</h1>
       <ul>
 ${links}
       </ul>
@@ -169,6 +220,17 @@ ${links}
 </html>
 `,
   )
+}
+
+function experimentLink(name: string, basePath: string) {
+  const date = /^(\d{4}-\d{2}-\d{2})-/.exec(name)?.[1]
+  const title = date ? name.slice(date.length + 1).replaceAll("-", " ") : name
+  return `      <li>
+        <a href="${basePath}${encodeURIComponent(name)}/">
+          ${date ? `<time datetime="${date}">${date}</time>` : ""}
+          <span>${escapeHtml(title)}</span>
+        </a>
+      </li>`
 }
 
 function getBasePath() {

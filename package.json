@@ -21,6 +21,7 @@
     "test": "bun test --only-failures --path-ignore-patterns='**/*.e2e.test.ts'"
   },
   "devDependencies": {
+    "@fontsource/inclusive-sans": "5.3.0",
     "@tsconfig/bun": "^1.0.11",
     "@types/bun": "1.4.2",
     "@types/node": "^26.6.4",
