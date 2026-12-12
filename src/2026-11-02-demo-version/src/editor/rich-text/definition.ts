@@ -19,6 +19,7 @@ import { defineParagraph } from "prosekit/extensions/paragraph"
 import { defineTable } from "prosekit/extensions/table"
 import { defineText } from "prosekit/extensions/text"
 
+import { defineEquationChain } from "./equation-chain.ts"
 import { defineMath } from "./math.ts"
 import { defineGeogebra, defineImage, defineVideo } from "./media.ts"
 import { defineBox, defineSpoiler } from "./titled-block.ts"
@@ -43,7 +44,7 @@ export interface BlockConfig {
     readonly orderedList?: boolean
     readonly bulletList?: boolean
     readonly codeBlock?: boolean
-    /** inline and block formulas */
+    /** inline and block formulas, and chains of equation transformations */
     readonly math?: boolean
     readonly spoiler?: boolean
     readonly box?: boolean
@@ -104,7 +105,7 @@ export function defineRichTextExtension(definition: RichTextDefinition): Extensi
       )
     }
     if (blocks.codeBlock) extensions.push(defineCodeBlock())
-    if (blocks.math) extensions.push(defineMath())
+    if (blocks.math) extensions.push(defineMath(), defineEquationChain())
     if (blocks.spoiler) extensions.push(defineSpoiler())
     if (blocks.box) extensions.push(defineBox())
     if (blocks.image) extensions.push(defineImage())

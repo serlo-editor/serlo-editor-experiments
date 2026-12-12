@@ -505,3 +505,74 @@
     transform: rotate(360deg);
   }
 }
+
+.video-stage {
+  position: relative;
+}
+
+.video-stage__hint {
+  position: absolute;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* lets the exercise dialog cover the device screen */
+.app__screen {
+  position: relative;
+}
+
+.mark-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  padding-top: 3rem;
+  background: rgb(0 0 0 / 40%);
+}
+
+/* a sheet from the bottom edge; the nested exercise's check bar sticks to its bottom */
+.mark-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  padding: 1.25rem 1.5rem 0;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-radius: 1.25rem 1.25rem 0 0;
+  outline: none;
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 20%);
+}
+
+.mark-dialog > .exercise {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.mark-dialog__header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.mark-dialog__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.mark-dialog__continue {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.mark-dialog__continue svg {
+  width: 1rem;
+  height: 1rem;
+}

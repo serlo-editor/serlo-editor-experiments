@@ -1,3 +1,4 @@
+import { renderEquationChain } from "./equation-chain.ts"
 import { renderMath } from "./math.ts"
 import { boxTypeLabel, createBoxIcon } from "./titled-block.ts"
 
@@ -9,6 +10,8 @@ export function renderStaticRichText(root: ParentNode) {
   root.querySelectorAll<HTMLElement>("span.math").forEach((element) => {
     renderMath(element.dataset.latex ?? "", element, element.dataset.display === "true")
   })
+
+  root.querySelectorAll<HTMLElement>("div.equation-chain").forEach(renderEquationChain)
 
   root.querySelectorAll<HTMLElement>("div.spoiler").forEach((spoiler) => {
     const details = document.createElement("details")

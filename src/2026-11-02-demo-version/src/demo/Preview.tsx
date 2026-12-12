@@ -4,6 +4,7 @@ import { useStorage } from "../editor/use-storage"
 import { DragAndDropBlanksPreview, FillInTheBlankPreview } from "./preview/blanks"
 import { ChoicePreview } from "./preview/choice"
 import { ImageDragAndDropPreview } from "./preview/image-drag-and-drop"
+import { InteractiveVideoPreview } from "./preview/interactive-video"
 import { PreviewRichText } from "./preview/shared"
 import { FreeTextPreview, TextInputPreview } from "./preview/text"
 
@@ -36,5 +37,12 @@ function PreviewUnit({ handle }: { handle: ContentHandle }) {
       return <ImageDragAndDropPreview handle={handle} />
     case "free-text":
       return <FreeTextPreview handle={handle} />
+    case "interactive-video":
+      return (
+        <InteractiveVideoPreview
+          handle={handle}
+          renderChild={(child) => <PreviewUnit handle={child} />}
+        />
+      )
   }
 }

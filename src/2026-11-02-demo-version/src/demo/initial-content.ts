@@ -3,6 +3,7 @@ import {
   FillInTheBlank,
   FreeText,
   ImageDragAndDrop,
+  InteractiveVideo,
   MultipleChoice,
   type RootSnapshot,
   SingleChoice,
@@ -99,6 +100,41 @@ export const exerciseTypes = [
     id: "free-text",
     label: "Freitext",
     content: [FreeText.createUnit({ task: paragraph("Wie war dein Tag heute?"), minLength: 50 })],
+  },
+  {
+    id: "interactive-video",
+    label: "Interaktives Video",
+    content: [
+      InteractiveVideo.createUnit({
+        src: "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
+        marks: [
+          {
+            title: "Die Hauptfigur",
+            startTime: 30,
+            autoOpen: true,
+            mandatory: false,
+            child: SingleChoice.createUnit({
+              task: paragraph("Welches Tier ist die Hauptfigur des Films?"),
+              options: [
+                { isCorrect: true, text: inline("Ein Hase") },
+                { isCorrect: false, text: inline("Ein Bär") },
+                { isCorrect: false, text: inline("Ein Vogel") },
+              ],
+            }),
+          },
+          {
+            title: "Der Titel",
+            startTime: 75,
+            autoOpen: true,
+            mandatory: true,
+            child: TextInput.createUnit({
+              task: paragraph("Wie heißt dieser Film?"),
+              answers: [inline("Big Buck Bunny")],
+            }),
+          },
+        ],
+      }),
+    ],
   },
 ] as const satisfies readonly { id: string; label: string; content: RootSnapshot }[]
 

@@ -1,7 +1,7 @@
 import clsx from "clsx"
 import { CheckCheck, RotateCcw } from "lucide-react"
 import { DOMSerializer } from "prosekit/pm/model"
-import { type DragEvent, useCallback, useEffect, useRef } from "react"
+import { createContext, type DragEvent, useCallback, useContext, useEffect, useRef } from "react"
 
 import { renderStaticRichText } from "../../editor/rich-text"
 import type { RichTextHandle } from "../../editor/schema/rich-text"
@@ -70,6 +70,12 @@ export function PreviewTask({ handle }: { handle: RichTextHandle }) {
   )
 }
 
+/**
+ * Lets a container learn how learners did on exercises inside it, e.g. an interactive video
+ * waiting for its tasks. Every exercise reports through its `CheckBar`.
+ */
+export const CheckStatusListener = createContext<(status: CheckStatus) => void>(() => {})
+
 export function CheckBar({
   status,
   canCheck,
@@ -83,6 +89,9 @@ export function CheckBar({
   onRetry: () => void
   checkLabel?: string
 }) {
+  const report = useContext(CheckStatusListener)
+  useEffect(() => report(status), [report, status])
+
   return (
     <div className={`check-bar check-bar--${status}`}>
       {status !== "unchecked" ? (

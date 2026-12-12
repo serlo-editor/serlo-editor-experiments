@@ -26,7 +26,9 @@ bun run build
   typeset formulas for the learner preview.
 - `src/editor/content/`: unit definitions with local authoring renderers for
   text, single/multiple choice, text input, fill-in-the-blank (typed and drag &
-  drop), image drag & drop, and free text. Root is an array of explicit
+  drop), image drag & drop, free text, and interactive video. Video marks hold a
+  `childUnit` of the exercises, rendered by `UnitView` in the editor; in the preview
+  nested exercises report their result through `CheckStatusListener` in `CheckBar`. Root is an array of explicit
   child-unit variants. Unit IDs key content; rich-text IDs key answer rows and
   scope remote cursors. Answers are inline rich text compared as plain text.
 - `src/editor/session.ts`: document/awareness lifetime, document binding, export.
