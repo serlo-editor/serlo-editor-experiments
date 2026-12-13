@@ -1,7 +1,16 @@
 import { expect } from "bun:test"
 
 import { EditorMode } from "@editor/editor"
-import { hasElement, testStory, waitForText } from "@editor/test-utils/gallery-e2e"
+import {
+  expectElement,
+  expectNoElement,
+  getRect,
+  getStyle,
+  isBelow,
+  setWidth,
+  testStory,
+  waitForText,
+} from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/multiple-choice/MultipleChoice"
 const content = "[data-editor-story-content]"
@@ -15,32 +24,21 @@ testStory(
     const trash = '[aria-label="Antwort 2 löschen"]'
     const right = '[aria-label="Antwort 2: Richtig"]'
     const wrong = '[aria-label="Antwort 2: Falsch"]'
-    const fieldWidth = () =>
-      view.evaluate<number>(
-        `document.querySelector('${secondAnswer}').getBoundingClientRect().width`,
-      )
-
     await waitForText(view, content, "Aufgabenstellung")
-    const width = await fieldWidth()
+    const { width } = await getRect(view, secondAnswer)
     await view.click(wrong)
-    expect(await hasElement(view, `${right}:checked`)).toBe(true)
-    expect(await fieldWidth()).toBe(width)
+    await expectElement(view, `${right}:checked`)
+    expect((await getRect(view, secondAnswer)).width).toBe(width)
 
-    await view.evaluate(`document.querySelector('${content}').style.width = '280px'`)
-    expect(
-      await view.evaluate<boolean>(`(() => {
-    const field = document.querySelector('${secondAnswer}').getBoundingClientRect();
-    const checkbox = document.querySelector('${right}').getBoundingClientRect();
-    return checkbox.top >= field.bottom;
-  })()`),
-    ).toBe(true)
+    await setWidth(view, content, 280)
+    expect(await isBelow(view, right, secondAnswer)).toBe(true)
 
     await view.click(firstAnswer)
     await view.press("Enter")
-    expect(await hasElement(view, `${secondAnswer}:focus`)).toBe(true)
+    await expectElement(view, `${secondAnswer}:focus`)
     await view.press("Backspace")
-    expect(await hasElement(view, `${right}:checked`)).toBe(true)
-    expect(await hasElement(view, `${secondAnswer}:focus`)).toBe(true)
+    await expectElement(view, `${right}:checked`)
+    await expectElement(view, `${secondAnswer}:focus`)
 
     await view.click(trash)
     const secondValue = () =>
@@ -50,8 +48,8 @@ testStory(
       `Array.from(document.querySelectorAll('${content} button')).find(b => b.textContent === 'Löschen rückgängig machen').focus()`,
     )
     await view.press("Enter")
-    expect(await hasElement(view, `${secondAnswer}:focus`)).toBe(true)
-    expect(await hasElement(view, `${right}:checked`)).toBe(true)
+    await expectElement(view, `${secondAnswer}:focus`)
+    await expectElement(view, `${right}:checked`)
     expect(await secondValue()).toBe("4")
   },
 )
@@ -62,24 +60,21 @@ testStory(
   async (view) => {
     await switchMode(view, EditorMode.Answering)
     await waitForText(view, content, "Welche Zahlen sind Primzahlen?")
-    await view.evaluate(`document.querySelector('${content}').style.width = '280px'`)
+    await setWidth(view, content, 280)
     expect(
       await view.evaluate<number>(
         `document.querySelectorAll('${content} input[type=checkbox]').length`,
       ),
     ).toBe(3)
-    expect(await hasElement(view, `${content} input:checked`)).toBe(false)
+    await expectNoElement(view, `${content} input:checked`)
 
     await view.evaluate(`document.querySelector('${content} input').focus()`)
     await view.press("Space")
-    expect(await hasElement(view, `${content} input:checked:focus`)).toBe(true)
-    expect(
-      await view.evaluate<string>(
-        `getComputedStyle(document.querySelector('${content} input:checked').closest('label')).backgroundColor`,
-      ),
-    ).toBe("rgb(244, 244, 255)")
-    expect(await hasElement(view, `${content} [role=status]:empty`)).toBe(true)
-    expect(await hasElement(view, `${content} [role=textbox], ${content} button`)).toBe(false)
+    await expectElement(view, `${content} input:checked:focus`)
+    const selectedCard = `${content} label:has(input:checked)`
+    expect(await getStyle(view, selectedCard, "background-color")).toBe("rgb(244, 244, 255)")
+    await expectElement(view, `${content} [role=status]:empty`)
+    await expectNoElement(view, `${content} [role=textbox], ${content} button`)
   },
 )
 
@@ -92,7 +87,7 @@ testStory(
     await view.click(`${content} label:nth-of-type(2)`)
     await switchMode(view, EditorMode.GivingFeedback)
     await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
-    expect(await hasElement(view, `${content} input:enabled`)).toBe(false)
+    await expectNoElement(view, `${content} input:enabled`)
     expect(
       await view.evaluate<string[]>(
         `Array.from(document.querySelectorAll('${content} input'), input => getComputedStyle(input.closest('label')).backgroundColor)`,
@@ -100,14 +95,14 @@ testStory(
     ).toEqual(["rgb(241, 252, 233)", "rgb(251, 240, 232)", "rgb(255, 255, 255)"])
     const textbox = `${content} [role=textbox][aria-label=Rückmeldung]`
     await clickInView(view, `${content} section button`)
-    expect(await hasElement(view, `${textbox}:focus`)).toBe(true)
+    await expectElement(view, `${textbox}:focus`)
     await view.click(`${content} button[aria-label=Fett]`)
     await view.type("Schau dir die 4 noch einmal an.")
 
     await switchMode(view, EditorMode.ViewingFeedback)
     await waitForText(view, `${content} p strong`, "Schau dir die 4 noch einmal an.")
     await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
-    expect(await hasElement(view, textbox)).toBe(false)
+    await expectNoElement(view, textbox)
   },
 )
 
@@ -118,16 +113,14 @@ testStory(
     await waitForText(view, "[role=status]", "Genau richtig!")
     await waitForText(view, content, "Gut erkannt: Auch 2 ist eine Primzahl.")
     await waitForText(view, `${content} p strong`, "Gut erkannt:")
-    expect(await hasElement(view, `${content} [role=textbox], ${content} input:enabled`)).toBe(
-      false,
-    )
+    await expectNoElement(view, `${content} [role=textbox], ${content} input:enabled`)
   },
 )
 
 async function switchMode(view: Bun.WebView, mode: EditorMode) {
   const button = `[data-story-mode="${mode}"]`
   await clickInView(view, button)
-  expect(await hasElement(view, `${button}[aria-pressed=true]`)).toBe(true)
+  await expectElement(view, `${button}[aria-pressed=true]`)
 }
 
 async function clickInView(view: Bun.WebView, selector: string) {

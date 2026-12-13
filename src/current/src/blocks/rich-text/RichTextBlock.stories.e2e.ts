@@ -1,6 +1,13 @@
 import { expect } from "bun:test"
 
-import { hasElement, testStory, waitForText } from "@editor/test-utils/gallery-e2e"
+import {
+  expectElement,
+  expectNoElement,
+  getRect,
+  getStyle,
+  testStory,
+  waitForText,
+} from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/rich-text/RichTextBlock"
 const emptyAuthoring = `${story}/EmptyAuthoring`
@@ -9,10 +16,8 @@ const toolbar = "[role=toolbar]"
 const content = "Write formatted learning content."
 
 testStory(emptyAuthoring, "toolbar follows focus without shifting text", async (view) => {
-  const visibility = () =>
-    view.evaluate<string>(`getComputedStyle(document.querySelector('${toolbar}')).visibility`)
-  const textTop = () =>
-    view.evaluate<number>(`document.querySelector('${editor} p').getBoundingClientRect().top`)
+  const visibility = () => getStyle(view, toolbar, "visibility")
+  const textTop = async () => (await getRect(view, `${editor} p`)).top
 
   expect(await visibility()).toBe("hidden")
   const before = await textTop()
@@ -28,7 +33,7 @@ testStory(emptyAuthoring, "toolbar follows focus without shifting text", async (
 testStory(emptyAuthoring, "toolbar toggles headings, bold and lists", async (view) => {
   async function clickAndExpect(label: string, selector: string) {
     await view.click(`${toolbar} [aria-label="${label}"]`)
-    expect(await hasElement(view, selector), selector).toBe(true)
+    await expectElement(view, selector)
   }
 
   await view.click(editor)
@@ -42,12 +47,12 @@ testStory(emptyAuthoring, "toolbar toggles headings, bold and lists", async (vie
 
 testStory(`${story}/Authoring`, "authoring shows editable content and a toolbar", async (view) => {
   await waitForText(view, editor, content)
-  expect(await hasElement(view, toolbar)).toBe(true)
+  await expectElement(view, toolbar)
 })
 
 testStory(`${story}/Learner`, "learner shows read-only formatted content", async (view) => {
   await waitForText(view, "main", content)
-  expect(await hasElement(view, "[contenteditable]")).toBe(false)
-  expect(await hasElement(view, toolbar)).toBe(false)
-  expect(await hasElement(view, "main strong")).toBe(true)
+  await expectNoElement(view, "[contenteditable]")
+  await expectNoElement(view, toolbar)
+  await expectElement(view, "main strong")
 })

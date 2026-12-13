@@ -14,7 +14,9 @@ Use `bun:test` and [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-
 
 - Interact with `view.click()`.
 - Wait for asynchronous content with `waitForText(view, selector, text)`.
-- Assert DOM state with `hasElement(view, selector)` or `view.evaluate()`.
+- Assert immediate DOM state with `expectElement(view, selector)` or `expectNoElement(view, selector)`. Use CSS selectors like `:focus` and `:checked` to express state.
+- Use `setWidth(view, selector, width)` for container-width tests (pixels), `getRect(view, selector)` and `isBelow(view, selector, reference)` for layout, and `getStyle(view, selector, property)` for computed CSS values.
+- Use `view.evaluate()` for checks specific to one scenario.
 
 For UI changes, see the [browser review checklist](DESIGN.md#browser-review).
 

@@ -1,4 +1,6 @@
-import { test } from "bun:test"
+import { expect, test } from "bun:test"
+
+type ElementRect = Omit<DOMRectReadOnly, "toJSON">
 
 export function testStory(
   storyId: string,
@@ -17,15 +19,44 @@ export function testStory(
   })
 }
 
-export function hasElement(view: Bun.WebView, selector: string) {
-  return view.evaluate<boolean>(`document.querySelector(${JSON.stringify(selector)}) !== null`)
+export function waitForText(view: Bun.WebView, selector: string, text: string) {
+  return waitFor(view, `${query(selector)}?.textContent.includes(${JSON.stringify(text)})`)
 }
 
-export function waitForText(view: Bun.WebView, selector: string, text: string) {
-  return waitFor(
-    view,
-    `document.querySelector(${JSON.stringify(selector)})?.textContent.includes(${JSON.stringify(text)})`,
+export async function expectElement(view: Bun.WebView, selector: string) {
+  expect(await hasElement(view, selector), `Expected an element matching ${selector}`).toBe(true)
+}
+
+export async function expectNoElement(view: Bun.WebView, selector: string) {
+  expect(await hasElement(view, selector), `Expected no element matching ${selector}`).toBe(false)
+}
+
+export function getRect(view: Bun.WebView, selector: string) {
+  return view.evaluate<ElementRect>(`${query(selector)}.getBoundingClientRect().toJSON()`)
+}
+
+export async function setWidth(view: Bun.WebView, selector: string, width: number) {
+  await view.evaluate(`${query(selector)}.style.width = ${JSON.stringify(`${width}px`)}`)
+}
+
+export function isBelow(view: Bun.WebView, selector: string, reference: string) {
+  return view.evaluate<boolean>(
+    `${query(selector)}.getBoundingClientRect().top >= ${query(reference)}.getBoundingClientRect().bottom`,
   )
+}
+
+export function getStyle(view: Bun.WebView, selector: string, property: string) {
+  return view.evaluate<string>(
+    `getComputedStyle(${query(selector)}).getPropertyValue(${JSON.stringify(property)})`,
+  )
+}
+
+function hasElement(view: Bun.WebView, selector: string) {
+  return view.evaluate<boolean>(`${query(selector)} !== null`)
+}
+
+function query(selector: string) {
+  return `document.querySelector(${JSON.stringify(selector)})`
 }
 
 async function waitFor(view: Bun.WebView, condition: string) {

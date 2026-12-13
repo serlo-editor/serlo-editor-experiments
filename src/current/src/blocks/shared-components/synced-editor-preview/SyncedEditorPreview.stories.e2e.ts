@@ -1,33 +1,30 @@
 import { expect } from "bun:test"
 
-import { testStory } from "@editor/test-utils/gallery-e2e"
+import { expectElement, isBelow, setWidth, testStory } from "@editor/test-utils/gallery-e2e"
 
 const worksheet = "blocks/shared-components/synced-editor-preview/SyncedEditorPreview/Worksheet"
 
 testStory(worksheet, "reset clears the learner's reading progress", async (view) => {
   const checkbox = '[aria-label="Lernvorschau"] input[type=checkbox]'
-  const checked = () => view.evaluate<boolean>(`document.querySelector('${checkbox}').checked`)
 
   await view.scrollTo('[aria-label="Vorschau"]', { block: "start" })
   await view.click(checkbox)
-  expect(await checked()).toBe(true)
+  await expectElement(view, `${checkbox}:checked`)
 
   await view.click('[aria-label="Vorschau zurücksetzen"]')
-  expect(await checked()).toBe(false)
+  await expectElement(view, `${checkbox}:not(:checked)`)
 })
 
 testStory(worksheet, "preview moves below authoring in narrow containers", async (view) => {
-  const stacked = (width: number) =>
-    view.evaluate<boolean>(`(() => {
-      const workspace = document.querySelector('[data-scroll-sync]')
-      workspace.style.width = '${width}px'
-      const authoring = workspace.querySelector('[aria-label="Inhalt bearbeiten"]')
-      const preview = workspace.querySelector('[aria-label="Vorschau"]')
-      return preview.getBoundingClientRect().top >= authoring.getBoundingClientRect().bottom
-    })()`)
+  const workspace = "[data-scroll-sync]"
+  const authoring = `${workspace} [aria-label="Inhalt bearbeiten"]`
+  const preview = `${workspace} [aria-label="Vorschau"]`
 
-  expect(await stacked(1000)).toBe(false)
-  expect(await stacked(400)).toBe(true)
+  await setWidth(view, workspace, 1000)
+  expect(await isBelow(view, preview, authoring)).toBe(false)
+
+  await setWidth(view, workspace, 400)
+  expect(await isBelow(view, preview, authoring)).toBe(true)
 })
 
 testStory(worksheet, "scrolling either pane moves its partner", async (view) => {
