@@ -81,6 +81,11 @@ export class Editor<
   readonly answers: StoredValueOf<AnswersSchema>
   readonly feedbacks: StoredValueOf<FeedbacksSchema>
   readonly attempts: StoredValueOf<typeof attemptsSchema>
+  /**
+   * Groups synchronous document writes into a single notification.
+   * Finish preparation and validation before calling: writes are not rolled back on error.
+   */
+  readonly batch: (write: () => void) => void
   private readonly ownedStore: FlatDocumentStore | undefined
   private currentMode: EditorMode
   private revision = 0
@@ -110,7 +115,11 @@ export class Editor<
         }),
         initialSnapshot,
       )
-      return { root, subscribe: () => store.subscribe(() => this.publish()) }
+      return {
+        root,
+        batch: (write: () => void) => store.transact(() => write()),
+        subscribe: () => store.subscribe(() => this.publish()),
+      }
     }
     let opened: ReturnType<typeof open>
     if (options.store) {
@@ -125,6 +134,7 @@ export class Editor<
     this.answers = opened.root.answers as StoredValueOf<AnswersSchema>
     this.feedbacks = opened.root.feedbacks as StoredValueOf<FeedbacksSchema>
     this.attempts = opened.root.attempts
+    this.batch = opened.batch
     this.unsubscribe = opened.subscribe()
   }
 

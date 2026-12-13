@@ -59,6 +59,20 @@ test("answer edits leave content and feedback intact", () => {
   editor.dispose()
 })
 
+test("a batch of attempt writes notifies once with both values readable", () => {
+  const editor = new Editor({ schema: string() })
+  const observed: ReturnType<typeof editor.attempts.snapshot>[] = []
+  editor.subscribe(() => observed.push(editor.attempts.snapshot()))
+
+  editor.batch(() => {
+    editor.attempts.set("first", 1)
+    editor.attempts.set("second", 2)
+  })
+
+  expect(observed).toEqual([{ first: 1, second: 2 }])
+  editor.dispose()
+})
+
 test("document snapshots round-trip all four sections with stable IDs", () => {
   const schema = block({ type: "question", fields: { prompt: string() }, render: () => null })
   const options = { schema, answersSchema: record(string()), feedbacksSchema: record(string()) }
