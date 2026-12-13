@@ -29,19 +29,19 @@ Project context: `PROJECT.md`, `DESIGN.md`, `MARKET-LANDSCAPE.md` and `2026-12-0
 
 The landscape has 37 investigation units across clusters A–G. Earlier interactivity research examined all 25 units in A–D and all six units in E–F. Six general authoring references in G were deprioritized. Native Moodle Question Engine and QTI were investigated as additional technical references.
 
-| Priority | System | Main investigation interest |
-|---|---|---|
-| Highest | H5P | Common exercise contract and compound content |
-| Highest | Moodle Question Engine | Exercise definitions versus behavior and attempts |
-| Highest | BookWidgets | Common question catalog across different arrangements |
-| Highest | Formative | Independent controls for checking, feedback and submission |
-| High | schulKI | Exercise-level authoring settings and contextual feedback |
-| High | zebis.digital | Document runtime versus external persistence |
-| High | Wizer | Worksheet submission and feedback lifecycle |
-| High | Xerte | Configurable attempts and feedback |
-| High | Wayground | Same question content under different learning modes |
-| High | LiaScript | Declarative interactivity and learner state |
-| High | QTI | Declarative configuration, scoped policies and interoperability |
+| Priority | System                 | Main investigation interest                                     |
+| -------- | ---------------------- | --------------------------------------------------------------- |
+| Highest  | H5P                    | Common exercise contract and compound content                   |
+| Highest  | Moodle Question Engine | Exercise definitions versus behavior and attempts               |
+| Highest  | BookWidgets            | Common question catalog across different arrangements           |
+| Highest  | Formative              | Independent controls for checking, feedback and submission      |
+| High     | schulKI                | Exercise-level authoring settings and contextual feedback       |
+| High     | zebis.digital          | Document runtime versus external persistence                    |
+| High     | Wizer                  | Worksheet submission and feedback lifecycle                     |
+| High     | Xerte                  | Configurable attempts and feedback                              |
+| High     | Wayground              | Same question content under different learning modes            |
+| High     | LiaScript              | Declarative interactivity and learner state                     |
+| High     | QTI                    | Declarative configuration, scoped policies and interoperability |
 
 These are qualitative research priorities, not objective product-quality ratings. Shared H5P integrations are not separately counted as independent implementations.
 
@@ -52,12 +52,12 @@ These are qualitative research priorities, not objective product-quality ratings
 **Pattern:** Self-contained reusable content types and compound content types sharing a question contract.
 
 | Individual content examples | Compound arrangement examples |
-|---|---|
-| Multiple Choice | Column |
-| Fill in the Blanks | Question Set |
-| Drag and Drop | Course Presentation |
-| True/False | Interactive Video |
-| Essay | Branching Scenario |
+| --------------------------- | ----------------------------- |
+| Multiple Choice             | Column                        |
+| Fill in the Blanks          | Question Set                  |
+| Drag and Drop               | Course Presentation           |
+| True/False                  | Interactive Video             |
+| Essay                       | Branching Scenario            |
 
 Compound content instantiates child content types, coordinates their behavior and specifies supported combinations in its semantics. This is constrained composition rather than arbitrary nesting.
 
@@ -157,12 +157,12 @@ Evidence: public documentation and extension description; no detailed implementa
 
 Earlier research identified 36 question types, 30 supporting automatic correction. Counts are point-in-time product claims.
 
-| Arrangement | Presentation |
-|---|---|
-| Worksheet | Questions within a scrollable document |
-| Split Worksheet | Reference content alongside questions |
-| Quiz | Quiz-oriented presentation |
-| Video Quiz | Questions associated with video |
+| Arrangement     | Presentation                           |
+| --------------- | -------------------------------------- |
+| Worksheet       | Questions within a scrollable document |
+| Split Worksheet | Reference content alongside questions  |
+| Quiz            | Quiz-oriented presentation             |
+| Video Quiz      | Questions associated with video        |
 
 Documented controls include individual and collective correction, immediate feedback, delayed teacher feedback, open-ended answers, submission, and optional answer revision/resubmission.
 
@@ -264,15 +264,15 @@ Source: [Interaktive Materialien](https://help.teachino.io/docs/funktionen/inter
 
 **Pattern:** Separate controls over evaluation, feedback visibility, response editing, presentation and submission.
 
-| Setting | Documented options in earlier research |
-|---|---|
-| Score visibility | Immediately, after submission, after closure, hidden |
-| Correct-answer visibility | After submission, after closure, hidden |
-| Individual checking attempts | 1, 2, 3, unlimited |
-| Editing submitted responses | Allowed or prohibited |
-| Document access after submission | Visible or hidden |
-| Presentation | Continuous or one item per page |
-| Retakes | Separately configurable |
+| Setting                          | Documented options in earlier research               |
+| -------------------------------- | ---------------------------------------------------- |
+| Score visibility                 | Immediately, after submission, after closure, hidden |
+| Correct-answer visibility        | After submission, after closure, hidden              |
+| Individual checking attempts     | 1, 2, 3, unlimited                                   |
+| Editing submitted responses      | Allowed or prohibited                                |
+| Document access after submission | Visible or hidden                                    |
+| Presentation                     | Continuous or one item per page                      |
+| Retakes                          | Separately configurable                              |
 
 Applicable checking attempts are counted and answers lock when the checking limit is exhausted. Editing a submitted answer and beginning a new activity attempt are distinct.
 
@@ -348,12 +348,12 @@ Source: [Educaplay research](https://www.educaplay.com/research/).
 
 ## 6. Cluster D — Specialized learning formats
 
-| Product | Earlier finding | Serlo implication |
-|---|---|---|
-| Genially | Interactive question actions can depend on responses, including correct/incorrect outcomes where supported. | Arrangement-owned conditional navigation. |
-| Nearpod | Same lesson can be delivered with teacher-controlled or learner-paced progression and multiple activity types. | Separate presentation, pacing and exercise semantics. |
-| GeoGebra | Assign existing resources and monitor activity progress. | Specialized interactive content with host-level coordination. |
-| Kompetenzwerkstatt / Leando | Vocational learning and working tasks organized in phases with materials and result documentation. | Learning paths and contextual workflow. |
+| Product                     | Earlier finding                                                                                                | Serlo implication                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Genially                    | Interactive question actions can depend on responses, including correct/incorrect outcomes where supported.    | Arrangement-owned conditional navigation.                     |
+| Nearpod                     | Same lesson can be delivered with teacher-controlled or learner-paced progression and multiple activity types. | Separate presentation, pacing and exercise semantics.         |
+| GeoGebra                    | Assign existing resources and monitor activity progress.                                                       | Specialized interactive content with host-level coordination. |
+| Kompetenzwerkstatt / Leando | Vocational learning and working tasks organized in phases with materials and result documentation.             | Learning paths and contextual workflow.                       |
 
 Sources:
 
@@ -364,12 +364,12 @@ Sources:
 
 ## 7. Cluster E — AI-assisted material creation
 
-| Product | Earlier finding | Serlo implication |
-|---|---|---|
-| to teach | Generates exercises and worksheets, including interactive H5P output. | Relevant authoring workflow; H5P output is not an independent interaction runtime. |
-| MagicSchool | Teacher-configured student rooms provide task-specific AI assistance and feedback. | Future AI-assisted learner response support. |
-| cornelsen.ai | AI-supported correction of student texts and homework. | Future feedback generation. |
-| Muki (meinUnterricht) | Generates exercises and materials for further authoring. | No comparable learner runtime established; lower priority for this problem. |
+| Product               | Earlier finding                                                                    | Serlo implication                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| to teach              | Generates exercises and worksheets, including interactive H5P output.              | Relevant authoring workflow; H5P output is not an independent interaction runtime. |
+| MagicSchool           | Teacher-configured student rooms provide task-specific AI assistance and feedback. | Future AI-assisted learner response support.                                       |
+| cornelsen.ai          | AI-supported correction of student texts and homework.                             | Future feedback generation.                                                        |
+| Muki (meinUnterricht) | Generates exercises and materials for further authoring.                           | No comparable learner runtime established; lower priority for this problem.        |
 
 Sources:
 
@@ -380,10 +380,10 @@ Sources:
 
 ## 8. Cluster F — Traditional teaching-material authoring
 
-| Product | Earlier finding | Serlo implication |
-|---|---|---|
-| Worksheet Crafter / Worksheet Go! | Digital worksheets provide explicit learner self-checking. | Simple controls and low-friction learner experience. |
-| tutory | Digital worksheets support self-checking during or after completion and external submission workflows. | Checking timing and submission remain distinct. |
+| Product                           | Earlier finding                                                                                        | Serlo implication                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Worksheet Crafter / Worksheet Go! | Digital worksheets provide explicit learner self-checking.                                             | Simple controls and low-friction learner experience. |
+| tutory                            | Digital worksheets support self-checking during or after completion and external submission workflows. | Checking timing and submission remain distinct.      |
 
 Sources: [Worksheet Go! manual](https://www.getschoolcraft.com/usermanual/de/hid_prg_ui_worksheet_go.html), [tutory: Digitales Arbeitsblatt](https://faq.tutory.de/de/Editor/DigitalesAB).
 
@@ -391,14 +391,14 @@ Sources: [Worksheet Go! manual](https://www.getschoolcraft.com/usermanual/de/hid
 
 These six references were deliberately not investigated in depth for the exercise-interaction problem. They remain relevant for broader authoring UX.
 
-| Product | Relevant UX angle from market landscape |
-|---|---|
-| [Canva](https://www.canva.com/education/) | Contextual editing, templates and toolbars |
-| [Notion](https://www.notion.so/) | Block insertion, nesting and selection |
-| [PowerPoint](https://www.microsoft.com/microsoft-365/powerpoint) | Selection and contextual tool organization |
-| [Book Creator](https://bookcreator.com/) | Accessible multimedia authoring |
-| [TaskCards](https://www.taskcards.de/) | Content organization |
-| [Padlet](https://padlet.com/) | Insertion, grouping and collaborative content |
+| Product                                                          | Relevant UX angle from market landscape       |
+| ---------------------------------------------------------------- | --------------------------------------------- |
+| [Canva](https://www.canva.com/education/)                        | Contextual editing, templates and toolbars    |
+| [Notion](https://www.notion.so/)                                 | Block insertion, nesting and selection        |
+| [PowerPoint](https://www.microsoft.com/microsoft-365/powerpoint) | Selection and contextual tool organization    |
+| [Book Creator](https://bookcreator.com/)                         | Accessible multimedia authoring               |
+| [TaskCards](https://www.taskcards.de/)                           | Content organization                          |
+| [Padlet](https://padlet.com/)                                    | Insertion, grouping and collaborative content |
 
 No conclusion about their complete educational interaction capabilities is implied by deprioritization.
 
@@ -408,14 +408,14 @@ No conclusion about their complete educational interaction capabilities is impli
 
 This is independent of Moodle's H5P integration and arguably the most directly relevant documented technical architecture.
 
-| Moodle abstraction | Responsibility |
-|---|---|
-| question_definition | Authored question and evaluation logic |
-| question_behaviour | Learner interaction rules |
-| question_attempt | State of an attempted question |
-| question_attempt_step | Individual state transition |
-| question_usage_by_activity | Collection of attempted questions |
-| question_display_options | Visibility of responses, correctness and feedback |
+| Moodle abstraction         | Responsibility                                    |
+| -------------------------- | ------------------------------------------------- |
+| question_definition        | Authored question and evaluation logic            |
+| question_behaviour         | Learner interaction rules                         |
+| question_attempt           | State of an attempted question                    |
+| question_attempt_step      | Individual state transition                       |
+| question_usage_by_activity | Collection of attempted questions                 |
+| question_display_options   | Visibility of responses, correctness and feedback |
 
 Conceptual model:
 
@@ -431,14 +431,14 @@ Question definition + Question behaviour + Question attempt
 
 Documented behaviors:
 
-| Behavior | Experience |
-|---|---|
-| Deferred feedback | Answer questions, submit quiz, then evaluate |
-| Immediate feedback | Check individual questions |
-| Interactive with multiple tries | Check, receive feedback/hints, try again |
-| Adaptive mode | Repeated evaluation within a question |
-| Manual grading | Teacher evaluates responses |
-| Review options | Control visibility of evaluation results |
+| Behavior                        | Experience                                   |
+| ------------------------------- | -------------------------------------------- |
+| Deferred feedback               | Answer questions, submit quiz, then evaluate |
+| Immediate feedback              | Check individual questions                   |
+| Interactive with multiple tries | Check, receive feedback/hints, try again     |
+| Adaptive mode                   | Repeated evaluation within a question        |
+| Manual grading                  | Teacher evaluates responses                  |
+| Review options                  | Control visibility of evaluation results     |
 
 The same question type supports different behaviors. Attempt steps record interaction history, supporting detailed replay and regrading.
 
@@ -459,16 +459,16 @@ Evidence: documented architecture; no comprehensive source audit. Legacy develop
 
 QTI is an interoperability standard, not a product runtime.
 
-| Concept | Responsibility |
-|---|---|
-| Assessment item | Authored question |
-| Interaction | Learner input |
-| Response declaration | Learner response structure |
-| Response processing | Evaluation |
-| Outcome declaration | Evaluation result |
+| Concept              | Responsibility                                     |
+| -------------------- | -------------------------------------------------- |
+| Assessment item      | Authored question                                  |
+| Interaction          | Learner input                                      |
+| Response declaration | Learner response structure                         |
+| Response processing  | Evaluation                                         |
+| Outcome declaration  | Evaluation result                                  |
 | Item session control | Attempts, feedback, review and solution visibility |
-| Assessment section | Composition |
-| Branch rules | Conditional progression |
+| Assessment section   | Composition                                        |
+| Branch rules         | Conditional progression                            |
 
 Item-session settings can define controls at multiple scopes. Branch rules enable navigation according to outcomes, subject to the standard's constraints.
 
@@ -480,35 +480,35 @@ Sources: [QTI information model](https://www.imsglobal.org/sites/default/files/s
 
 Consolidated from earlier research. **Y** = documented relevant capability; **P** = partial or analogous; **?** = not established. A question mark is not evidence that functionality is unavailable. Product-level support is not proof of a shared internal architecture. QTI describes semantics rather than a working runtime.
 
-| Capability | H5P | Moodle | BookWidgets | Formative | schulKI | Wizer | QTI |
-|---|---|---|---|---|---|---|---|
-| Reusable exercise types | Y | Y | Y | Y | ? | ? | Y |
-| Multiple arrangements | Y | P | Y | Y | P | P | Y |
-| Individual checking | Y | Y | Y | Y | P | ? | Y |
-| Collective checking | P | Y | Y | P | ? | P | Y |
-| Delayed feedback | P | Y | Y | Y | ? | Y | Y |
-| Manual feedback | P | Y | Y | Y | ? | Y | P |
-| Finite individual attempts | P | Y | ? | Y | P | ? | Y |
-| Arrangement-level policy | Y | Y | Y | Y | ? | Y | Y |
-| Exercise-level overrides | P | P | ? | ? | P | ? | Y |
-| State restoration | Y | Y | ? | ? | ? | Y | P |
-| Nested arrangements | Y | ? | ? | ? | ? | ? | Y |
-| Conditional progression | Y | P | ? | ? | ? | ? | Y |
-| Host integration | Y | P | Y | P | ? | Y | Y |
+| Capability                 | H5P | Moodle | BookWidgets | Formative | schulKI | Wizer | QTI |
+| -------------------------- | --- | ------ | ----------- | --------- | ------- | ----- | --- |
+| Reusable exercise types    | Y   | Y      | Y           | Y         | ?       | ?     | Y   |
+| Multiple arrangements      | Y   | P      | Y           | Y         | P       | P     | Y   |
+| Individual checking        | Y   | Y      | Y           | Y         | P       | ?     | Y   |
+| Collective checking        | P   | Y      | Y           | P         | ?       | P     | Y   |
+| Delayed feedback           | P   | Y      | Y           | Y         | ?       | Y     | Y   |
+| Manual feedback            | P   | Y      | Y           | Y         | ?       | Y     | P   |
+| Finite individual attempts | P   | Y      | ?           | Y         | P       | ?     | Y   |
+| Arrangement-level policy   | Y   | Y      | Y           | Y         | ?       | Y     | Y   |
+| Exercise-level overrides   | P   | P      | ?           | ?         | P       | ?     | Y   |
+| State restoration          | Y   | Y      | ?           | ?         | ?       | Y     | P   |
+| Nested arrangements        | Y   | ?      | ?           | ?         | ?       | ?     | Y   |
+| Conditional progression    | Y   | P      | ?           | ?         | ?       | ?     | Y   |
+| Host integration           | Y   | P      | Y           | P         | ?       | Y     | Y   |
 
 **Main finding:** No investigated system was verified to satisfy all Serlo requirements simultaneously. Established solutions exist for individual aspects. The most useful approach combines their lessons without copying all their infrastructure.
 
 ## 13. Research synthesis
 
-| Pattern | Reference | Advantage | Cost / limitation |
-|---|---|---|---|
-| Self-contained components with common capabilities | H5P | Encapsulation, composition | Generic behavior may be duplicated across components; parent overrides can conflict with author-level settings. |
-| Separate behavior engine | Moodle | Question logic independent of workflow | More abstraction and attempt-state complexity. |
-| Arrangement-level settings | BookWidgets, Formative | Discoverable teacher UX | Must handle exceptions and invalid configurations. |
-| Scoped declarative session controls | QTI | Composition and policy inheritance | Risk of overly broad generic assessment framework. |
-| External learning management | zebis.digital, Wizer | Authoring and interaction versus teacher workflow | Host must own persistence and integration semantics. |
-| Conditional progression | H5P Interactive Video, Genially, LearningSnacks | Response-dependent navigation | Arrangements need stable outcome and completion semantics. |
-| Declarative interactive documents | LiaScript | Content independent of runtime state | Technical authoring syntax may not fit teachers. |
+| Pattern                                            | Reference                                       | Advantage                                         | Cost / limitation                                                                                               |
+| -------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Self-contained components with common capabilities | H5P                                             | Encapsulation, composition                        | Generic behavior may be duplicated across components; parent overrides can conflict with author-level settings. |
+| Separate behavior engine                           | Moodle                                          | Question logic independent of workflow            | More abstraction and attempt-state complexity.                                                                  |
+| Arrangement-level settings                         | BookWidgets, Formative                          | Discoverable teacher UX                           | Must handle exceptions and invalid configurations.                                                              |
+| Scoped declarative session controls                | QTI                                             | Composition and policy inheritance                | Risk of overly broad generic assessment framework.                                                              |
+| External learning management                       | zebis.digital, Wizer                            | Authoring and interaction versus teacher workflow | Host must own persistence and integration semantics.                                                            |
+| Conditional progression                            | H5P Interactive Video, Genially, LearningSnacks | Response-dependent navigation                     | Arrangements need stable outcome and completion semantics.                                                      |
+| Declarative interactive documents                  | LiaScript                                       | Content independent of runtime state              | Technical authoring syntax may not fit teachers.                                                                |
 
 Cross-cutting observations:
 
@@ -526,7 +526,7 @@ Cross-cutting observations:
 The original research suggested a shared interaction controller with arrangement-owned coordination, scoped policies and a learner session. Subsequent project clarification simplifies that architecture:
 
 - Host determines editor mode. In feedback-view mode, the editor may display supplied feedback. No extra feedback-release state or editor-owned submission lifecycle is necessary.
-- Authored exercises are copied, not shared by reference. Copying produces independent content and settings. Shared *exercise-type implementations* remain useful.
+- Authored exercises are copied, not shared by reference. Copying produces independent content and settings. Shared _exercise-type implementations_ remain useful.
 - Preserve existing content, answers and feedback sections. Add attempt counts where necessary.
 - Extend existing exercise factory with common settings, answer detection and explicit evaluation capability.
 - Use small shared checking/retry functions rather than a universal controller, plugin system or workflow engine.
@@ -539,12 +539,12 @@ The companion design proposal, `INTERACTIVITY-SOLUTION.md`, records the current 
 
 One worksheet contains four exercises:
 
-| Exercise | Interaction |
-|---|---|
-| A: multiple choice | Individual checking |
-| B: multiple choice | Collective checking, finite attempts |
-| C: gap filling | Collective checking, finite attempts |
-| D: open response | Teacher feedback following host submission |
+| Exercise           | Interaction                                |
+| ------------------ | ------------------------------------------ |
+| A: multiple choice | Individual checking                        |
+| B: multiple choice | Collective checking, finite attempts       |
+| C: gap filling     | Collective checking, finite attempts       |
+| D: open response   | Teacher feedback following host submission |
 
 A and B use identical exercise-type implementations. Collective checking ignores A and D. Host can change mode to review supplied feedback without creating a second lifecycle mechanism inside the editor.
 
