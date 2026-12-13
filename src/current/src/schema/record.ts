@@ -4,7 +4,6 @@ export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue
   Readonly<Record<string, SnapshotOf<ChildSchema>>>
 > {
   get(key: string): StoredValueOf<ChildSchema> | undefined
-  getOrCreate(key: string, create: () => SnapshotOf<ChildSchema>): StoredValueOf<ChildSchema>
   /** Replaces the child reference; previously bound children may become invalid. */
   set(key: string, snapshot: SnapshotOf<ChildSchema>): void
   remove(key: string): void
@@ -31,17 +30,6 @@ export function record<ChildSchema extends AnySchema>(
         get(key) {
           const current = store.map.getField(ref, key)
           return current === undefined ? undefined : childSchema.bind(store, current)
-        },
-
-        getOrCreate(key, create) {
-          const current = store.map.getField(ref, key)
-          if (current !== undefined) return childSchema.bind(store, current)
-          return store.transact((write) => {
-            const snapshot = create()
-            const childRef = childSchema.create(store, snapshot)
-            write.map.set(ref, key, childRef)
-            return childSchema.bind(store, childRef)
-          })
         },
 
         set(key, snapshot) {
