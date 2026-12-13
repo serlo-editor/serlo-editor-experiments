@@ -21,15 +21,15 @@ Ordinary interaction with content (e.g. opening a spoiler or operating a video p
 
 ## 3. Learning arrangements and scope
 
-| Arrangement | Intended behavior | Scope |
-| --- | --- | --- |
-| Standalone exercise | One interactive element, with appropriate checking, feedback and retry behavior. | Initial |
-| Practice worksheet | Multiple exercises below one another; supports self-directed practice and individual checking. | Initial |
-| Homework worksheet | Multiple exercises below one another; collects answers for submission and subsequent feedback. | Initial |
-| Sequential question set | Presentation-like arrangement displaying one activity at a time. | Future |
-| Interactive video | Video or associated stages containing interactive elements; answers may determine subsequent progression. | Future |
-| Linear learning path (in-document course) | Sequence of explanatory content and activities, with author-defined navigation. | Future |
-| Adaptive learning path | Conditional progression between activities or nested arrangements based on learner responses or other defined conditions. | Future |
+| Arrangement                               | Intended behavior                                                                                                         | Scope   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Standalone exercise                       | One interactive element, with appropriate checking, feedback and retry behavior.                                          | Initial |
+| Practice worksheet                        | Multiple exercises below one another; supports self-directed practice and individual checking.                            | Initial |
+| Homework worksheet                        | Multiple exercises below one another; collects answers for submission and subsequent feedback.                            | Initial |
+| Sequential question set                   | Presentation-like arrangement displaying one activity at a time.                                                          | Future  |
+| Interactive video                         | Video or associated stages containing interactive elements; answers may determine subsequent progression.                 | Future  |
+| Linear learning path (in-document course) | Sequence of explanatory content and activities, with author-defined navigation.                                           | Future  |
+| Adaptive learning path                    | Conditional progression between activities or nested arrangements based on learner responses or other defined conditions. | Future  |
 
 Explanatory content may be combined with interactive elements, but an explanatory article is not a separate interactive learning arrangement requirement. Interactive explorations and simulations are not target arrangements.
 
@@ -59,24 +59,24 @@ The design must distinguish providing an answer, checking or evaluating it, disp
 
 Required or desired capabilities:
 
-| Capability | Scope or status |
-| --- | --- |
-| Explicit individual checking (e.g. a Check answer button) | Required |
-| Collective checking of a set of exercises | Required in the initial implementation |
-| Immediate automatic feedback without an explicit check | Potential future capability; not an initial requirement |
-| Delayed feedback, e.g. after submission | Required |
-| Manual feedback from a teacher | Required |
-| AI-assisted feedback | Desired future capability; provider and mechanism unspecified |
-| Self-evaluation against a model solution | Possible future capability |
-| Answer collection without correctness evaluation | Required, including open-ended questions without an objectively correct answer |
+| Capability                                                | Scope or status                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Explicit individual checking (e.g. a Check answer button) | Required                                                                       |
+| Collective checking of a set of exercises                 | Required in the initial implementation                                         |
+| Immediate automatic feedback without an explicit check    | Potential future capability; not an initial requirement                        |
+| Delayed feedback, e.g. after submission                   | Required                                                                       |
+| Manual feedback from a teacher                            | Required                                                                       |
+| AI-assisted feedback                                      | Desired future capability; provider and mechanism unspecified                  |
+| Self-evaluation against a model solution                  | Possible future capability                                                     |
+| Answer collection without correctness evaluation          | Required, including open-ended questions without an objectively correct answer |
 
 At minimum, authors must be able to configure these combinations:
 
-| Checking | Feedback visibility |
-| --- | --- |
-| Explicit individual checking | Immediately after checking the exercise |
-| Collective checking | After checking the set of exercises |
-| Checking after document submission | When the teacher releases feedback |
+| Checking                           | Feedback visibility                     |
+| ---------------------------------- | --------------------------------------- |
+| Explicit individual checking       | Immediately after checking the exercise |
+| Collective checking                | After checking the set of exercises     |
+| Checking after document submission | When the teacher releases feedback      |
 
 The combinations are required capabilities, not a prescription for independent settings or a particular configuration UI. Individual checking and feedback may occur while other exercises remain unanswered; neither implies document submission. Collective checking applies only to exercises whose effective policy specifies collective checking. Exercises that override this policy with individual checking are excluded from the collective operation.
 
@@ -114,16 +114,16 @@ Progress should be derived from current learner data and authored rules rather t
 
 Keep authored content, learner responses and feedback distinguishable, as required by `PROJECT.md`.
 
-| Data | Requirement |
-| --- | --- |
-| Current answer per exercise | Save and restore |
-| Feedback | Save and restore |
-| Current navigation position | Save and restore where applicable |
-| Progress summary | Calculate from current data; do not persist a redundant summary |
-| Attempt count | Save and restore where applicable to enforce authored limits across reloads |
-| Previous answer attempts | Do not retain attempt history initially |
-| Navigation/path history | Do not retain |
-| Ephemeral UI state (e.g. open hints, video playback position) | Do not include in persisted learning data |
+| Data                                                          | Requirement                                                                 |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Current answer per exercise                                   | Save and restore                                                            |
+| Feedback                                                      | Save and restore                                                            |
+| Current navigation position                                   | Save and restore where applicable                                           |
+| Progress summary                                              | Calculate from current data; do not persist a redundant summary             |
+| Attempt count                                                 | Save and restore where applicable to enforce authored limits across reloads |
+| Previous answer attempts                                      | Do not retain attempt history initially                                     |
+| Navigation/path history                                       | Do not retain                                                               |
+| Ephemeral UI state (e.g. open hints, video playback position) | Do not include in persisted learning data                                   |
 
 The distinction between learner response data and additional arrangement state must be preserved conceptually; their exact storage schema is not decided. Persist the minimal attempt count needed to enforce retry limits; do not retain full attempt history. The data representation remains open. Attempt counts increase on explicit evaluation, as defined in section 5.2.
 

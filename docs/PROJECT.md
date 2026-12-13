@@ -61,13 +61,13 @@ Primary use cases are homework and independent learning. Use during classroom in
 
 Integrate directly into existing educational applications rather than building a competing LMS. The frontend component should support host-controlled integration and presentation.
 
-| Serlo Editor | Host application |
-| --- | --- |
-| Educational document authoring and rendering | User accounts, identity, permissions |
-| Document-level learner interaction and feedback | Persistent storage and submission management |
-| Document-level presentation of collected learner responses | Course and multi-document organization |
-| Interfaces for content, answers, and feedback | Learner progress across documents and courses |
-| UI for reviewing results associated with a document | Platform-wide analytics and institutional workflows |
+| Serlo Editor                                               | Host application                                    |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| Educational document authoring and rendering               | User accounts, identity, permissions                |
+| Document-level learner interaction and feedback            | Persistent storage and submission management        |
+| Document-level presentation of collected learner responses | Course and multi-document organization              |
+| Interfaces for content, answers, and feedback              | Learner progress across documents and courses       |
+| UI for reviewing results associated with a document        | Platform-wide analytics and institutional workflows |
 
 A minimal standalone application may be provided for development, demonstration, testing, and evaluation. It is not intended to become a full-featured hosted authoring service or the primary distribution channel.
 

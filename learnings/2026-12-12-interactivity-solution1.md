@@ -28,12 +28,12 @@ type Interaction =
   | { type: "collect-only" }
 ```
 
-| Type | Behavior |
-|---|---|
-| Individual | Learner checks one exercise and sees automatic feedback. |
-| Collective | Arrangement checks eligible exercises together. |
+| Type             | Behavior                                                   |
+| ---------------- | ---------------------------------------------------------- |
+| Individual       | Learner checks one exercise and sees automatic feedback.   |
+| Collective       | Arrangement checks eligible exercises together.            |
 | Teacher feedback | Learner answers; host manages submission and later review. |
-| Collect only | Learner answers without evaluation. |
+| Collect only     | Learner answers without evaluation.                        |
 
 Only automatically evaluable exercise types offer individual or collective checking.
 
@@ -42,10 +42,7 @@ Example:
 ```ts
 const worksheet = {
   type: "worksheet",
-  defaultInteraction: {
-    type: "collective",
-    maxAttempts: 3,
-  },
+  defaultInteraction: { type: "collective", maxAttempts: 3 },
   children: [
     {
       id: "a",
@@ -80,12 +77,12 @@ enum EditorMode {
 }
 ```
 
-| Mode | Behavior |
-|---|---|
-| EditingContent | Edit educational content and interaction settings. |
-| Answering | Enter responses, check and retry according to settings. Show automatic feedback for checked exercises. |
-| GivingFeedback | View responses and edit teacher feedback. |
-| ViewingFeedback | View responses and existing feedback; no learner editing. |
+| Mode            | Behavior                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| EditingContent  | Edit educational content and interaction settings.                                                     |
+| Answering       | Enter responses, check and retry according to settings. Show automatic feedback for checked exercises. |
+| GivingFeedback  | View responses and edit teacher feedback.                                                              |
+| ViewingFeedback | View responses and existing feedback; no learner editing.                                              |
 
 Host selects mode. Editor does not persist its own submission lifecycle or feedback-release flags. The host must enforce access permissions and supply appropriate answers and feedback.
 
@@ -168,8 +165,7 @@ function canCheck(editor, unit, definition, source: CheckSource) {
     answer !== undefined &&
     definition.hasAnswer(unit, answer) &&
     !editor.feedbacks.has(unit.id) &&
-    (settings.maxAttempts === "unlimited" ||
-      used < settings.maxAttempts)
+    (settings.maxAttempts === "unlimited" || used < settings.maxAttempts)
   )
 }
 
@@ -181,8 +177,7 @@ function checkExercise(editor, unit, definition, source: CheckSource) {
 
   editor.batch(() => {
     editor.feedbacks.set(unit.id, result)
-    editor.attempts.set(unit.id,
-      (editor.attempts.get(unit.id) ?? 0) + 1)
+    editor.attempts.set(unit.id, (editor.attempts.get(unit.id) ?? 0) + 1)
   })
   return true
 }
@@ -197,11 +192,9 @@ function canRetry(editor, unit) {
 
   return (
     editor.mode === EditorMode.Answering &&
-    (settings.type === "individual" ||
-      settings.type === "collective") &&
+    (settings.type === "individual" || settings.type === "collective") &&
     editor.feedbacks.has(unit.id) &&
-    (settings.maxAttempts === "unlimited" ||
-      used < settings.maxAttempts)
+    (settings.maxAttempts === "unlimited" || used < settings.maxAttempts)
   )
 }
 
