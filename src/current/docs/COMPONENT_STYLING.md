@@ -1,10 +1,6 @@
-### Component Styling
+# React component styles
 
-- Use CSS Modules (`*.module.css`) for React component styles.
-- Co-locate CSS files with their corresponding components.
-- Import styles as `import styles from "./Button.module.css"`.
-- Reference scoped classes via `className={styles.button}`.
-- Avoid global CSS selectors and CSS-in-JS.
+Co-locate `Button.tsx` and `Button.module.css`. Import the CSS Module as `styles` and apply its scoped classes:
 
 ```tsx
 import styles from "./Button.module.css"
@@ -13,3 +9,5 @@ export function Button() {
   return <button className={styles.button}>Click</button>
 }
 ```
+
+Avoid global selectors and CSS-in-JS. Keep theme defaults on the [editor root](../src/editor/SerloEditor.module.css), not the host page. Reuse tokens by purpose; define missing shared roles centrally. See [visual defaults](DESIGN.md#visual-defaults) for colors, typography and spacing.

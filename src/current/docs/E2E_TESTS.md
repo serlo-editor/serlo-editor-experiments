@@ -1,20 +1,44 @@
-# Gallery E2E tests
+# Gallery stories and browser tests
 
-## Stories
+## Add a story
 
-- Put browser scenarios in `src/**/*.stories.tsx`. Gallery discovers files with that ending.
-- Export each scenario as a **named React component function** (for example, `export function Authoring()` and `export function Learner()`). Gallery treats exported functions as stories; keep setup helpers and fixtures unexported. See [`RichTextBlock.stories.tsx`](../src/blocks/rich-text/RichTextBlock.stories.tsx).
-- Story URL uses path relative to `src/`, without `.stories.tsx`, followed by export name: `http://localhost:3000/?story=blocks/rich-text/RichTextBlock/Authoring`.
+In `src/**/*.stories.tsx`, export each scenario as a named React component function, e.g. `export function Authoring()`. The gallery treats every exported function as a story. Keep helpers and fixtures private.
 
-## Browser tests
+For the **story ID**, remove `src/` and `.stories.tsx` from the path, then append `/` and the export name. For [`RichTextBlock.stories.tsx`](../src/blocks/rich-text/RichTextBlock.stories.tsx), use `blocks/rich-text/RichTextBlock/Authoring` in both [`?story=`](http://localhost:3000/?story=blocks/rich-text/RichTextBlock/Authoring) and `testStory`.
 
-- Place test next to story with ending **`.stories.e2e.ts`**, for example [`RichTextBlock.stories.e2e.ts`](../src/blocks/rich-text/RichTextBlock.stories.e2e.ts). This ending keeps browser tests out of default `bun test src` discovery; run them explicitly.
-- Use `bun:test` and **`Bun.WebView`** with Chrome backend, not Happy DOM or Playwright. `bun run test:e2e` discovers all `src/**/*.stories.e2e.ts` files, starts gallery once on port 3000 if port is free, waits for it to respond, runs tests, then stops only server it started. Tests share gallery; do not start or stop it in test files.
-- Use `testStory(storyId, name, async (view) => { … })` from [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-e2e.ts). It opens a fresh Chrome view, waits for the story to render, and closes the view after the test. Use `view.click()` for interactions, `waitForText(view, selector, text)` for asynchronous content, and `hasElement(view, selector)` or `view.evaluate()` for DOM assertions.
-- Run existing example from repository root with workstation Chrome binary:
+## Test a story
+
+Place each test beside its story, replacing `.stories.tsx` with `.stories.e2e.ts` (e.g. [`RichTextBlock.stories.e2e.ts`](../src/blocks/rich-text/RichTextBlock.stories.e2e.ts)). This suffix keeps browser tests out of default `bun test src` discovery.
+
+Use `bun:test` and [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-e2e.ts), not Happy DOM or the Playwright API. `testStory(storyId, name, async (view) => { … })` opens a fresh Chrome `Bun.WebView`, waits for the story to render and closes the view after the test. The gallery server is shared; never start or stop it in a test file.
+
+- Interact with `view.click()`.
+- Wait for asynchronous content with `waitForText(view, selector, text)`.
+- Assert DOM state with `hasElement(view, selector)` or `view.evaluate()`.
+
+For UI changes, see the [browser review checklist](DESIGN.md#browser-review).
+
+## Run on this workstation
+
+From the repository root, set the Chrome binary in the shell that will run the tests:
 
 ```sh
-BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell" bun run --cwd src/current test:e2e
+export BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell"
 ```
 
-New tests are picked up by `bun run test:e2e` automatically. For a single test file, start gallery separately and run `bun test ./src/path/to/name.stories.e2e.ts` from `src/current` with same `BUN_CHROME_PATH`. See [Bun reference](BUN.md) for WebView and test runner docs.
+**All browser tests:**
+
+```sh
+bun run --cwd src/current test:e2e
+```
+
+The runner discovers `src/**/*.stories.e2e.ts`, starts the gallery if port 3000 is free, waits for it to respond and stops only the server it started. If the port is occupied, make sure it serves the intended gallery. Do not run independent suites against the same fixed port.
+
+**One file:** Start the gallery separately on port 3000. Direct `bun test` skips server setup.
+
+```sh
+cd src/current
+bun test ./src/blocks/rich-text/RichTextBlock.stories.e2e.ts
+```
+
+When changing the browser harness, keep the Chrome backend arguments `argv: ["--no-sandbox", "--disable-dev-shm-usage"]`. See the [Bun testing reference](BUN.md#testing-and-tooling).
