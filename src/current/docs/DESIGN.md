@@ -58,13 +58,13 @@ Order exercises as follows: outlined muted type pill (0.75rem, bold) with contex
 
 Use the demo’s self-check flow only for activities that call for it. For graded or reviewer-led work, follow the [activity’s permissions](#review-and-submission) instead.
 
-| State | Response and next action |
-| --- | --- |
-| Unanswered | Neutral bar, **Überprüfen** disabled. Explain additional requirements near the input. |
-| Answering | Editable, no correctness cues. Enable the action once eligible. |
-| Correct | Lock the response. Replace the action with confirmation, e.g. **Genau richtig!** |
-| Incorrect | Keep the attempt visible and locked. Show encouraging feedback and **Nochmal probieren**. Retry clears the attempt and feedback. |
-| Submitted, not graded | For free text use **Abschicken**. Acknowledge receipt, e.g. **Danke für deine Antwort!** Never claim correctness. |
+| State                 | Response and next action                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Unanswered            | Neutral bar, **Überprüfen** disabled. Explain additional requirements near the input.                                            |
+| Answering             | Editable, no correctness cues. Enable the action once eligible.                                                                  |
+| Correct               | Lock the response. Replace the action with confirmation, e.g. **Genau richtig!**                                                 |
+| Incorrect             | Keep the attempt visible and locked. Show encouraging feedback and **Nochmal probieren**. Retry clears the attempt and feedback. |
+| Submitted, not graded | For free text use **Abschicken**. Acknowledge receipt, e.g. **Danke für deine Antwort!** Never claim correctness.                |
 
 **Single-choice example:** For “Wie viel ist 2 + 3?”, the teacher marks `5` **Richtig**. The learner selects `4`. It stays lavender until checked, then turns peach with an incorrect indicator. `5` stays neutral. Retry restores two unselected rows and a disabled check action. Neither checking nor retrying changes the solution.
 
@@ -129,16 +129,16 @@ Use white reading surfaces, dark text, soft neutral borders and one blue-violet 
 
 Use [theme tokens](../src/editor/SerloEditor.module.css) by role, not nearest color. For example, use `--color-accent` for active controls and `--color-accent-subtle` for selected backgrounds.
 
-| Role | Default | Application |
-| --- | --- | --- |
-| Surface / subtle | `#FFFFFF` / `#FAF8F7` | Content and fields / preview workspace and chip pool |
-| Text / muted | `#202020` / `#757575` | Body and labels / hints and metadata |
-| Border / emphasized | `#E5E5E5` / `#D4D4D4` | Dividers and field outlines / focus-within without layout shift |
-| Accent / lavender | `#5364C8` / `#F4F4FF` | Active controls and selection border / selected surface |
-| Primary / hover | `#4C60BA` / `#3E4F9E` | Filled button with white text and icon |
-| Rich-content header | `#F3F6FD` | Boxes, disclosures and table headers |
-| Correct | `#F1FCE9` fill, `#B7DFA0` border | Checked response, not selection |
-| Incorrect | `#FBF0E8` fill, `#ECC7AE` border | Checked response with a constructive next step |
+| Role                | Default                          | Application                                                     |
+| ------------------- | -------------------------------- | --------------------------------------------------------------- |
+| Surface / subtle    | `#FFFFFF` / `#FAF8F7`            | Content and fields / preview workspace and chip pool            |
+| Text / muted        | `#202020` / `#757575`            | Body and labels / hints and metadata                            |
+| Border / emphasized | `#E5E5E5` / `#D4D4D4`            | Dividers and field outlines / focus-within without layout shift |
+| Accent / lavender   | `#5364C8` / `#F4F4FF`            | Active controls and selection border / selected surface         |
+| Primary / hover     | `#4C60BA` / `#3E4F9E`            | Filled button with white text and icon                          |
+| Rich-content header | `#F3F6FD`                        | Boxes, disclosures and table headers                            |
+| Correct             | `#F1FCE9` fill, `#B7DFA0` border | Checked response, not selection                                 |
+| Incorrect           | `#FBF0E8` fill, `#ECC7AE` border | Checked response with a constructive next step                  |
 
 Light borders and tints alone cannot identify controls, focus or feedback. Use recognizable controls, text or icons for meaning and a visible keyboard ring (default: 2px accent outline with 2–3px offset). Check contrast on the actual background, especially muted text on tints.
 
@@ -167,15 +167,15 @@ Use the [gallery and browser test guide](E2E_TESTS.md). Compare affected views w
 
 Use only for patterns without an approved local example. **If the task doesn’t link or authorize the demo, ask before opening it.** Paths are relative to the [demo’s `src/` directory](../../2026-11-02-demo-version/src/). Read only relevant rows. For an exercise, pair author and learner files with shared styles.
 
-| Pattern | Files |
-| --- | --- |
-| Theme, fields, rich content and exercise controls | `editor/styles.css` |
-| Workspace, phone, reset and learner styles | `demo/App.tsx`, `demo/Preview.tsx`, `demo/styles.css` |
-| Standalone text, rich-text fields and toolbar | `editor/content/index.tsx`, `editor/components/RichText.tsx`, `editor/components/Toolbar.tsx` |
-| Static rich content and galleries | `editor/rich-text/static.ts` |
-| Badges, prompts, answer rows and check bar | `editor/components/ExerciseBadge.tsx`, `editor/content/shared.tsx`, `demo/preview/shared.tsx` |
-| Single and multiple choice | `editor/content/choice.tsx`, `demo/preview/choice.tsx` |
-| Text input and free text | `editor/content/text-input.tsx`, `editor/content/free-text.tsx`, `demo/preview/text.tsx` |
-| Typed and drag-and-drop gaps | `editor/content/blanks.tsx`, `demo/preview/blanks.tsx` |
-| Image drag and drop | `editor/content/image-drag-and-drop.tsx`, `demo/preview/image-drag-and-drop.tsx` |
-| Interactive video | `editor/content/interactive-video.tsx`, `demo/preview/interactive-video.tsx` |
+| Pattern                                           | Files                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Theme, fields, rich content and exercise controls | `editor/styles.css`                                                                           |
+| Workspace, phone, reset and learner styles        | `demo/App.tsx`, `demo/Preview.tsx`, `demo/styles.css`                                         |
+| Standalone text, rich-text fields and toolbar     | `editor/content/index.tsx`, `editor/components/RichText.tsx`, `editor/components/Toolbar.tsx` |
+| Static rich content and galleries                 | `editor/rich-text/static.ts`                                                                  |
+| Badges, prompts, answer rows and check bar        | `editor/components/ExerciseBadge.tsx`, `editor/content/shared.tsx`, `demo/preview/shared.tsx` |
+| Single and multiple choice                        | `editor/content/choice.tsx`, `demo/preview/choice.tsx`                                        |
+| Text input and free text                          | `editor/content/text-input.tsx`, `editor/content/free-text.tsx`, `demo/preview/text.tsx`      |
+| Typed and drag-and-drop gaps                      | `editor/content/blanks.tsx`, `demo/preview/blanks.tsx`                                        |
+| Image drag and drop                               | `editor/content/image-drag-and-drop.tsx`, `demo/preview/image-drag-and-drop.tsx`              |
+| Interactive video                                 | `editor/content/interactive-video.tsx`, `demo/preview/interactive-video.tsx`                  |
