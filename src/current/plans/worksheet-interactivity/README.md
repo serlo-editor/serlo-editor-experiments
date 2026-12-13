@@ -11,7 +11,8 @@ Implement one task per review. Each row gives the direct prerequisites; start wi
 | [03 · Attempts and whole-document snapshots](03-document-snapshot.md)       | 02         | Queued | —   |
 | [04 · Batch writes](04-batch-writes.md)                                     | 03         | Queued | —   |
 | [05 · Exercise contract](05-exercise-contract.md)                           | 01         | Queued | —   |
-| [06 · Multiple choice](06-multiple-choice.md)                               | 05         | Queued | —   |
+| [05a · Remove record `getOrCreate`](05a-remove-record-get-or-create.md)     | 05         | Queued | —   |
+| [06 · Multiple choice](06-multiple-choice.md)                               | 05a        | Queued | —   |
 | [07 · Worksheet root](07-worksheet-root.md)                                 | 06         | Queued | —   |
 | [08 · Worksheet policy controls](08-policy-controls.md)                     | 07         | Queued | —   |
 | [09 · Practice check rules](09-practice-rules.md)                           | 04, 05, 07 | Queued | —   |
@@ -28,6 +29,6 @@ Implement one task per review. Each row gives the direct prerequisites; start wi
 
 ## Agent handoff
 
-> Implement only task NN. Read its linked decision sections and verify its prerequisites. Keep the diff to the named scope; if a prerequisite is missing or the scope needs to grow, stop and explain. Report changed paths and check results, then stop at review.
+> Implement only the named task. Read its linked decision sections and verify its prerequisites. Keep the diff to the named scope; if a prerequisite is missing or the scope needs to grow, stop and explain. Report changed paths and check results, then stop at review.
 
 Task paths are relative to `src/current/`. Keep specs beside the modules they cover and avoid unrelated refactors. Run the focused spec or story check named by the task, then run `bun run --cwd src/current --silent fix` from the repository root. For browser tests use the linked gallery guide. When handing off a UI task, include the gallery story ID and what to try.
