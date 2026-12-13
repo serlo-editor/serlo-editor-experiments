@@ -55,3 +55,16 @@ test("primitive defaults are an empty string and false", () => {
   expect(boolean().defaultValue()).toBe(false)
   expect(count().defaultValue()).toBe(0)
 })
+
+test("string accepts a custom default", () => {
+  expect(string("Ada").defaultValue()).toBe("Ada")
+})
+
+test("string computes a fresh default on each request", () => {
+  let next = 0
+  const schema = string(() => `option-${++next}`)
+
+  expect(next).toBe(0)
+  expect(schema.defaultValue()).toBe("option-1")
+  expect(schema.defaultValue()).toBe("option-2")
+})

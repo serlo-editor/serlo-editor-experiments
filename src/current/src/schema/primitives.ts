@@ -3,8 +3,8 @@ import type { Guard, Primitive } from "@editor/utils"
 
 import type { Schema, StoredValue } from "./types.ts"
 
-export function string() {
-  return primitive("string", isString, "")
+export function string(defaultValue: string | (() => string) = "") {
+  return primitive("string", isString, defaultValue)
 }
 
 export function boolean() {
@@ -28,7 +28,7 @@ interface StoredPrimitive<Value extends Primitive> extends StoredValue<Value> {
 function primitive<Value extends Primitive>(
   expected: string,
   isValue: Guard<Value>,
-  defaultValue: Value,
+  defaultValue: Value | (() => Value),
   validate?: (value: Value) => boolean,
 ): Schema<Value, StoredPrimitive<Value>, "cell"> {
   const check = (value: unknown): Value => {
@@ -39,7 +39,7 @@ function primitive<Value extends Primitive>(
   }
 
   return {
-    defaultValue: () => defaultValue,
+    defaultValue: typeof defaultValue === "function" ? defaultValue : () => defaultValue,
 
     create(store, snapshot) {
       return store.cell.create(check(snapshot))

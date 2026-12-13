@@ -17,7 +17,7 @@ import { RichTextField } from "../shared-components/rich-text-field/RichTextFiel
 import styles from "./MultipleChoice.module.css"
 
 const optionSchema = object({
-  id: { ...string(), defaultValue: () => crypto.randomUUID() },
+  id: string(() => crypto.randomUUID()),
   text: string(),
   correct: boolean(),
 })
