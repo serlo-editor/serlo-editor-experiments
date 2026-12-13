@@ -15,5 +15,7 @@
 
 ## Verification
 
-- After each coherent set of changes, run `bun run --cwd src/current --silent fix` from the repo root.
+- After each coherent implementation step, run focused checks. While debugging, run only tests and checks relevant to the failure.
+- Before completing the task, run `bun run --cwd src/current --silent fix` from the repo root.
+- Save full diagnostics to temporary files. Print only errors and concise test summaries.
 - Report optional check failures without troubleshooting. Don't restate requirements.
