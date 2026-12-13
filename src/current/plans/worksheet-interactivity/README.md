@@ -6,9 +6,9 @@ Implement one task per review. Each row gives the direct prerequisites; start wi
 
 | Task                                                                        | Depends on | Status | PR  |
 | --------------------------------------------------------------------------- | ---------- | ------ | --- |
-| [01 · Non-mutating record lookup](01-record-lookup.md)                      | —          | Ready  | —   |
-| [02 · Count schema](02-count-schema.md)                                     | —          | Queued | —   |
-| [03 · Attempts and whole-document snapshots](03-document-snapshot.md)       | 02         | Queued | —   |
+| [01 · Non-mutating record lookup](01-record-lookup.md)                      | —          | Done   | —   |
+| [02 · Count schema](02-count-schema.md)                                     | —          | Done   | —   |
+| [03 · Attempts and whole-document snapshots](03-document-snapshot.md)       | 02         | Ready  | —   |
 | [04 · Batch writes](04-batch-writes.md)                                     | 03         | Queued | —   |
 | [05 · Exercise contract](05-exercise-contract.md)                           | 01         | Queued | —   |
 | [05a · Remove record `getOrCreate`](05a-remove-record-get-or-create.md)     | 05         | Queued | —   |
