@@ -1,6 +1,6 @@
-import { Editor, EditorMode, SerloEditor } from "@editor/editor"
+import { EditorMode } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
-import { useEffect, useState } from "react"
+import { createEditorStory } from "@editor/test-utils/editor-story"
 
 import { MultipleChoice } from "./MultipleChoice.tsx"
 
@@ -21,62 +21,41 @@ const content = {
   ],
 } satisfies SnapshotOf<typeof MultipleChoice>
 
-export const Authoring = standalone(EditorMode.EditingContent)
-export const Learner = standalone(EditorMode.Answering)
-export const GivingFeedback = standalone(EditorMode.GivingFeedback, ["two", "four"])
-export const ViewingFeedback = standalone(EditorMode.ViewingFeedback, ["two", "seven"])
-
-function standalone(mode: EditorMode, selected?: readonly string[]) {
-  return function StandaloneMultipleChoice() {
-    const [editor, setEditor] = useState<Editor | null>(null)
-
-    useEffect(() => {
-      const next = new Editor({
-        mode,
-        schema: MultipleChoice,
-        answersSchema: record(MultipleChoice.answer),
-        feedbacksSchema: record(MultipleChoice.feedback),
-        initialSnapshot: {
-          content,
-          answers: selected ? { primes: { type: "multiple-choice", selected } } : {},
-          feedbacks:
-            mode === EditorMode.ViewingFeedback
-              ? {
-                  primes: {
-                    type: "multiple-choice",
-                    comment: {
-                      type: "doc",
-                      content: [
-                        {
-                          type: "paragraph",
-                          content: [
-                            { type: "text", text: "Gut erkannt:", marks: [{ type: "bold" }] },
-                            { type: "text", text: " Auch 2 ist eine Primzahl." },
-                          ],
-                        },
-                      ],
-                    },
-                  },
-                }
-              : {},
-          attempts: {},
-        },
-      })
-      setEditor(next)
-      return () => next.dispose()
-    }, [])
-
-    return (
-      editor && (
-        <>
-          {mode === EditorMode.GivingFeedback && (
-            <button type="button" onClick={() => editor.setMode(EditorMode.ViewingFeedback)}>
-              Rückmeldung ansehen
-            </button>
-          )}
-          <SerloEditor editor={editor} />
-        </>
-      )
-    )
-  }
+const schemas = {
+  schema: MultipleChoice,
+  answersSchema: record(MultipleChoice.answer),
+  feedbacksSchema: record(MultipleChoice.feedback),
 }
+
+export const Authoring = createEditorStory({
+  ...schemas,
+  mode: EditorMode.EditingContent,
+  initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
+})
+
+export const ViewingFeedback = createEditorStory({
+  ...schemas,
+  mode: EditorMode.ViewingFeedback,
+  initialSnapshot: {
+    content,
+    answers: { primes: { type: "multiple-choice", selected: ["two", "seven"] } },
+    feedbacks: {
+      primes: {
+        type: "multiple-choice",
+        comment: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Gut erkannt:", marks: [{ type: "bold" }] },
+                { type: "text", text: " Auch 2 ist eine Primzahl." },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    attempts: {},
+  },
+})

@@ -1,9 +1,10 @@
 import { expect } from "bun:test"
 
+import { EditorMode } from "@editor/editor"
 import { hasElement, testStory, waitForText } from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/multiple-choice/MultipleChoice"
-const content = "[data-story-content]"
+const content = "[data-editor-story-content]"
 
 testStory(
   `${story}/Authoring`,
@@ -56,9 +57,10 @@ testStory(
 )
 
 testStory(
-  `${story}/Learner`,
+  `${story}/Authoring`,
   "learner can select a card without an answer-key cue",
   async (view) => {
+    await switchMode(view, EditorMode.Answering)
     await waitForText(view, content, "Welche Zahlen sind Primzahlen?")
     await view.evaluate(`document.querySelector('${content}').style.width = '280px'`)
     expect(
@@ -82,9 +84,13 @@ testStory(
 )
 
 testStory(
-  `${story}/GivingFeedback`,
+  `${story}/Authoring`,
   "teacher can format a comment without changing the reviewed response",
   async (view) => {
+    await switchMode(view, EditorMode.Answering)
+    await view.click(`${content} label:nth-of-type(1)`)
+    await view.click(`${content} label:nth-of-type(2)`)
+    await switchMode(view, EditorMode.GivingFeedback)
     await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
     expect(await hasElement(view, `${content} input:enabled`)).toBe(false)
     expect(
@@ -93,13 +99,14 @@ testStory(
       ),
     ).toEqual(["rgb(241, 252, 233)", "rgb(251, 240, 232)", "rgb(255, 255, 255)"])
     const textbox = `${content} [role=textbox][aria-label=Rückmeldung]`
-    await view.click(`${content} section button`)
+    await clickInView(view, `${content} section button`)
     expect(await hasElement(view, `${textbox}:focus`)).toBe(true)
     await view.click(`${content} button[aria-label=Fett]`)
     await view.type("Schau dir die 4 noch einmal an.")
 
-    await view.evaluate(`document.querySelector('${content} > button').click()`)
+    await switchMode(view, EditorMode.ViewingFeedback)
     await waitForText(view, `${content} p strong`, "Schau dir die 4 noch einmal an.")
+    await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
     expect(await hasElement(view, textbox)).toBe(false)
   },
 )
@@ -116,3 +123,14 @@ testStory(
     )
   },
 )
+
+async function switchMode(view: Bun.WebView, mode: EditorMode) {
+  const button = `[data-story-mode="${mode}"]`
+  await clickInView(view, button)
+  expect(await hasElement(view, `${button}[aria-pressed=true]`)).toBe(true)
+}
+
+async function clickInView(view: Bun.WebView, selector: string) {
+  await view.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView()`)
+  await view.click(selector)
+}
