@@ -1,21 +1,16 @@
-# AGENTS
+# `src/current` guide
 
 ## Task guides
 
+Consult only the guides relevant to the task:
+
 - Editor UI: follow [design](docs/DESIGN.md) and [component styling](docs/COMPONENT_STYLING.md).
-- Bun APIs, build tooling, or tests: consult [Bun reference](docs/BUN.md).
-- Stories or browser E2E tests: follow [gallery E2E guide](docs/E2E_TESTS.md).
+- Bun APIs, build tooling, or tests: consult the [Bun reference](docs/BUN.md).
+- Stories or browser E2E tests: follow the [gallery E2E guide](docs/E2E_TESTS.md).
 
-## Workflow
+## Debugging and verification
 
-- Read only relevant files and skills. Start with targeted sections of large files and reuse context instead of rereading unchanged code.
-- Batch independent reads and other independent tool calls when practical. Group related edits into one call per file.
 - Investigate the root cause before attempting a fix. After two failed attempts, stop and reassess the diagnosis.
-- Keep fixes and refactors within the agreed scope. Stop once the acceptance criteria are met.
-
-## Verification
-
-- After each coherent implementation step, run focused checks. While debugging, run only tests and checks relevant to the failure.
-- Before completing the task, run `bun run --cwd src/current --silent fix` from the repo root.
+- Run focused checks after each coherent implementation step. While debugging, run only tests and checks relevant to the failure.
 - Save full diagnostics to temporary files. Print only errors and concise test summaries.
-- Report optional check failures without troubleshooting. Don't restate requirements.
+- Before finishing, run `bun run --cwd src/current --silent fix` from the repository root.

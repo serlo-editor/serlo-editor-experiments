@@ -1,23 +1,38 @@
-# AGENTS
+# Repository guide
 
-- Read `README.md` to understand repository purpose and structure.
-- Experiments are independent of each other and should only be read for a task if the user explicitly asks for this or links them in the conversation.
-- Create experiments with `bun run new <template> <name>` with possible values "ts" and "react" for `<template>`.
-- Name experiments in the format `src/YYYY-MM-DD-<name>`. Valid names must be kebab-case.
-- Order code from general to concrete: start with the most abstract function, then the functions it calls, and so on.
-- Avoid TypeScript `as` assertions. Prefer accurate type definitions and inference; use assertions only when runtime guarantees cannot be expressed otherwise.
-- Do not add runtime checks or tests for invalid arguments that TypeScript already rejects in typed code. Keep runtime validation for data outside TypeScript's guarantees, such as persisted or remote data, and for invalid values allowed by the types.
-- Keep spec files focused on their own module's public behavior. Assert observable results after calls, not implementation details or internals of other modules. Minimize redundant cases; retain type tests where types are the contract (for example, branded types).
-- Use port 3000 by default for dev servers.
-- For browser E2E on this workstation, use Bun.WebView with `BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell"` and Chrome backend `argv: ["--no-sandbox", "--disable-dev-shm-usage"]`. This uses the MS Playwright-installed headless-shell binary, not the Playwright API or a separate Chromium installation.
+## Scope and workflow
+
+- Read `README.md` for the repository’s purpose and structure.
+- Experiments are independent. Read an experiment only if the user explicitly asks you to work with it or links to it in the conversation.
+- Read only relevant files and skills. Start with targeted sections of large files and reuse context rather than rereading unchanged content.
+- When practical, batch independent tool calls and group related edits into one call per file.
+- Skip unrelated fixes and refactors. Stop once the acceptance criteria are met.
+
+## Creating experiments
+
+Run `bun run new <template> <name>` with `ts` or `react` as the template and a kebab-case name. The experiment path must be `src/YYYY-MM-DD-<name>`.
+
+## Code and tests
+
+- Order functions from general to concrete: callers before their helpers.
+- Prefer accurate types and inference. Use TypeScript `as` assertions only for runtime guarantees the type system cannot express.
+- Validate data outside TypeScript’s guarantees (such as persisted or remote data) and invalid values the types allow. Don’t add runtime checks or tests for arguments TypeScript already rejects.
+- Test each module’s public behavior in its own spec. Assert observable results, not implementation details or other modules’ internals. Minimize redundant cases. Keep type tests when types are the contract, as with branded types.
+
+## Local development
+
+Use port 3000 by default for dev servers.
+
+For browser E2E on this workstation, use `Bun.WebView` with Playwright’s installed Chrome headless shell, not the Playwright API or a separate Chromium installation:
+
+- Set `BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell"`.
+- Pass `argv: ["--no-sandbox", "--disable-dev-shm-usage"]` to the Chrome backend.
 
 ## Verification
 
-- After changes, run `bun run --silent fix` for repo-wide changes or `bun run --cwd <package-path> --silent fix` for experiment changes. Run these commands from repo root.
+After changes, run the applicable command from the repository root:
 
-## Token efficiency
+- Repository-wide changes: `bun run --silent fix`
+- Experiment changes: `bun run --cwd <package-path> --silent fix`
 
-- Reuse context. Read only relevant files and skills; start with targeted sections of large files.
-- Combine related edits to one file and batch independent file edits and other tool calls when practical.
-- Skip unrelated fixes. Stop once acceptance criteria are met.
-- Report optional check failures without troubleshooting. Don't restate requirements.
+Report optional check failures without troubleshooting them. Don’t restate the requirements.
