@@ -1,18 +1,14 @@
 # AGENTS
 
-When implementing or modifying editor UI, follow the [editor design guide](docs/DESIGN.md) and [component styling conventions](docs/COMPONENT_STYLING.md).
+## Task guides
 
-- Consult [Bun reference](docs/BUN.md) when working with Bun APIs, build tooling, or tests.
-- Follow [gallery E2E test guide](docs/E2E_TESTS.md) when writing stories or browser E2E tests.
+- Editor UI: follow [design](docs/DESIGN.md) and [component styling](docs/COMPONENT_STYLING.md).
+- Bun APIs, build tooling, or tests: consult [Bun reference](docs/BUN.md).
+- Stories or browser E2E tests: follow [gallery E2E guide](docs/E2E_TESTS.md).
 
 ## Token efficiency
 
-- Do not explore files unrelated to task.
-- Reuse context already provided.
-- Read targeted file sections before entire large files.
-- Batch independent tool calls where practical.
-- Do not load skills unless directly relevant.
-- Avoid repeating requirements in responses.
-- Stop when acceptance criteria are met.
-- Do not fix unrelated problems.
-- If optional verification fails, report instead of troubleshooting.
+- Reuse context. Read only relevant files and skills; start with targeted sections of large files.
+- Batch independent tool calls when practical.
+- Skip unrelated fixes. Stop once acceptance criteria are met.
+- Report optional check failures without troubleshooting. Don't restate requirements.
