@@ -3,7 +3,12 @@ import { createElement, type ReactNode } from "react"
 
 import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
-import { isTaggedObject, taggedObject, type TaggedSnapshot } from "./tagged-object.ts"
+import {
+  isTaggedObject,
+  taggedObject,
+  type StoredTaggedObject,
+  type TaggedSnapshot,
+} from "./tagged-object.ts"
 
 type ExerciseRenderProps<
   UnitType extends string,
@@ -14,7 +19,7 @@ type ExerciseRenderProps<
 > = {
   unit: StoredBlock<UnitType, UnitFields>
   answer?: TaggedSnapshot<UnitType, AnswerFields> | undefined
-  feedback?: TaggedSnapshot<UnitType, FeedbackFields> | undefined
+  feedback?: StoredTaggedObject<UnitType, FeedbackFields> | undefined
   automaticFeedback?: Result | undefined
 } & (
   | {
@@ -153,6 +158,6 @@ export function exercise<
     if (feedback !== undefined && !isTaggedObject(feedbackSchema, feedback)) {
       throw new Error("Feedback passt nicht zur Aufgabe.")
     }
-    return feedback?.snapshot()
+    return feedback
   }
 }

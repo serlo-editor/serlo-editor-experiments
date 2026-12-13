@@ -44,7 +44,18 @@ function standalone(mode: EditorMode, selected?: readonly string[]) {
               ? {
                   primes: {
                     type: "multiple-choice",
-                    comment: "Gut erkannt: Auch 2 ist eine Primzahl.",
+                    comment: {
+                      type: "doc",
+                      content: [
+                        {
+                          type: "paragraph",
+                          content: [
+                            { type: "text", text: "Gut erkannt:", marks: [{ type: "bold" }] },
+                            { type: "text", text: " Auch 2 ist eine Primzahl." },
+                          ],
+                        },
+                      ],
+                    },
                   },
                 }
               : {},
@@ -55,6 +66,17 @@ function standalone(mode: EditorMode, selected?: readonly string[]) {
       return () => next.dispose()
     }, [])
 
-    return editor && <SerloEditor editor={editor} />
+    return (
+      editor && (
+        <>
+          {mode === EditorMode.GivingFeedback && (
+            <button type="button" onClick={() => editor.setMode(EditorMode.ViewingFeedback)}>
+              Rückmeldung ansehen
+            </button>
+          )}
+          <SerloEditor editor={editor} />
+        </>
+      )
+    )
   }
 }

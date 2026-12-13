@@ -26,10 +26,12 @@ const fields = {
   options: array(optionSchema),
 }
 
+const commentSchema = richText({ definition: proseRichTextDefinition })
+
 export const MultipleChoice = exercise({
   unit: { type: "multiple-choice", fields },
   answer: { fields: { selected: array(string(), { defaultLength: 0 }) } },
-  feedback: { fields: { comment: string() } },
+  feedback: { fields: { comment: commentSchema } },
   hasAnswer: ({ options }, { selected }) =>
     options.some((option) => isVisible(option) && selected.includes(option.id)),
   prepareEvaluation:
@@ -112,17 +114,14 @@ export const MultipleChoice = exercise({
               : "Deine Auswahl ist noch nicht ganz richtig.")}
         </p>
         {setFeedback ? (
-          <label className={styles.comment}>
-            Rückmeldung
-            <textarea
-              value={feedback?.comment ?? ""}
-              onChange={(event) => setFeedback({ comment: event.currentTarget.value })}
-            />
-          </label>
-        ) : feedback?.comment.trim() ? (
+          <TeacherFeedback
+            comment={feedback?.comment}
+            start={() => setFeedback({ comment: commentSchema.defaultValue() })}
+          />
+        ) : feedback?.comment.getEditor().state.doc.textContent.trim() ? (
           <div className={styles.comment}>
             <strong>Rückmeldung</strong>
-            <p>{feedback.comment}</p>
+            <RichTextField value={feedback.comment} mode="view" />
           </div>
         ) : null}
       </section>
@@ -249,6 +248,38 @@ function Authoring({
         </div>
       </fieldset>
     </section>
+  )
+}
+
+function TeacherFeedback({
+  comment,
+  start,
+}: {
+  comment: StoredValueOf<typeof commentSchema> | undefined
+  start: () => void
+}) {
+  const [started, setStarted] = useState(false)
+
+  if (!comment) {
+    return (
+      <div className={styles.actions}>
+        <button
+          type="button"
+          onClick={() => {
+            setStarted(true)
+            start()
+          }}
+        >
+          <Plus aria-hidden="true" size={20} /> Rückmeldung schreiben
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className={styles.comment}>
+      <strong>Rückmeldung</strong>
+      <RichTextField value={comment} mode="edit" label="Rückmeldung" autoFocus={started} />
+    </div>
   )
 }
 

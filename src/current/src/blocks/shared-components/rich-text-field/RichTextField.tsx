@@ -12,27 +12,38 @@ import { useLayoutEffect, useRef } from "react"
 
 import styles from "./RichTextField.module.css"
 
-export function RichTextField({ value, mode }: { value: StoredRichText; mode: "edit" | "view" }) {
+export function RichTextField({
+  value,
+  mode,
+  label = "Text bearbeiten",
+  autoFocus = false,
+}: {
+  value: StoredRichText
+  mode: "edit" | "view"
+  label?: string
+  autoFocus?: boolean
+}) {
   if (mode === "view") return <ReadOnlyText value={value} />
 
   return (
     <ProseKit editor={value.getEditor()}>
       <div className={styles.field}>
         <Toolbar />
-        <EditableText />
+        <EditableText label={label} autoFocus={autoFocus} />
       </div>
     </ProseKit>
   )
 }
 
-function EditableText() {
+function EditableText({ label, autoFocus }: { label: string; autoFocus: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useProseKitEditor()
 
   useLayoutEffect(() => {
     editor.mount(host.current)
+    if (autoFocus) host.current?.focus()
     return () => editor.unmount()
-  }, [editor])
+  }, [editor, autoFocus])
 
   return (
     <div
@@ -40,7 +51,7 @@ function EditableText() {
       className={styles.content}
       role="textbox"
       aria-multiline="true"
-      aria-label="Text bearbeiten"
+      aria-label={label}
     />
   )
 }

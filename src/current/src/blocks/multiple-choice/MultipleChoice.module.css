@@ -239,27 +239,10 @@
   font-size: 1rem;
 }
 
-.comment p {
-  margin: 0;
-  white-space: pre-wrap;
-}
-
-.comment textarea {
-  min-height: 5rem;
-  padding: 0.75rem;
-  resize: vertical;
-  border: 1px solid var(--color-border-emphasized);
-  border-radius: 12px;
-  color: inherit;
-  background: var(--color-surface);
-  font: inherit;
-}
-
 .answerField :focus-visible,
 .actions :focus-visible,
 .correctness:has(:focus-visible),
-.card:has(:focus-visible),
-.comment textarea:focus-visible {
+.card:has(:focus-visible) {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

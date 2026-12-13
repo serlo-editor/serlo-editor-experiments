@@ -28,7 +28,7 @@ const question = exercise({
     <>
       {mode}: {unit.question.get()}
       {answer && ` Answer: ${answer.response}`}
-      {feedback && ` Feedback: ${feedback.comment}`}
+      {feedback && ` Feedback: ${feedback.comment.get()}`}
       {automaticFeedback && ` Automatic: ${automaticFeedback}`}
       {setAnswer && <button onClick={() => setAnswer({ response: " " })}>Edit answer</button>}
       {setFeedback && (

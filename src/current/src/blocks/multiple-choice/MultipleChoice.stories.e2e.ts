@@ -77,13 +77,13 @@ testStory(
       ),
     ).toBe("rgb(244, 244, 255)")
     expect(await hasElement(view, `${content} [role=status]:empty`)).toBe(true)
-    expect(await hasElement(view, `${content} textarea, ${content} button`)).toBe(false)
+    expect(await hasElement(view, `${content} [role=textbox], ${content} button`)).toBe(false)
   },
 )
 
 testStory(
   `${story}/GivingFeedback`,
-  "teacher can comment but cannot change a reviewed response",
+  "teacher can format a comment without changing the reviewed response",
   async (view) => {
     await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
     expect(await hasElement(view, `${content} input:enabled`)).toBe(false)
@@ -92,11 +92,15 @@ testStory(
         `Array.from(document.querySelectorAll('${content} input'), input => getComputedStyle(input.closest('label')).backgroundColor)`,
       ),
     ).toEqual(["rgb(241, 252, 233)", "rgb(251, 240, 232)", "rgb(255, 255, 255)"])
-    await view.click(`${content} textarea`)
+    const textbox = `${content} [role=textbox][aria-label=Rückmeldung]`
+    await view.click(`${content} section button`)
+    expect(await hasElement(view, `${textbox}:focus`)).toBe(true)
+    await view.click(`${content} button[aria-label=Fett]`)
     await view.type("Schau dir die 4 noch einmal an.")
-    expect(await view.evaluate<string>(`document.querySelector('${content} textarea').value`)).toBe(
-      "Schau dir die 4 noch einmal an.",
-    )
+
+    await view.evaluate(`document.querySelector('${content} > button').click()`)
+    await waitForText(view, `${content} p strong`, "Schau dir die 4 noch einmal an.")
+    expect(await hasElement(view, textbox)).toBe(false)
   },
 )
 
@@ -106,6 +110,9 @@ testStory(
   async (view) => {
     await waitForText(view, "[role=status]", "Genau richtig!")
     await waitForText(view, content, "Gut erkannt: Auch 2 ist eine Primzahl.")
-    expect(await hasElement(view, `${content} textarea, ${content} input:enabled`)).toBe(false)
+    await waitForText(view, `${content} p strong`, "Gut erkannt:")
+    expect(await hasElement(view, `${content} [role=textbox], ${content} input:enabled`)).toBe(
+      false,
+    )
   },
 )
