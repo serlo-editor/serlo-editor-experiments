@@ -1,6 +1,6 @@
 # 17 · Submission footer and host example
 
-Decision: [§6](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§6](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/blocks/worksheet/WorksheetFooter.tsx`, its worksheet wiring/spec, and a gallery story with an example host. Use the worksheet's authored submission policy. Form the incomplete warning from exercise capabilities: unanswered responses or automatic responses that aren't ready. Don't evaluate to generate the warning.
 

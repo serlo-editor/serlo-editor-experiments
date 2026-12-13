@@ -1,6 +1,6 @@
 # 11 · Practice in SyncedEditorPreview
 
-Decision: [§7–8](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§7–8](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/blocks/shared-components/synced-editor-preview/SyncedEditorPreview.tsx` and its gallery story/browser spec. Use this component as the integration point for the real worksheet in a disposable in-memory editor initialized from authored content only. Mount the editor owner inside the existing keyed reset subtree and dispose it on unmount. Recreate it when authored content changes. Leave layout and scroll sync alone.
 

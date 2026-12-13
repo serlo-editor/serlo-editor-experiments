@@ -1,6 +1,6 @@
 # Worksheet interactivity implementation queue
 
-[Decision record](../../../../../learnings/2026-12-12-interactivity-solution3.md) · [Editor design guide](../../DESIGN.md) · [Gallery and browser tests](../../E2E_TESTS.md)
+[Decision record](../../../../learnings/2026-12-12-interactivity-solution3.md) · [Editor design guide](../../docs/DESIGN.md) · [Gallery and browser tests](../../docs/E2E_TESTS.md)
 
 Implement one task per review. Each row gives the direct prerequisites; start with one ready task at a time. Mark a task **In review** and link its PR when handed off. Mark it **Done** only after review and merge, then mark the next task **Ready**. Update the decision record if a review changes agreed behavior.
 

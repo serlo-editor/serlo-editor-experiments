@@ -1,6 +1,6 @@
 # 19 · Mixed worksheet browser acceptance
 
-Decision: [§5 worked example, §9](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§5 worked example, §9](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** Worksheet gallery story and adjacent `.stories.e2e.ts` only. Reproduce the worked example using two choice exercises, partial gaps, and an open response with one retry. Reload by restoring the full snapshot into a fresh editor. Leave the eligibility matrix in the owning spec; if this test finds a production defect, report it as a separate review task.
 

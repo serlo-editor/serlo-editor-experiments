@@ -1,6 +1,6 @@
 # 10 · Practice footer and review
 
-Decision: [§5](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§5](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/blocks/worksheet/Worksheet.tsx`, `WorksheetFooter.tsx`, and the focused spec/story. Keep review state local to the worksheet in Answering mode. Use the existing check operation; do not duplicate eligibility or move state into the editor.
 

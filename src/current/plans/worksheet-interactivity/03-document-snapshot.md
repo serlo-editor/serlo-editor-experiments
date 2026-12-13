@@ -1,6 +1,6 @@
 # 03 · Attempts and whole-document snapshots
 
-Decision: [§4, §6, §8](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§4, §6, §8](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/editor/editor.ts` and `editor.spec.ts`. Add typed attempt records and a detached whole-document snapshot. Preserve the existing typed content, answer, and feedback APIs. Accept existing JSON input without `attempts`, defaulting it to `{}`; new output always includes it.
 

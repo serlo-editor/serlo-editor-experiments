@@ -1,6 +1,6 @@
 # 14 · Fill in the gaps
 
-Decision: [§3, §5](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§3, §5](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/blocks/fill-gaps/`, its spec/story, and minimal registration with worksheet schemas. Implement the gap response and readiness rules in the exercise definition, without adding a worksheet type branch.
 

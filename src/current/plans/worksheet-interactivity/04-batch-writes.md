@@ -1,6 +1,6 @@
 # 04 · Batch writes
 
-Decision: [§5, §8](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§5, §8](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/editor/editor.ts` and `editor.spec.ts`. Expose a synchronous way to group learner writes using the existing store transaction. Keep the editor independent of worksheet policy and don't introduce rollback.
 

@@ -1,6 +1,6 @@
 # 13 · Neutral confirmation
 
-Decision: [§5](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§5](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** Worksheet footer and interaction logic in `src/blocks/worksheet/`, with focused spec/story. Use **Bestätigen** for open-response-only practice worksheets with a meaningful response. Keep **Überprüfen** for mixed worksheets with automatic exercises.
 

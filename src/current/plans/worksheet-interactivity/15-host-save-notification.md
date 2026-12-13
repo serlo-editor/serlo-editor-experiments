@@ -1,6 +1,6 @@
 # 15 · Host save notification
 
-Decision: [§4, §6](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§4, §6](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/editor/editor.ts` and `editor.spec.ts`. Expose durable learner-data changes (`answers`, `feedbacks`, and `attempts`) separately from the editor's general render invalidation and from submission. Keep host persistence out of the editor. Don't infer a data change from the current mode.
 

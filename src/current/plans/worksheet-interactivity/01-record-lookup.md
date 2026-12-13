@@ -1,6 +1,6 @@
 # 01 · Non-mutating record lookup
 
-Decision: [§3–4, §8](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§3–4, §8](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/schema/record.ts` and `record.spec.ts`. Add a typed lookup for an existing key. Leave `getOrCreate` and its callers unchanged.
 

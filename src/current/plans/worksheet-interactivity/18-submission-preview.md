@@ -1,6 +1,6 @@
 # 18 · Submission in SyncedEditorPreview
 
-Decision: [§6–7](../../../../../learnings/2026-12-12-interactivity-solution3.md)
+Decision: [§6–7](../../../../learnings/2026-12-12-interactivity-solution3.md)
 
 **Scope:** `src/blocks/shared-components/synced-editor-preview/`, building on the practice preview. Add a submission story and browser coverage. Use the real worksheet's **Abgeben** flow; if simulation needs a listener, keep it attached only to the disposable editor.
 
