@@ -11,7 +11,7 @@ import {
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
-import { commonRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
+import { proseRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
 import { RichTextField } from "../shared-components/rich-text-field/RichTextField.tsx"
 
 import styles from "./MultipleChoice.module.css"
@@ -22,7 +22,7 @@ const optionSchema = object({
   correct: boolean(),
 })
 const fields = {
-  task: richText({ definition: commonRichTextDefinition }),
+  task: richText({ definition: proseRichTextDefinition }),
   options: array(optionSchema),
 }
 
