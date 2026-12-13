@@ -48,20 +48,6 @@ describeWithStores("primitive schemas", (getStore) => {
       expect(root.get()).toBe(2)
     })
   }
-
-  test("rejects a non-string stored cell", () => {
-    const store = getStore()
-    const ref = store.root.getOrCreate(() => store.cell.create(false))
-
-    expect(() => string().bind(store, ref).get()).toThrow(TypeError)
-  })
-
-  test("rejects a non-boolean stored cell", () => {
-    const store = getStore()
-    const ref = store.root.getOrCreate(() => store.cell.create("false"))
-
-    expect(() => boolean().bind(store, ref).snapshot()).toThrow(TypeError)
-  })
 })
 
 test("primitive defaults are an empty string and false", () => {

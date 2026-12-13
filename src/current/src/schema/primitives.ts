@@ -47,18 +47,14 @@ function primitive<Value extends Primitive>(
 
     bind(store, ref) {
       const read = (): Value => {
-        const value = store.cell.get(ref)
-        if (!isValue(value)) {
-          throw new TypeError(`Expected ${expected} cell.`)
-        }
-        return value
+        return check(store.cell.get(ref))
       }
 
       return {
         get: read,
         snapshot: read,
         set(value) {
-          if (validate) check(value)
+          check(value)
           store.transact((write) => write.cell.set(ref, value))
         },
       }
