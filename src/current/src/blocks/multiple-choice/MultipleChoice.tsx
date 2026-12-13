@@ -1,5 +1,4 @@
 import { EditorMode } from "@editor/editor"
-import { richTextDefinition } from "@editor/rich-text"
 import {
   array,
   boolean,
@@ -12,6 +11,7 @@ import {
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
+import { commonRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
 import { RichTextField } from "../shared-components/rich-text-field/RichTextField.tsx"
 
 import styles from "./MultipleChoice.module.css"
@@ -22,12 +22,7 @@ const optionSchema = object({
   correct: boolean(),
 })
 const fields = {
-  task: richText({
-    definition: richTextDefinition.block({
-      marks: { bold: true, italic: true },
-      blocks: { paragraph: true, heading: true, orderedList: true, bulletList: true },
-    }),
-  }),
+  task: richText({ definition: commonRichTextDefinition }),
   options: array(optionSchema),
 }
 
