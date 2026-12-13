@@ -109,7 +109,7 @@ function renderExercise(
     schema: question,
     answersSchema,
     feedbacksSchema,
-    initialSnapshot: { content: product, answers, feedbacks },
+    initialSnapshot: { content: product, answers, feedbacks, attempts: {} },
   })
   try {
     const html = renderToStaticMarkup(
