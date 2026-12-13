@@ -9,6 +9,19 @@ test("records default to no entries", () => {
 })
 
 describeWithStores("record schemas", (getStore) => {
+  test("get reads an existing child without creating missing entries or notifying", () => {
+    const store = getStore()
+    const answers = openRoot(store, record(object({ text: string() })), { task: { text: "Saved" } })
+    const notify = mock(() => {})
+    store.subscribe(notify)
+    const before = answers.snapshot()
+
+    expect(answers.get("task")?.text.get()).toBe("Saved")
+    expect(answers.get("missing")).toBeUndefined()
+    expect(answers.snapshot()).toEqual(before)
+    expect(notify).not.toHaveBeenCalled()
+  })
+
   test("getOrCreate initializes once and preserves edits to the bound child", () => {
     const answers = openRoot(getStore(), record(object({ text: string() })), {})
     const create = mock(() => ({ text: "Initial" }))
