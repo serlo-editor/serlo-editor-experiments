@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { Editor, EditorContext, EditorMode } from "@editor/editor"
+import { Editor, EditorContext, EditorMode, standaloneExercise } from "@editor/editor"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import {
@@ -17,6 +17,7 @@ const question = exercise({
   unit: { type: "question", fields: { question: string() } },
   answer: { fields: { response: string() } },
   feedback: { fields: { comment: string() } },
+  hasAnswer: (answer) => answer.response.get().trim().length > 0,
   grade: (_unit, answer) =>
     answer.response.get() === "42" ? { type: "question", comment: "Correct" } : null,
   render: ({ unit, answer, feedback, mode }) => (
@@ -60,22 +61,69 @@ test("answering creates a missing answer but no feedback", () => {
   expect(feedbacks).toEqual({})
 })
 
-test("viewing feedback persists missing answers and feedback", () => {
-  const { answers, feedbacks } = renderExercise(EditorMode.ViewingFeedback)
-
-  expect(answers).toEqual({ product: { type: "question", response: "" } })
-  expect(feedbacks).toEqual({ product: { type: "question", comment: "" } })
+test("viewing feedback leaves missing answers and feedback empty", () => {
+  const { answers, feedbacks, html } = renderExercise(EditorMode.ViewingFeedback)
+  expect(answers).toEqual({})
+  expect(feedbacks).toEqual({})
+  expect(html).toBe("viewing-feedback: 6 × 7?")
 })
 
-test.each([
-  { response: "42", comment: "Correct" },
-  { response: "41", comment: "" },
-])("giving feedback for '$response' stores the grade or the default", ({ response, comment }) => {
-  const { feedbacks } = renderExercise(EditorMode.GivingFeedback, {
-    answers: { product: { type: "question", response } },
-  })
+test.each(["42", "41"])(
+  "giving feedback for '$response' does not automatically grade",
+  (response) => {
+    const { feedbacks } = renderExercise(EditorMode.GivingFeedback, {
+      answers: { product: { type: "question", response } },
+    })
 
-  expect(feedbacks).toEqual({ product: { type: "question", comment } })
+    expect(feedbacks).toEqual({ product: { type: "question", comment: "" } })
+  },
+)
+
+test("exercise without grade has no checking action", () => {
+  const openResponse = exercise({
+    unit: { type: "open", fields: { prompt: string() } },
+    answer: { fields: { response: string() } },
+    feedback: { fields: { comment: string() } },
+    hasAnswer: (answer) => answer.response.get().length > 0,
+    render: ({ answer }) => answer?.response.get(),
+  })
+  const editor = new Editor({
+    schema: openResponse,
+    worksheet: standaloneExercise(2),
+    mode: EditorMode.Answering,
+    answersSchema: record(openResponse.answer),
+    feedbacksSchema: record(openResponse.feedback),
+    initialSnapshot: { content: openResponse.defaultValue(), answers: {}, feedbacks: {} },
+  })
+  expect(editor.checkingEnabled).toBe(false)
+  editor.answers.set(editor.content.id, { type: "open", response: "My explanation" })
+  editor.checkAnswers()
+  expect(editor.attemptsUsed).toBe(0)
+  expect(editor.answers.snapshot()[editor.content.id]).toEqual({
+    type: "open",
+    response: "My explanation",
+  })
+  editor.dispose()
+})
+
+test("failed grading leaves worksheet count and evaluations unchanged", () => {
+  const editor = new Editor({
+    schema: question,
+    mode: EditorMode.Answering,
+    worksheet: standaloneExercise(2),
+    answersSchema,
+    feedbacksSchema,
+    initialSnapshot: {
+      content: product,
+      answers: { product: { type: "question", response: "41" } },
+      feedbacks: {},
+    },
+  })
+  expect(() => editor.checkAnswers()).toThrow(Error)
+  expect(editor.attemptsUsed).toBe(0)
+  expect(editor.evaluations.snapshot()).toEqual({})
+  expect(editor.answers.snapshot().product).toEqual({ type: "question", response: "41" })
+  editor.dispose()
 })
 
 test("rejects an answer belonging to another exercise", () => {

@@ -1,0 +1,132 @@
+.exercise {
+  min-width: 0;
+  line-height: 1.5;
+}
+.authorBadge {
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 2rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fieldLabel {
+  display: block;
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.questionInput,
+.optionInput,
+.exercise textarea {
+  min-width: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font: inherit;
+  background: white;
+}
+.questionInput {
+  width: 100%;
+}
+.optionInput {
+  flex: 1;
+}
+.options {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.authorRow {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.authorRow button,
+.add {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  font: inherit;
+}
+.correctness {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.add {
+  margin-top: 0.75rem;
+}
+.prompt {
+  margin: 1.5rem 0;
+  font-size: 1.25rem;
+}
+.cards {
+  display: grid;
+  gap: 0.75rem;
+}
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px 4px #0002;
+  cursor: pointer;
+  font-size: 1.25rem;
+}
+.card:has(:checked) {
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+}
+.card:has(:disabled) {
+  cursor: default;
+}
+.card:has(:focus-visible),
+.exercise :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.card input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-accent);
+}
+.correct,
+.incorrect {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.correct {
+  background: #f1fce9;
+  color: #14532d;
+}
+.incorrect {
+  background: #fbf0e8;
+  color: #7c2d12;
+}
+.exercise textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+}

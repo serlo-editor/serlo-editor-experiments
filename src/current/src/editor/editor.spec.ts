@@ -37,6 +37,7 @@ test("setting the same mode twice publishes only one change", () => {
 
 test("answer edits leave content and feedback intact", () => {
   const editor = new Editor({
+    mode: EditorMode.Answering,
     schema: string(),
     answersSchema: record(string()),
     feedbacksSchema: record(string()),

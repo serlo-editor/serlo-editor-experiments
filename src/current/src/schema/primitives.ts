@@ -11,6 +11,14 @@ export function boolean() {
   return primitive("boolean", isBoolean, false)
 }
 
+export function number() {
+  return primitive(
+    "number",
+    (value): value is number => typeof value === "number" && Number.isFinite(value),
+    0,
+  )
+}
+
 interface StoredPrimitive<Value extends Primitive> extends StoredValue<Value> {
   get(): Value
   set(value: Value): void

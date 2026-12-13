@@ -20,12 +20,13 @@ type ExerciseRenderProps<
   | {
       mode: EditorMode.Answering
       answer: StoredTaggedObject<UnitType, AnswerFields>
-      feedback: undefined
+      feedback: StoredTaggedObject<UnitType, FeedbackFields> | undefined
+      checked: boolean
     }
   | {
       mode: EditorMode.GivingFeedback | EditorMode.ViewingFeedback
-      answer: StoredTaggedObject<UnitType, AnswerFields>
-      feedback: StoredTaggedObject<UnitType, FeedbackFields>
+      answer: StoredTaggedObject<UnitType, AnswerFields> | undefined
+      feedback: StoredTaggedObject<UnitType, FeedbackFields> | undefined
     }
 )
 
@@ -38,14 +39,15 @@ export function exercise<
   unit,
   answer,
   feedback,
+  hasAnswer,
   grade,
   render,
 }: {
   unit: { type: UnitType; fields: UnitFields }
   answer: { fields: AnswerFields }
   feedback: { fields: FeedbackFields }
-  /** Initializes missing feedback when giving feedback; undefined uses the schema default. */
-  grade: (
+  hasAnswer: (answer: StoredTaggedObject<UnitType, AnswerFields>) => boolean
+  grade?: (
     unit: StoredBlock<UnitType, UnitFields>,
     answer: StoredTaggedObject<UnitType, AnswerFields>,
   ) => TaggedSnapshot<UnitType, FeedbackFields> | null
@@ -58,31 +60,57 @@ export function exercise<
   const unitBlock = block({
     ...unit,
     render: function ExerciseView({ value }) {
-      const { mode, answers, feedbacks } = useEditor()
+      const editor = useEditor()
+      const { mode, answers, feedbacks } = editor
 
       if (mode === EditorMode.EditingContent) {
         return createElement(render, { unit: value, mode, answer: undefined, feedback: undefined })
       }
 
-      const answer = answers.getOrCreate(value.id, () => answerSchema.defaultValue())
-      if (!isTaggedObject(answerSchema, answer)) {
+      const answer =
+        mode === EditorMode.Answering || Object.hasOwn(answers.snapshot(), value.id)
+          ? answers.getOrCreate(value.id, () => answerSchema.defaultValue())
+          : undefined
+      if (answer && !isTaggedObject(answerSchema, answer)) {
         throw new Error("Antwort passt nicht zur Aufgabe.")
       }
 
       if (mode === EditorMode.Answering) {
-        return createElement(render, { unit: value, mode, answer, feedback: undefined })
+        if (!answer) throw new Error("Missing answer.")
+        const checked = editor.evaluations.snapshot()[value.id] !== undefined
+        const feedback = checked
+          ? editor.evaluations.getOrCreate(value.id, () => feedbackSchema.defaultValue())
+          : undefined
+        if (feedback && !isTaggedObject(feedbackSchema, feedback))
+          throw new Error("Evaluation does not match exercise.")
+        return createElement(render, { unit: value, mode, answer, feedback, checked })
       }
 
-      const feedback = feedbacks.getOrCreate(
-        value.id,
-        () => grade(value, answer) ?? feedbackSchema.defaultValue(),
-      )
-      if (!isTaggedObject(feedbackSchema, feedback)) {
+      const feedback =
+        mode === EditorMode.GivingFeedback || Object.hasOwn(feedbacks.snapshot(), value.id)
+          ? feedbacks.getOrCreate(value.id, () => feedbackSchema.defaultValue())
+          : undefined
+      if (feedback && !isTaggedObject(feedbackSchema, feedback)) {
         throw new Error("Feedback passt nicht zur Aufgabe.")
       }
 
       return createElement(render, { unit: value, mode, answer, feedback })
     },
   })
-  return Object.assign(unitBlock, { answer: answerSchema, feedback: feedbackSchema })
+  return Object.assign(unitBlock, {
+    answer: answerSchema,
+    feedback: feedbackSchema,
+    evaluate(value: StoredBlock<string, {}>, response: StoredTaggedObject<string, {}>) {
+      if (value.definition !== unitBlock || !isTaggedObject(answerSchema, response)) {
+        throw new TypeError("Answer does not match exercise.")
+      }
+      // Definition identity verifies unit fields at this boundary.
+      if (!grade) return undefined
+      return {
+        hasAnswer: hasAnswer(response),
+        grade: () => grade(value as StoredBlock<UnitType, UnitFields>, response),
+      }
+    },
+    grade,
+  })
 }

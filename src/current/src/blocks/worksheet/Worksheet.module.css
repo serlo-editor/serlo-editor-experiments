@@ -1,0 +1,54 @@
+.worksheet {
+  min-width: 0;
+}
+.settings {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+.settings select {
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.add button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  color: var(--color-accent);
+  background: white;
+  font: inherit;
+  cursor: pointer;
+}
+.items {
+  display: grid;
+  gap: 2.5rem;
+  padding: 1rem 0;
+}
+.item {
+  min-width: 0;
+  position: relative;
+}
+.remove {
+  float: right;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}

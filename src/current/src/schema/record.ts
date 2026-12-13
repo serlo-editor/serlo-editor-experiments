@@ -12,8 +12,12 @@ export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue
 /** Dynamic string keys sharing one child schema. */
 export function record<ChildSchema extends AnySchema>(
   childSchema: ChildSchema,
-): Schema<Readonly<Record<string, SnapshotOf<ChildSchema>>>, StoredRecord<ChildSchema>, "map"> {
+  canWrite: (key: string) => boolean = () => true,
+): Schema<Readonly<Record<string, SnapshotOf<ChildSchema>>>, StoredRecord<ChildSchema>, "map"> & {
+  withWriteGuard(guard: (key: string) => boolean): ReturnType<typeof record<ChildSchema>>
+} {
   return {
+    withWriteGuard: (guard) => record(childSchema, guard),
     defaultValue: () => ({}),
 
     create(store, snapshots) {
@@ -26,27 +30,34 @@ export function record<ChildSchema extends AnySchema>(
     },
 
     bind(store, ref) {
+      const scoped = (key: string): typeof store => ({
+        ...store,
+        transact(callback) {
+          if (!canWrite(key)) throw new Error("Write not permitted for this answer.")
+          return store.transact(callback)
+        },
+      })
       return {
         getOrCreate(key, create) {
           const current = store.map.getField(ref, key)
-          if (current !== undefined) return childSchema.bind(store, current)
-          return store.transact((write) => {
+          if (current !== undefined) return childSchema.bind(scoped(key), current)
+          return scoped(key).transact((write) => {
             const snapshot = create()
             const childRef = childSchema.create(store, snapshot)
             write.map.set(ref, key, childRef)
-            return childSchema.bind(store, childRef)
+            return childSchema.bind(scoped(key), childRef)
           })
         },
 
         set(key, snapshot) {
-          store.transact((write) => {
+          scoped(key).transact((write) => {
             const childRef = childSchema.create(store, snapshot)
             write.map.set(ref, key, childRef)
           })
         },
 
         remove(key) {
-          store.transact((write) => write.map.remove(ref, key))
+          scoped(key).transact((write) => write.map.remove(ref, key))
         },
 
         snapshot() {
