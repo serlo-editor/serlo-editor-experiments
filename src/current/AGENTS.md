@@ -6,13 +6,14 @@
 - Bun APIs, build tooling, or tests: consult [Bun reference](docs/BUN.md).
 - Stories or browser E2E tests: follow [gallery E2E guide](docs/E2E_TESTS.md).
 
+## Workflow
+
+- Read only relevant files and skills. Start with targeted sections of large files and reuse context instead of rereading unchanged code.
+- Batch independent reads and other independent tool calls when practical. Group related edits into one call per file.
+- Investigate the root cause before attempting a fix. After two failed attempts, stop and reassess the diagnosis.
+- Keep fixes and refactors within the agreed scope. Stop once the acceptance criteria are met.
+
 ## Verification
 
-- After changes, run `bun run --cwd src/current --silent fix` from repo root.
-
-## Token efficiency
-
-- Reuse context. Read only relevant files and skills; start with targeted sections of large files.
-- Combine related edits to one file and batch independent file edits and other tool calls when practical.
-- Skip unrelated fixes. Stop once acceptance criteria are met.
+- After each coherent set of changes, run `bun run --cwd src/current --silent fix` from the repo root.
 - Report optional check failures without troubleshooting. Don't restate requirements.
