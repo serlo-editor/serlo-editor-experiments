@@ -7,6 +7,7 @@ import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
 import { worksheetItems, type StoredItem } from "./items.ts"
 import { worksheetPolicy } from "./policy.ts"
+import { WorksheetPolicyField } from "./WorksheetPolicyField.tsx"
 
 import styles from "./Worksheet.module.css"
 
@@ -15,7 +16,9 @@ export const Worksheet = block({
   fields: { policy: worksheetPolicy, items: worksheetItems },
   render: function WorksheetView({ value }) {
     const { mode } = useEditor()
-    if (mode === EditorMode.EditingContent) return <Authoring items={value.items} />
+    if (mode === EditorMode.EditingContent) {
+      return <Authoring items={value.items} policy={value.policy} />
+    }
 
     const items = value.items.children()
     return (
@@ -33,7 +36,13 @@ export const Worksheet = block({
 
 type Item = SnapshotOf<typeof worksheetItems>[number]
 
-function Authoring({ items }: { items: StoredValueOf<typeof worksheetItems> }) {
+function Authoring({
+  items,
+  policy,
+}: {
+  items: StoredValueOf<typeof worksheetItems>
+  policy: StoredValueOf<typeof worksheetPolicy>
+}) {
   const children = items.children()
   const [focusId, setFocusId] = useState<string>()
 
@@ -44,6 +53,7 @@ function Authoring({ items }: { items: StoredValueOf<typeof worksheetItems> }) {
 
   return (
     <div className={styles.authoring}>
+      <WorksheetPolicyField policy={policy} />
       {children.length === 0 && (
         <p className={styles.empty}>
           Dein Arbeitsblatt ist leer. Füge einen Text oder eine Aufgabe hinzu.

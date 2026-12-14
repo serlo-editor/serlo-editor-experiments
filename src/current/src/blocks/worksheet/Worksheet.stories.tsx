@@ -39,13 +39,22 @@ const exercise = {
 export const TextOnly = worksheetStory("text-only", [introduction])
 export const OneExercise = worksheetStory("one-exercise", [exercise])
 export const Mixed = worksheetStory("mixed", [introduction, exercise])
+export const Authoring = worksheetStory(
+  "authoring",
+  [introduction, exercise],
+  EditorMode.EditingContent,
+)
 
-function worksheetStory(id: string, items: SnapshotOf<typeof Worksheet>["items"]) {
+function worksheetStory(
+  id: string,
+  items: SnapshotOf<typeof Worksheet>["items"],
+  mode: EditorMode = EditorMode.Answering,
+) {
   return createEditorStory({
     schema: Worksheet,
     answersSchema: record(MultipleChoice.answer),
     feedbacksSchema: record(MultipleChoice.feedback),
-    mode: EditorMode.Answering,
+    mode,
     initialSnapshot: {
       content: { id, type: "worksheet", policy: Worksheet.fields.policy.defaultValue(), items },
       answers: {},

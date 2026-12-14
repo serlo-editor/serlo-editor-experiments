@@ -48,6 +48,56 @@ for (const variant of ["OneExercise", "Mixed"]) {
 }
 
 testStory(
+  `${story}/Authoring`,
+  "authors can change the worksheet policy and retries",
+  async (view) => {
+    const mode = `${content} select:has(option[value=practice])`
+    const retries = `${content} select:has(option[value=unlimited])`
+    const count = `${content} input[type=number]`
+    const value = (selector: string) =>
+      view.evaluate<string>(`document.querySelector('${selector}').value`)
+    const select = (selector: string, value: string) =>
+      view.evaluate(`(() => {
+    const field = document.querySelector(${JSON.stringify(selector)})
+    field.value = ${JSON.stringify(value)}
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+  })()`)
+
+    await expectElement(view, mode)
+    expect(await value(mode)).toBe("practice")
+    expect(await value(retries)).toBe("unlimited")
+    await setWidth(view, content, 280)
+    await select(mode, "submission")
+    await expectNoElement(view, retries)
+    await select(mode, "practice")
+    await select(retries, "none")
+    expect(await value(retries)).toBe("none")
+    await expectNoElement(view, count)
+
+    await select(retries, "limited")
+    expect(await value(count)).toBe("1")
+    await view.click(count)
+    await view.press("ArrowUp")
+    await view.press("ArrowUp")
+    expect(await value(count)).toBe("3")
+    await view.press("End")
+    await view.press("Backspace")
+    await view.type("0")
+    await expectElement(view, `${count}:invalid`)
+    await view.press("Tab")
+    expect(await value(count)).toBe("3")
+
+    await view.click(`[data-story-mode="${EditorMode.Answering}"]`)
+    await expectNoElement(view, mode)
+    await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
+    expect(await value(count)).toBe("3")
+    await select(retries, "unlimited")
+    expect(await value(retries)).toBe("unlimited")
+    await expectNoElement(view, count)
+  },
+)
+
+testStory(
   `${story}/Mixed`,
   "authors can insert, duplicate, move and delete worksheet items",
   async (view) => {
