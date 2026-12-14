@@ -7,7 +7,9 @@ import {
 } from "@editor/schema"
 
 type Retries = number | "unlimited"
+
 const retryCount = count()
+
 const retries: Schema<Retries, StoredValue<Retries>, "cell"> = {
   defaultValue: () => "unlimited",
   create(store, value) {
