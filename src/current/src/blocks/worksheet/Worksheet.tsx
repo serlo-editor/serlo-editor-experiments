@@ -1,12 +1,29 @@
 import { EditorMode, useEditor } from "@editor/editor"
-import { block, BlockView, type SnapshotOf, type StoredValueOf } from "@editor/schema"
+import {
+  block,
+  BlockView,
+  type SnapshotOf,
+  type StoredBlock,
+  type StoredValueOf,
+} from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
-import { Fragment, useId, useLayoutEffect, useRef, useState, type ComponentProps } from "react"
+import {
+  createElement,
+  Fragment,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
+import { canCheckPractice, checkPractice, isExhausted } from "./interaction.ts"
 import { worksheetItems, type StoredItem } from "./items.ts"
 import { worksheetPolicy } from "./policy.ts"
+import { WorksheetFooter } from "./WorksheetFooter.tsx"
 import { WorksheetPolicyField } from "./WorksheetPolicyField.tsx"
 
 import styles from "./Worksheet.module.css"
@@ -21,20 +38,90 @@ export const Worksheet = block({
     }
 
     const items = value.items.children()
-    return (
-      <div className={styles.reading}>
-        {items.length === 0 && <p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
-        {items.map((item) => (
-          <div className={styles.item} key={item.id} data-id={item.id}>
-            <BlockView value={item} />
-          </div>
-        ))}
-      </div>
-    )
+    const policy = value.policy.snapshot()
+    if (mode === EditorMode.Answering && policy.type === "practice") {
+      return <Practice items={items} retries={policy.retries} />
+    }
+    return <Reading items={items} />
   },
 })
 
 type Item = SnapshotOf<typeof worksheetItems>[number]
+
+function Practice({
+  items,
+  retries,
+}: {
+  items: readonly StoredItem[]
+  retries: Parameters<typeof isExhausted>[1]
+}) {
+  const editor = useEditor()
+  const [phase, setPhase] = useState<"answering" | "reviewing" | "failed">("answering")
+  const reviewing = phase === "reviewing"
+  const check = { items, editor, retries }
+  const exercises = items.filter(({ definition }) => "inspect" in definition)
+  const exhausted = new Set(
+    exercises
+      .filter(({ id }) => isExhausted(editor.attempts.get(id)?.get() ?? 0, retries))
+      .map(({ id }) => id),
+  )
+  const hasAutomaticExercises = exercises.some(
+    ({ definition }) =>
+      "supportsEvaluation" in definition && definition.supportsEvaluation === true,
+  )
+
+  function act() {
+    if (reviewing) {
+      setPhase("answering")
+      return
+    }
+    try {
+      if (checkPractice(check)) setPhase("reviewing")
+    } catch {
+      setPhase("failed")
+    }
+  }
+
+  return (
+    <Reading items={items} reviewing={reviewing} exhausted={exhausted}>
+      {hasAutomaticExercises && (
+        <WorksheetFooter
+          phase={phase}
+          canCheck={!reviewing && canCheckPractice(check)}
+          canEdit={exhausted.size < exercises.length}
+          onAction={act}
+        />
+      )}
+    </Reading>
+  )
+}
+
+function Reading({
+  items,
+  reviewing = false,
+  exhausted,
+  children,
+}: {
+  items: readonly StoredBlock<string, {}>[]
+  reviewing?: boolean
+  exhausted?: ReadonlySet<string>
+  children?: ReactNode
+}) {
+  return (
+    <div className={styles.reading}>
+      {items.length === 0 && <p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
+      {items.map((item) => {
+        const props = { value: item, review: reviewing || exhausted?.has(item.id) }
+        return (
+          <div className={styles.item} key={item.id} data-id={item.id}>
+            {createElement(item.definition.render, props)}
+          </div>
+        )
+      })}
+      {children}
+    </div>
+  )
+}
 
 function Authoring({
   items,

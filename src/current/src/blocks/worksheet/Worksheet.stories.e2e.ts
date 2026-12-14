@@ -34,7 +34,7 @@ for (const variant of ["OneExercise", "Mixed"]) {
         `Array.from(document.querySelectorAll('${exercise} label:has(input[type=checkbox])'), label => label.textContent.trim())`,
       ),
     ).toEqual(["2", "4", "7"])
-    await expectNoElement(view, `${content} button, ${content} footer`)
+    await expectElement(view, `${content} footer button:disabled`)
 
     if (variant === "Mixed") {
       expect(await isBelow(view, exercise, intro)).toBe(true)
@@ -46,6 +46,50 @@ for (const variant of ["OneExercise", "Mixed"]) {
     expect(await getStyle(view, exercise, "border-right-width")).toBe("1px")
   })
 }
+
+testStory(
+  `${story}/OneExercise`,
+  "keyboard practice moves focus through review and exhaustion",
+  async (view) => {
+    const footer = `${content} footer`
+    const action = `${footer} button`
+    const status = `${footer} [role=status]`
+    const inputs = `${exercise} input[type=checkbox]`
+    const option = `${inputs}:checked`
+
+    await setWidth(view, content, 280)
+    await waitForText(view, action, "Überprüfen")
+    await expectElement(view, `${action}:disabled`)
+    expect(await getStyle(view, footer, "position")).toBe("sticky")
+
+    const incorrect = `${exercise} label:nth-of-type(2)`
+    await view.evaluate(
+      `document.querySelector(${JSON.stringify(incorrect)}).scrollIntoView({ block: "center" })`,
+    )
+    await view.click(incorrect)
+    await expectNoElement(view, `${exercise} [data-result]`)
+    await view.evaluate(`document.querySelector(${JSON.stringify(action)}).focus()`)
+    await view.press("Enter")
+    await waitForText(view, `${action}:focus`, "Weiter bearbeiten")
+    await waitForText(view, status, "Deine Antworten wurden überprüft.")
+    await waitForText(
+      view,
+      `${exercise} [role=status]`,
+      "Deine Auswahl ist noch nicht ganz richtig.",
+    )
+    await expectNoElement(view, `${inputs}:enabled`)
+
+    await view.press("Enter")
+    await waitForText(view, `${action}:focus`, "Überprüfen")
+    await expectElement(view, `${option}:enabled`)
+    await expectNoElement(view, `${exercise} [data-result]`)
+
+    await view.press("Enter")
+    await waitForText(view, `${status}:focus`, "Keine weiteren Überprüfungen möglich.")
+    await expectElement(view, `${option}:disabled`)
+    await expectNoElement(view, action)
+  },
+)
 
 testStory(
   `${story}/Authoring`,

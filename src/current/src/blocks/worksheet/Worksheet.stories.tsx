@@ -37,7 +37,10 @@ const exercise = {
 } satisfies SnapshotOf<typeof MultipleChoice>
 
 export const TextOnly = worksheetStory("text-only", [introduction])
-export const OneExercise = worksheetStory("one-exercise", [exercise])
+export const OneExercise = worksheetStory("one-exercise", [exercise], EditorMode.Answering, {
+  type: "practice",
+  retries: 1,
+})
 export const Mixed = worksheetStory("mixed", [introduction, exercise])
 export const Authoring = worksheetStory(
   "authoring",
@@ -49,6 +52,7 @@ function worksheetStory(
   id: string,
   items: SnapshotOf<typeof Worksheet>["items"],
   mode: EditorMode = EditorMode.Answering,
+  policy = Worksheet.fields.policy.defaultValue(),
 ) {
   return createEditorStory({
     schema: Worksheet,
@@ -56,7 +60,7 @@ function worksheetStory(
     feedbacksSchema: record(MultipleChoice.feedback),
     mode,
     initialSnapshot: {
-      content: { id, type: "worksheet", policy: Worksheet.fields.policy.defaultValue(), items },
+      content: { id, type: "worksheet", policy, items },
       answers: {},
       feedbacks: {},
       attempts: {},
