@@ -1,0 +1,38 @@
+.authoring,
+.reading {
+  display: grid;
+}
+
+.authoring {
+  container-type: inline-size;
+  gap: 1.5rem;
+}
+
+.reading {
+  gap: 2rem;
+}
+
+.item {
+  min-width: 0;
+}
+
+.authoring > .item,
+.authoring > .empty {
+  padding: clamp(0.75rem, 5cqi, 1.25rem);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.reading > .item + .item {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.empty {
+  margin: 0;
+}
+
+.authoring > .empty {
+  text-align: center;
+  border-style: dashed;
+}
