@@ -32,6 +32,7 @@ export function createEditorStory<
         <div data-editor-story-content>
           <SerloEditor editor={editor} />
         </div>
+        <StoryDebugPanel editor={editor} />
       </>
     ) : null
   }
@@ -55,5 +56,16 @@ function StoryModeControls({ editor }: { editor: Editor }) {
         </button>
       ))}
     </div>
+  )
+}
+
+function StoryDebugPanel({ editor }: { editor: Editor }) {
+  useSyncExternalStore(editor.subscribe, editor.getRevision)
+
+  return (
+    <details className={styles.debug}>
+      <summary>Debug: stored document</summary>
+      <pre>{JSON.stringify(editor.snapshot(), null, 2)}</pre>
+    </details>
   )
 }
