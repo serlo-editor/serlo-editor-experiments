@@ -2,6 +2,7 @@ import { expect } from "bun:test"
 
 import { EditorMode } from "@editor/editor"
 import {
+  expectElement,
   expectNoElement,
   getStyle,
   isBelow,
@@ -45,3 +46,67 @@ for (const variant of ["OneExercise", "Mixed"]) {
     expect(await getStyle(view, exercise, "border-right-width")).toBe("1px")
   })
 }
+
+testStory(
+  `${story}/Mixed`,
+  "authors can insert, duplicate, move and delete worksheet items",
+  async (view) => {
+    const add = `${content} button[popovertarget]:has(svg.lucide-plus)`
+    const picker = `${content} [aria-label="Element auswählen"]:popover-open`
+    const items = `${content} > div > div > [data-id]`
+    const itemIds = () =>
+      view.evaluate<string[]>(
+        `Array.from(document.querySelectorAll(${JSON.stringify(items)}), item => item.dataset.id)`,
+      )
+
+    await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
+    await setWidth(view, content, 320)
+    await view.click(add)
+    await view.click(`${picker} button:first-child`)
+    const [newText] = await itemIds()
+    if (!newText) throw new Error("Expected the new text block")
+    expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
+    await expectElement(view, `${items}[data-id="${newText}"] [role="textbox"]:focus`)
+
+    async function clickAction(item: string, label: string) {
+      const selector = `${item} [aria-label="${label}"]`
+      await view.evaluate(
+        `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
+      )
+      await view.click(selector)
+    }
+
+    await clickAction(exercise, "Element duplizieren")
+    const copyId = (await itemIds()).at(-1)
+    if (!copyId) throw new Error("Expected the duplicated exercise")
+    const copy = `${content} [data-id="${copyId}"]`
+    expect(copyId).not.toBe("prime-exercise")
+    await waitForText(view, copy, "Welche Zahlen sind Primzahlen?")
+    expect(
+      await view.evaluate(
+        `Array.from(document.querySelectorAll('${copy} input:not([type=checkbox])'), input => input.value)`,
+      ),
+    ).toEqual(["2", "4", "7"])
+
+    await clickAction(copy, "Nach oben verschieben")
+    expect(await itemIds()).toEqual([newText, "prime-introduction", copyId, "prime-exercise"])
+
+    const confirmation = `${copy} [aria-label="Element wirklich löschen?"]:popover-open`
+    await clickAction(copy, "Element löschen")
+    await view.click(`${confirmation} button:first-child`)
+    await expectElement(view, copy)
+    await clickAction(copy, "Element löschen")
+    await view.click(`${confirmation} button:last-child`)
+    expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
+
+    const addAtEnd = `${content} > div > div > div:last-child button[popovertarget]`
+    await view.evaluate(
+      `document.querySelector(${JSON.stringify(addAtEnd)}).scrollIntoView({ block: "center" })`,
+    )
+    await view.click(addAtEnd)
+    await view.click(`${picker} button:last-child`)
+    const ids = await itemIds()
+    expect(ids).toHaveLength(4)
+    await waitForText(view, `${items}[data-id="${ids.at(-1)}"]`, "Aufgabenstellung")
+  },
+)
