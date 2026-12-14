@@ -10,45 +10,44 @@ export function WorksheetPolicyField({
 }: {
   policy: StoredValueOf<typeof worksheetPolicy>
 }) {
+  const [lastLimit, setLastLimit] = useState(1)
   const value = policy.snapshot()
-
-  function setRetries(retries: number | "unlimited") {
-    policy.set({ type: "practice", retries })
-  }
+  const limit =
+    value.type === "practice" && typeof value.retries === "number" ? value.retries : undefined
+  const mode =
+    value.type === "submission" ? "submission" : limit === undefined ? "unlimited" : "limited"
 
   return (
     <div className={styles.policy}>
       <label>
         Arbeitsblattmodus
         <select
-          value={value.type}
+          value={mode}
           onChange={(event) => {
-            if (event.currentTarget.value === "submission") policy.set({ type: "submission" })
-            else setRetries("unlimited")
+            if (limit !== undefined && limit > 0) setLastLimit(limit)
+            switch (event.currentTarget.value) {
+              case "submission":
+                policy.set({ type: "submission" })
+                break
+              case "unlimited":
+                policy.set({ type: "practice", retries: "unlimited" })
+                break
+              case "limited":
+                policy.set({ type: "practice", retries: lastLimit })
+                break
+            }
           }}
         >
-          <option value="practice">Selbstständig üben</option>
+          <option value="unlimited">Üben ohne Limit</option>
+          <option value="limited">Üben mit Limit</option>
           <option value="submission">Zur Abgabe</option>
         </select>
       </label>
-      {value.type === "practice" && (
-        <>
-          <label>
-            Wiederholungen
-            <select
-              value={value.retries === "unlimited" ? "unlimited" : "limited"}
-              onChange={(event) => {
-                setRetries(event.currentTarget.value === "unlimited" ? "unlimited" : 1)
-              }}
-            >
-              <option value="unlimited">Unbegrenzt</option>
-              <option value="limited">Begrenzt</option>
-            </select>
-          </label>
-          {typeof value.retries === "number" && (
-            <RetryCount value={value.retries} onChange={setRetries} />
-          )}
-        </>
+      {limit !== undefined && (
+        <RetryCount
+          value={limit}
+          onChange={(retries) => policy.set({ type: "practice", retries })}
+        />
       )}
     </div>
   )
@@ -62,7 +61,7 @@ function RetryCount({ value, onChange }: { value: number; onChange(value: number
   return (
     <div>
       <label>
-        Anzahl der Wiederholungen
+        Wiederholungen
         <input
           type="number"
           required

@@ -51,8 +51,7 @@ testStory(
   `${story}/Authoring`,
   "authors can change the worksheet policy and retries",
   async (view) => {
-    const mode = `${content} select:has(option[value=practice])`
-    const retries = `${content} select:has(option[value=unlimited])`
+    const mode = `${content} select:has(option[value=submission])`
     const count = `${content} input[type=number]`
     const value = (selector: string) =>
       view.evaluate<string>(`document.querySelector('${selector}').value`)
@@ -63,18 +62,11 @@ testStory(
     field.dispatchEvent(new Event('change', { bubbles: true }))
   })()`)
 
-    await expectElement(view, mode)
-    expect(await value(mode)).toBe("practice")
-    expect(await value(retries)).toBe("unlimited")
-    await setWidth(view, content, 280)
-    await select(mode, "submission")
-    await expectNoElement(view, retries)
-    await select(mode, "practice")
-    await expectNoElement(view, `${retries} option[value=none]`)
-    expect(await value(retries)).toBe("unlimited")
+    expect(await value(mode)).toBe("unlimited")
     await expectNoElement(view, count)
+    await setWidth(view, content, 280)
 
-    await select(retries, "limited")
+    await select(mode, "limited")
     expect(await value(count)).toBe("1")
     await view.click(count)
     await view.press("ArrowUp")
@@ -91,9 +83,13 @@ testStory(
     await expectNoElement(view, mode)
     await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
     expect(await value(count)).toBe("3")
-    await select(retries, "unlimited")
-    expect(await value(retries)).toBe("unlimited")
-    await expectNoElement(view, count)
+    for (const otherMode of ["submission", "unlimited"]) {
+      await select(mode, otherMode)
+      expect(await value(mode)).toBe(otherMode)
+      await expectNoElement(view, count)
+      await select(mode, "limited")
+      expect(await value(count)).toBe("3")
+    }
   },
 )
 
