@@ -19,6 +19,12 @@ const introduction = RichTextBlock.createSnapshot({
 
 useTestDom()
 
+test("a new worksheet starts with one rich-text block", () => {
+  expect(Worksheet.defaultValue().items).toEqual([
+    { id: expect.any(String), type: "text", content: RichTextBlock.fields.content.defaultValue() },
+  ])
+})
+
 test("a text-only worksheet defaults to unlimited practice and renders without learner writes", () => {
   const content = { ...Worksheet.defaultValue(), items: [introduction] }
   const editor = new Editor({

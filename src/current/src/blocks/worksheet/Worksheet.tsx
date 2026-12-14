@@ -11,7 +11,7 @@ export const Worksheet = block({
   type: "worksheet",
   fields: {
     policy: worksheetPolicy,
-    items: array(discriminatedUnion([RichTextBlock, MultipleChoice]), { defaultLength: 0 }),
+    items: array(discriminatedUnion([RichTextBlock, MultipleChoice])),
   },
   render: function WorksheetView({ value }) {
     const { mode } = useEditor()
