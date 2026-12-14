@@ -23,7 +23,7 @@ type WorksheetPolicy = { type: "practice"; retries: number | "unlimited" } | { t
 
 Store the policy in authored worksheet content, not host configuration. A finite retry count is a non-negative integer. Zero retries means one initial evaluation. Suggested default: practice with unlimited retries.
 
-The teacher chooses **Selbstständig üben** or **Zur Abgabe** once for the worksheet. Only practice exposes retry settings: none, unlimited, or a finite number. All exercises use the same policy, but counts are per exercise because different exercises can become eligible at different times.
+The teacher chooses **Selbstständig üben** or **Zur Abgabe** once for the worksheet. Only practice exposes retry settings: unlimited or a positive whole number. For new worksheets without retries, choose **Zur Abgabe** instead. All exercises use the same policy, but counts are per exercise because different exercises can become eligible at different times.
 
 Both policies work with every exercise type. An open response participates in confirmation or submission without acquiring a correctness result. No compatibility fallback or author intervention is needed.
 

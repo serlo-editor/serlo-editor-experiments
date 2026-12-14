@@ -70,8 +70,8 @@ testStory(
     await select(mode, "submission")
     await expectNoElement(view, retries)
     await select(mode, "practice")
-    await select(retries, "none")
-    expect(await value(retries)).toBe("none")
+    await expectNoElement(view, `${retries} option[value=none]`)
+    expect(await value(retries)).toBe("unlimited")
     await expectNoElement(view, count)
 
     await select(retries, "limited")

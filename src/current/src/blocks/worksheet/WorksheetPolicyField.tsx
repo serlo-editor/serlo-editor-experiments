@@ -36,33 +36,16 @@ export function WorksheetPolicyField({
           <label>
             Wiederholungen
             <select
-              value={
-                value.retries === 0
-                  ? "none"
-                  : value.retries === "unlimited"
-                    ? "unlimited"
-                    : "limited"
-              }
+              value={value.retries === "unlimited" ? "unlimited" : "limited"}
               onChange={(event) => {
-                switch (event.currentTarget.value) {
-                  case "none":
-                    setRetries(0)
-                    break
-                  case "unlimited":
-                    setRetries("unlimited")
-                    break
-                  case "limited":
-                    setRetries(1)
-                    break
-                }
+                setRetries(event.currentTarget.value === "unlimited" ? "unlimited" : 1)
               }}
             >
-              <option value="none">Keine</option>
               <option value="unlimited">Unbegrenzt</option>
               <option value="limited">Begrenzt</option>
             </select>
           </label>
-          {typeof value.retries === "number" && value.retries > 0 && (
+          {typeof value.retries === "number" && (
             <RetryCount value={value.retries} onChange={setRetries} />
           )}
         </>
@@ -74,6 +57,7 @@ export function WorksheetPolicyField({
 function RetryCount({ value, onChange }: { value: number; onChange(value: number): void }) {
   const [draft, setDraft] = useState<string>()
   const hint = useId()
+  const invalid = draft !== undefined || value === 0
 
   return (
     <div>
@@ -86,8 +70,8 @@ function RetryCount({ value, onChange }: { value: number; onChange(value: number
           max={Number.MAX_SAFE_INTEGER}
           step={1}
           value={draft ?? value}
-          aria-invalid={draft !== undefined}
-          aria-describedby={draft === undefined ? undefined : hint}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? hint : undefined}
           onChange={(event) => {
             const input = event.currentTarget
             if (input.validity.valid) {
@@ -100,7 +84,7 @@ function RetryCount({ value, onChange }: { value: number; onChange(value: number
           onBlur={() => setDraft(undefined)}
         />
       </label>
-      {draft !== undefined && (
+      {invalid && (
         <small id={hint} role="status">
           Gib eine gültige ganze Zahl ab 1 ein.
         </small>
