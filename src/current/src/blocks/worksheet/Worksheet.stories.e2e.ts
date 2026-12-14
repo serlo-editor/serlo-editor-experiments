@@ -15,6 +15,8 @@ const story = "blocks/worksheet/Worksheet"
 const content = "[data-editor-story-content]"
 const intro = `${content} [data-id=prime-introduction]`
 const exercise = `${content} [data-id=prime-exercise]`
+const authoring = `${content} [aria-label="Inhalt bearbeiten"]`
+const preview = `${content} [aria-label="Lernvorschau"]`
 
 testStory(
   `${story}/TextOnly`,
@@ -42,8 +44,9 @@ for (const variant of ["OneExercise", "Mixed"]) {
     }
 
     await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-    await waitForText(view, exercise, "Aufgabenstellung")
-    expect(await getStyle(view, exercise, "border-right-width")).toBe("1px")
+    const card = `${authoring} [data-id=prime-exercise]`
+    await waitForText(view, card, "Aufgabenstellung")
+    expect(await getStyle(view, card, "border-right-width")).toBe("1px")
   })
 }
 
@@ -138,12 +141,63 @@ testStory(
 )
 
 testStory(
+  `${story}/OneExercise`,
+  "learner preview follows edits and resets only its own attempt",
+  async (view) => {
+    const card = `${authoring} [data-id=prime-exercise]`
+    const choice = `${preview} [data-id=prime-exercise]`
+    const action = `${preview} footer button`
+    const panel = `${content} [aria-label="Vorschau"]`
+    const click = async (selector: string) => {
+      await view.evaluate(
+        `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
+      )
+      await view.click(selector)
+    }
+    const storedDocument = () =>
+      view.evaluate<string>(`document.querySelector('details pre').textContent`)
+
+    await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
+    await setWidth(view, content, 1000)
+    await waitForText(view, action, "Überprüfen")
+    expect(await isBelow(view, panel, authoring)).toBe(false)
+    await setWidth(view, content, 600)
+    expect(await isBelow(view, panel, authoring)).toBe(true)
+    await setWidth(view, content, 1000)
+
+    await click(`${card} input[aria-label="Antwort 1"]`)
+    await view.press("End")
+    await view.type("3")
+    await waitForText(view, `${choice} label`, "23")
+    const before = await storedDocument()
+
+    await click(`${choice} label:first-of-type`)
+    await click(action)
+    await waitForText(view, `${choice} [role=status]`, "Deine Auswahl ist noch nicht ganz richtig.")
+    await click(action)
+    await waitForText(view, action, "Überprüfen")
+    await click(action)
+    await waitForText(view, `${preview} footer`, "Keine weiteren Überprüfungen möglich.")
+    await expectNoElement(view, `${choice} input:enabled`)
+    await expectNoElement(view, action)
+    expect(await storedDocument()).toBe(before)
+
+    await click(`${panel} button[aria-label="Vorschau zurücksetzen"]`)
+    await waitForText(view, `${action}:disabled`, "Überprüfen")
+    await expectNoElement(view, `${choice} input:checked`)
+    await expectElement(view, `${choice} input:enabled`)
+    await waitForText(view, `${choice} label`, "23")
+    expect(await storedDocument()).toBe(before)
+  },
+)
+
+testStory(
   `${story}/Mixed`,
   "authors can insert, duplicate, move and delete worksheet items",
   async (view) => {
-    const add = `${content} button[popovertarget]:has(svg.lucide-plus)`
-    const picker = `${content} [aria-label="Element auswählen"]:popover-open`
-    const items = `${content} > div > div > [data-id]`
+    const add = `${authoring} button[popovertarget]:has(svg.lucide-plus)`
+    const picker = `${authoring} [aria-label="Element auswählen"]:popover-open`
+    const items = `${authoring} [data-id]`
     const itemIds = () =>
       view.evaluate<string[]>(
         `Array.from(document.querySelectorAll(${JSON.stringify(items)}), item => item.dataset.id)`,
@@ -166,10 +220,10 @@ testStory(
       await view.click(selector)
     }
 
-    await clickAction(exercise, "Element duplizieren")
+    await clickAction(`${items}[data-id=prime-exercise]`, "Element duplizieren")
     const copyId = (await itemIds()).at(-1)
     if (!copyId) throw new Error("Expected the duplicated exercise")
-    const copy = `${content} [data-id="${copyId}"]`
+    const copy = `${items}[data-id="${copyId}"]`
     expect(copyId).not.toBe("prime-exercise")
     await waitForText(view, copy, "Welche Zahlen sind Primzahlen?")
     expect(
@@ -189,7 +243,7 @@ testStory(
     await view.click(`${confirmation} button:last-child`)
     expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
 
-    const addAtEnd = `${content} > div > div > div:last-child button[popovertarget]`
+    const addAtEnd = `${authoring} > div > div:last-child button[popovertarget]`
     await view.evaluate(
       `document.querySelector(${JSON.stringify(addAtEnd)}).scrollIntoView({ block: "center" })`,
     )

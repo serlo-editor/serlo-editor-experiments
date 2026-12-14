@@ -1,7 +1,8 @@
-import { EditorMode, useEditor } from "@editor/editor"
+import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
 import {
   block,
   BlockView,
+  record,
   type SnapshotOf,
   type StoredBlock,
   type StoredValueOf,
@@ -10,16 +11,19 @@ import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-
 import {
   createElement,
   Fragment,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from "react"
 
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
+import { SyncedEditorPreview } from "../shared-components/synced-editor-preview"
 import { canCheckPractice, checkPractice, isExhausted } from "./interaction.ts"
 import { worksheetItems, type StoredItem } from "./items.ts"
 import { worksheetPolicy } from "./policy.ts"
@@ -34,7 +38,15 @@ export const Worksheet = block({
   render: function WorksheetView({ value }) {
     const { mode } = useEditor()
     if (mode === EditorMode.EditingContent) {
-      return <Authoring items={value.items} policy={value.policy} />
+      const content = value.snapshot()
+      return (
+        <div className={styles.workspace}>
+          <SyncedEditorPreview>
+            <Authoring items={value.items} policy={value.policy} />
+            <Preview key={JSON.stringify(content)} content={content} />
+          </SyncedEditorPreview>
+        </div>
+      )
     }
 
     const items = value.items.children()
@@ -47,6 +59,38 @@ export const Worksheet = block({
 })
 
 type Item = SnapshotOf<typeof worksheetItems>[number]
+
+const previewAnswers = record(MultipleChoice.answer)
+const previewFeedbacks = record(MultipleChoice.feedback)
+
+function Preview({ content }: { content: SnapshotOf<typeof Worksheet> }) {
+  // Authored edits and the reset button both remount this owner. Other host changes keep the attempt.
+  const [initialContent] = useState(content)
+  const [editor, setEditor] = useState<Editor | null>(null)
+
+  useEffect(() => {
+    const next = new Editor({
+      schema: Worksheet,
+      mode: EditorMode.Answering,
+      answersSchema: previewAnswers,
+      feedbacksSchema: previewFeedbacks,
+      initialSnapshot: { content: initialContent, answers: {}, feedbacks: {}, attempts: {} },
+    })
+    setEditor(next)
+    return () => next.dispose()
+  }, [initialContent])
+
+  return editor && <PreviewContent editor={editor} />
+}
+
+function PreviewContent({ editor }: { editor: Editor }) {
+  useSyncExternalStore(editor.subscribe, editor.getRevision)
+  return (
+    <EditorContext.Provider value={editor}>
+      <BlockView value={editor.content} />
+    </EditorContext.Provider>
+  )
+}
 
 function Practice({
   items,

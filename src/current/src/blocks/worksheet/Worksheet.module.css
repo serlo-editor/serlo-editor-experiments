@@ -1,3 +1,10 @@
+.workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: max(52rem, 80dvh);
+  min-width: 0;
+}
+
 .authoring,
 .reading {
   display: grid;
@@ -42,6 +49,17 @@
 
 .reading {
   gap: 2rem;
+}
+
+.workspace .reading {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.workspace .reading > footer {
+  align-self: stretch;
+  margin-top: auto;
 }
 
 .item {
