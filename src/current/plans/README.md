@@ -1,14 +1,10 @@
 # November demo element tasks
 
-One task per top-level element in the demo’s [root schema](../../2026-11-02-demo-version/src/editor/content/index.tsx). Toolbar features such as tables and formulas are rich-text features, not separate elements in this backlog.
+One task per remaining top-level element from the demo’s [root schema](../../2026-11-02-demo-version/src/editor/content/index.tsx). Toolbar features such as tables and formulas are rich-text features, not separate elements in this backlog.
 
 | Task                                            | Starting point                                            |
 | ----------------------------------------------- | --------------------------------------------------------- |
-| [Text](text.md)                                 | Verify the existing `RichTextBlock`                       |
-| [Multiple Choice](multiple-choice.md)           | Verify the existing `MultipleChoice`                      |
-| [Single Choice](single-choice.md)               | Add a block patterned after `MultipleChoice`              |
 | [Text Input](text-input.md)                     | Add an automatically checked exercise                     |
-| [Fill in the Blank](fill-in-the-blank.md)       | Add an exercise and gap authoring                         |
 | [Drag-and-Drop Blanks](drag-and-drop-blanks.md) | Reuse gap authoring from Fill in the Blank                |
 | [Image Drag and Drop](image-drag-and-drop.md)   | Add an exercise with image zones                          |
 | [Free Text](free-text.md)                       | Add an exercise with ungraded submission                  |
