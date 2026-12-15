@@ -96,11 +96,12 @@
 }
 
 .screen {
+  --preview-screen-gutter: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
   height: 100%;
-  padding: 1.75rem 1.5rem 0;
+  padding: 1.75rem var(--preview-screen-gutter) 0;
   clip-path: inset(0 round calc(2.5rem - 6px));
   font-size: 1.25rem;
   line-height: 1.4;
@@ -121,6 +122,7 @@
 
 @container (max-width: 360px) {
   .screen {
-    padding: 1.5rem 1rem 0;
+    --preview-screen-gutter: 1rem;
+    padding-top: 1.5rem;
   }
 }

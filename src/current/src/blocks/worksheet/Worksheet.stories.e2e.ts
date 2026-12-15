@@ -4,6 +4,7 @@ import { EditorMode } from "@editor/editor"
 import {
   expectElement,
   expectNoElement,
+  getRect,
   getStyle,
   isBelow,
   setWidth,
@@ -64,6 +65,10 @@ testStory(
     await waitForText(view, action, "Überprüfen")
     await expectElement(view, `${action}:disabled`)
     expect(await getStyle(view, footer, "position")).toBe("sticky")
+    expect(await getStyle(view, footer, "background-color")).toBe("rgb(245, 245, 245)")
+    expect(await getStyle(view, action, "background-color")).toBe("rgb(212, 212, 212)")
+    await expectElement(view, `${status}:empty`)
+    await expectElement(view, `${action} svg[aria-hidden=true]`)
 
     const incorrect = `${exercise} label:nth-of-type(2)`
     await view.evaluate(
@@ -75,6 +80,7 @@ testStory(
     await view.press("Enter")
     await waitForText(view, `${action}:focus`, "Weiter bearbeiten")
     await waitForText(view, status, "Deine Antworten wurden überprüft.")
+    expect(await getStyle(view, footer, "background-color")).toBe("rgb(241, 252, 233)")
     await waitForText(
       view,
       `${exercise} [role=status]`,
@@ -148,6 +154,17 @@ testStory(
     const choice = `${preview} [data-id=prime-exercise]`
     const action = `${preview} footer button`
     const panel = `${content} [aria-label="Vorschau"]`
+    const expectFooterAtScreenEdge = async () => {
+      const screen = await view.evaluate<{ left: number; right: number; bottom: number }>(`(() => {
+        const screen = document.querySelector(${JSON.stringify(preview)})
+        const { left, top } = screen.getBoundingClientRect()
+        return { left, right: left + screen.clientWidth, bottom: top + screen.clientHeight }
+      })()`)
+      const footer = await getRect(view, `${preview} footer`)
+      expect(footer.left).toBeCloseTo(screen.left, 0)
+      expect(footer.right).toBeCloseTo(screen.right, 0)
+      expect(footer.bottom).toBeCloseTo(screen.bottom, 0)
+    }
     const click = async (selector: string) => {
       await view.evaluate(
         `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
@@ -161,8 +178,10 @@ testStory(
     await setWidth(view, content, 1000)
     await waitForText(view, action, "Überprüfen")
     expect(await isBelow(view, panel, authoring)).toBe(false)
-    await setWidth(view, content, 600)
+    await expectFooterAtScreenEdge()
+    await setWidth(view, content, 320)
     expect(await isBelow(view, panel, authoring)).toBe(true)
+    await expectFooterAtScreenEdge()
     await setWidth(view, content, 1000)
 
     await click(`${card} input[aria-label="Antwort 1"]`)

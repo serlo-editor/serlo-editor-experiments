@@ -6,6 +6,8 @@
 .theme {
   --color-accent: #5364c8;
   --color-accent-subtle: #f4f4ff;
+  --color-primary: #4c60ba;
+  --color-primary-hover: #3e4f9e;
   --color-border: #e5e5e5;
   --color-border-emphasized: #d4d4d4;
   --color-surface: #ffffff;
