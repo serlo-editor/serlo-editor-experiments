@@ -224,19 +224,12 @@
   font-weight: 700;
 }
 
-.result,
-.comment {
+.result {
   margin: 1rem 0 0;
 }
 
 .result:empty {
   margin: 0;
-}
-
-.comment {
-  display: grid;
-  gap: 0.5rem;
-  font-size: 1rem;
 }
 
 .answerField :focus-visible,

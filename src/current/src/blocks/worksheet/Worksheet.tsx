@@ -13,8 +13,10 @@ import {
 import { Arrangement } from "../arrangement/Arrangement.tsx"
 import type { ElementSnapshot, StoredElement } from "../arrangement/element.ts"
 import { arrangementPolicy } from "../arrangement/policy.ts"
+import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
+import { duplicateGapText } from "../shared-components/rich-text-field/definition.ts"
 import { SingleChoice } from "../single-choice/SingleChoice.tsx"
 import { worksheetItems } from "./items.ts"
 
@@ -191,6 +193,9 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
         <button type="button" onClick={() => select(SingleChoice.defaultValue())}>
           Single Choice
         </button>
+        <button type="button" onClick={() => select(FillInTheBlank.defaultValue())}>
+          Lückentext
+        </button>
       </div>
     </div>
   )
@@ -199,6 +204,9 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
 function duplicateItem(item: StoredElement): ElementSnapshot {
   const snapshot = item.snapshot()
   if (snapshot.type === "text") return RichTextBlock.createSnapshot({ content: snapshot.content })
+  if (snapshot.type === "fill-in-the-blank") {
+    return FillInTheBlank.createSnapshot({ content: duplicateGapText(snapshot.content) })
+  }
   const choice = snapshot.type === "single-choice" ? SingleChoice : MultipleChoice
   return choice.createSnapshot({
     task: snapshot.task,

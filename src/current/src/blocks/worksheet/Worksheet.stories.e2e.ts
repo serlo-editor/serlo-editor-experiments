@@ -36,7 +36,8 @@ testStory(`${story}/TextOnly`, "adding an exercise reveals the saved policy", as
 
   await view.click(`${authoring} button[popovertarget]:has(svg.lucide-plus)`)
   await view.click(`${authoring} [aria-label="Element auswählen"]:popover-open button:last-child`)
-  await waitForText(view, `${authoring} section`, "Single Choice")
+  await waitForText(view, `${authoring} section`, "Lückentext")
+  await expectElement(view, `${authoring} [aria-label="Lückentext bearbeiten"]:focus`)
   await expectElement(view, `${mode} option[value=limited]:checked`)
   const retries = `${authoring} input[type=number]`
   expect(await view.evaluate(`document.querySelector(${JSON.stringify(retries)}).value`)).toBe("3")
@@ -158,6 +159,56 @@ testStory(
     await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
     await waitForText(view, `${content} ${original} [role=status]`, "Genau richtig!")
     await expectElement(view, `${content} ${copy} label[data-result=Falsch] input:checked:disabled`)
+  },
+)
+
+testStory(
+  `${story}/MixedGaps`,
+  "worksheet copies keep independent gaps and responses",
+  async (view) => {
+    const original = "[data-id=geography]"
+    const copy = '[data-id]:not([data-id=geography]):has(input[aria-label="Lücke 1"])'
+    const input = (item: string, index: number) => `${item} input[aria-label="Lücke ${index}"]`
+    await waitForText(view, `${content} ${original} h2`, "Geografie")
+    await click(`${content} ${input(original, 1)}`)
+    await view.type("Costa Rica")
+    await click(`[data-story-mode="${EditorMode.EditingContent}"]`)
+    await setWidth(view, content, 1000)
+    await click(`${authoring} ${original} [aria-label="Element duplizieren"]`)
+    await waitForText(view, `${preview} ${copy} h2`, "Geografie")
+    expect(await value(preview, original)).toBe("")
+    expect(await value(preview, copy)).toBe("")
+    expect(
+      await view
+        .evaluate<string[]>(
+          `Array.from(document.querySelectorAll(${JSON.stringify(`${preview} [data-gap-id]`)}), node => node.dataset.gapId)`,
+        )
+        .then((ids) => new Set(ids).size),
+    ).toBe(4)
+
+    await click(`[data-story-mode="${EditorMode.Answering}"]`)
+    expect(await value(content, original)).toBe("Costa Rica")
+    expect(await value(content, copy)).toBe("")
+    await click(`${content} ${input(original, 2)}`)
+    await view.type("San José")
+    await click(`${content} ${input(copy, 1)}`)
+    await view.type("Portugal")
+    await click(`${exercise} label:first-of-type`)
+    await click(`${exercise} label:last-of-type`)
+    await click(`${content} footer button`)
+    await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
+    await waitForText(view, `${content} ${original} [role=status]`, "Genau richtig!")
+    await expectElement(view, `${content} ${copy} [data-result=Falsch] input[readonly]`)
+
+    async function click(selector: string) {
+      await view.scrollTo(selector, { block: "center" })
+      await view.click(selector)
+    }
+    function value(scope: string, item: string) {
+      return view.evaluate<string>(
+        `document.querySelector(${JSON.stringify(`${scope} ${input(item, 1)}`)}).value`,
+      )
+    }
   },
 )
 

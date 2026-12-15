@@ -3,6 +3,7 @@ import { array, boolean, object, richText, string, type StoredValueOf } from "@e
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
+import { ExerciseComment, exerciseComment } from "../exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../rich-text-field/definition.ts"
 import { RichTextField } from "../rich-text-field/RichTextField.tsx"
 
@@ -17,7 +18,7 @@ export const choiceFields = {
   task: richText({ definition: proseRichTextDefinition }),
   options: array(optionSchema),
 }
-export const choiceComment = richText({ definition: proseRichTextDefinition })
+export const choiceComment = exerciseComment
 
 type Task = StoredValueOf<typeof choiceFields.task>
 type Option = ReturnType<typeof optionSchema.defaultValue>
@@ -90,14 +91,7 @@ export function ChoiceLearner({
             ? "Genau richtig!"
             : "Deine Auswahl ist noch nicht ganz richtig.")}
       </p>
-      {startFeedback ? (
-        <TeacherFeedback comment={comment} start={startFeedback} />
-      ) : comment?.getEditor().state.doc.textContent.trim() ? (
-        <div className={styles.comment}>
-          <strong>Rückmeldung</strong>
-          <RichTextField value={comment} mode="view" />
-        </div>
-      ) : null}
+      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }
@@ -242,32 +236,6 @@ export function ChoiceAuthoring({
         </div>
       </fieldset>
     </section>
-  )
-}
-
-function TeacherFeedback({ comment, start }: { comment: Comment | undefined; start: () => void }) {
-  const [started, setStarted] = useState(false)
-
-  if (!comment) {
-    return (
-      <div className={styles.actions}>
-        <button
-          type="button"
-          onClick={() => {
-            setStarted(true)
-            start()
-          }}
-        >
-          <Plus aria-hidden="true" size={20} /> Rückmeldung schreiben
-        </button>
-      </div>
-    )
-  }
-  return (
-    <div className={styles.comment}>
-      <strong>Rückmeldung</strong>
-      <RichTextField value={comment} mode="edit" label="Rückmeldung" autoFocus={started} />
-    </div>
   )
 }
 

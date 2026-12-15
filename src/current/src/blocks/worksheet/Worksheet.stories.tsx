@@ -3,6 +3,7 @@ import type { SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
 
 import { arrangementAnswers, arrangementFeedbacks } from "../arrangement/responses.ts"
+import { geography } from "../fill-in-the-blank/story-fixture.ts"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
 import { SingleChoice } from "../single-choice/SingleChoice.tsx"
@@ -63,6 +64,7 @@ export const MixedChoices = worksheetStory("mixed-choices", [
     ],
   } satisfies SnapshotOf<typeof SingleChoice>,
 ])
+export const MixedGaps = worksheetStory("mixed-gaps", [introduction, exercise, geography])
 export const Authoring = worksheetStory(
   "authoring",
   [introduction, exercise],
