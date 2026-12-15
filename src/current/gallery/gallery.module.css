@@ -108,9 +108,10 @@
   padding-left: 0;
 }
 
-.navigationList summary {
-  padding: 12px 8px;
-  cursor: pointer;
+.navigationList h2 {
+  margin: 0;
+  padding: 12px 8px 4px;
+  font-size: 1rem;
 }
 
 .navigationList a {
