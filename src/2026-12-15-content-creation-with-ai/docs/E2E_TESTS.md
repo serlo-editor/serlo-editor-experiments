@@ -1,0 +1,46 @@
+# Gallery stories and browser tests
+
+## Add a story
+
+In `src/**/*.stories.tsx`, export each scenario as a named React component function, e.g. `export function Authoring()`. The gallery treats every exported function as a story. Keep helpers and fixtures private.
+
+For the **story ID**, remove `src/` and `.stories.tsx` from the path, then append `/` and the export name. For [`RichTextBlock.stories.tsx`](../src/blocks/rich-text/RichTextBlock.stories.tsx), use `blocks/rich-text/RichTextBlock/Authoring` in both [`?story=`](http://localhost:3000/?story=blocks/rich-text/RichTextBlock/Authoring) and `testStory`.
+
+## Test a story
+
+Place each test beside its story, replacing `.stories.tsx` with `.stories.e2e.ts` (e.g. [`RichTextBlock.stories.e2e.ts`](../src/blocks/rich-text/RichTextBlock.stories.e2e.ts)). This suffix keeps browser tests out of default `bun test src` discovery.
+
+Use `bun:test` and [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-e2e.ts), not Happy DOM or the Playwright API. `testStory(storyId, name, async (view) => { … })` opens a fresh Chrome `Bun.WebView`, waits for the story to render and closes the view after the test. The gallery server is shared; never start or stop it in a test file.
+
+- Interact with `view.click()`.
+- Wait for asynchronous content with `waitForText(view, selector, text)`.
+- Assert immediate DOM state with `expectElement(view, selector)` or `expectNoElement(view, selector)`. Use CSS selectors like `:focus` and `:checked` to express state.
+- Use `setWidth(view, selector, width)` for container-width tests (pixels), `getRect(view, selector)` and `isBelow(view, selector, reference)` for layout, and `getStyle(view, selector, property)` for computed CSS values.
+- Use `view.evaluate()` for checks specific to one scenario.
+
+For UI changes, see the [browser review checklist](DESIGN.md#browser-review).
+
+## Run on this workstation
+
+From the repository root, set the Chrome binary in the shell that will run the tests:
+
+```sh
+export BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell"
+```
+
+**All browser tests:**
+
+```sh
+bun run --cwd src/current test:e2e
+```
+
+The runner discovers `src/**/*.stories.e2e.ts`, starts the gallery if port 3000 is free, waits for it to respond and stops only the server it started. If the port is occupied, make sure it serves the intended gallery. Do not run independent suites against the same fixed port.
+
+**One file:** Start the gallery separately on port 3000. Direct `bun test` skips server setup.
+
+```sh
+cd src/current
+bun test ./src/blocks/rich-text/RichTextBlock.stories.e2e.ts
+```
+
+When changing the browser harness, keep the Chrome backend arguments `argv: ["--no-sandbox", "--disable-dev-shm-usage"]`. See the [Bun testing reference](BUN.md#testing-and-tooling).

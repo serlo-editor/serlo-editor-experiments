@@ -1,0 +1,128 @@
+.syncedEditorPreview {
+  composes: theme from "../../../editor/SerloEditor.module.css";
+  container-type: inline-size;
+  background: var(--color-surface);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+}
+
+.authoring,
+.preview {
+  min-height: 0;
+  padding: clamp(1.5rem, 4cqi, 4rem);
+}
+
+.authoring,
+.screen {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.header button {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: #e9e7e6;
+  color: #444;
+  cursor: pointer;
+}
+
+.header button:hover {
+  background: #dedbd9;
+}
+
+.header button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.device {
+  --bezel: #404040;
+  position: relative;
+  width: min(100%, 27rem);
+  height: 42rem;
+  min-height: 0;
+  margin-inline: auto;
+  border: 6px solid var(--bezel);
+  border-radius: 2.5rem;
+  background: var(--color-surface);
+  container-type: inline-size;
+}
+
+.device::before,
+.device::after {
+  position: absolute;
+  left: -10px;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+  background: var(--bezel);
+  content: "";
+}
+
+.device::before {
+  top: 12%;
+  height: 7%;
+}
+
+.device::after {
+  top: 22%;
+  height: 9%;
+}
+
+.screen {
+  --preview-screen-gutter: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  height: 100%;
+  padding: 1.75rem var(--preview-screen-gutter) 0;
+  clip-path: inset(0 round calc(2.5rem - 6px));
+  font-size: 1.25rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 800px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr 2fr;
+  }
+
+  .preview {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+}
+
+@container (max-width: 360px) {
+  .screen {
+    --preview-screen-gutter: 1rem;
+    padding-top: 1.5rem;
+  }
+}

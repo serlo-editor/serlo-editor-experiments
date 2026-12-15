@@ -1,0 +1,40 @@
+.workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: max(52rem, 80dvh);
+  min-width: 0;
+}
+
+.authoring,
+.reading {
+  display: grid;
+}
+
+.authoring {
+  container-type: inline-size;
+  gap: 0.75rem;
+}
+
+.reading {
+  gap: 2rem;
+}
+
+.workspace .reading {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.workspace .reading > footer {
+  align-self: stretch;
+  margin-top: auto;
+}
+
+.item {
+  min-width: 0;
+}
+
+.reading > .item + .item {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
