@@ -37,22 +37,28 @@ export function Arrangement<Root extends BlockDefinition>({
   policy,
   authoring,
   emptyReading,
+  showPreview = true,
 }: PreviewProps<Root> & {
   items: readonly StoredElement[]
   policy: StoredValueOf<typeof arrangementPolicy>
   authoring: ReactNode
   emptyReading?: ReactNode
+  showPreview?: boolean
 }) {
   const { mode } = useEditor()
   const exercises = items.filter(({ definition }) => "inspect" in definition)
   if (mode === EditorMode.EditingContent) {
+    const fields = (
+      <div className={styles.authoring}>
+        {exercises.length > 0 && <PolicyField policy={policy} />}
+        {authoring}
+      </div>
+    )
+    if (!showPreview) return fields
     return (
       <div className={styles.workspace} data-story-fit>
         <SyncedEditorPreview>
-          <div className={styles.authoring}>
-            {exercises.length > 0 && <PolicyField policy={policy} />}
-            {authoring}
-          </div>
+          {fields}
           <Preview schema={schema} snapshot={snapshot} />
         </SyncedEditorPreview>
       </div>

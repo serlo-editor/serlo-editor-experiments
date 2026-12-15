@@ -1,4 +1,4 @@
-import { BlockView } from "@editor/schema"
+import { BlockView } from "@editor/schema/block-view"
 import { useSyncExternalStore } from "react"
 
 import { EditorContext } from "./context.ts"

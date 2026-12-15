@@ -1,15 +1,10 @@
-import {
-  type AnySchema,
-  count,
-  object,
-  openRoot,
-  record,
-  taggedObject,
-  type SnapshotOf,
-  type StoredValueOf,
-  type TaggedObjectDefinition,
-  type BlockDefinition,
-} from "@editor/schema"
+import type { BlockDefinition } from "@editor/schema/block"
+import { object } from "@editor/schema/object"
+import { openRoot } from "@editor/schema/open-root"
+import { count } from "@editor/schema/primitives"
+import { record } from "@editor/schema/record"
+import { taggedObject, type TaggedObjectDefinition } from "@editor/schema/tagged-object"
+import type { AnySchema, SnapshotOf, StoredValueOf } from "@editor/schema/types"
 import { FlatDocumentStore, type DocumentStore, type NodeRefs } from "@editor/store"
 
 export enum EditorMode {

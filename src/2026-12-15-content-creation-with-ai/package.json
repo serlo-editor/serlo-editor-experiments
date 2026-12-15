@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "bun src/demo/server.ts",
     "check": "bun run check:tsc && bun run test && bun run check:format && bun run check:lint",
     "check:format": "oxfmt --check",
     "check:lint": "oxlint --format=agent",

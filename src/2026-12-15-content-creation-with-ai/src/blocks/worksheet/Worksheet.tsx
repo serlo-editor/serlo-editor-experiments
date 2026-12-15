@@ -2,6 +2,7 @@ import { block, BlockView, type StoredValueOf } from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
 import {
   Fragment,
+  useContext,
   useId,
   useLayoutEffect,
   useRef,
@@ -18,6 +19,7 @@ import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
 import { duplicateGapText } from "../shared-components/rich-text-field/definition.ts"
 import { SingleChoice } from "../single-choice/SingleChoice.tsx"
+import { WorksheetAssistantContext } from "./authoring-assistant.ts"
 import { worksheetItems } from "./items.ts"
 
 import styles from "./Worksheet.module.css"
@@ -27,6 +29,7 @@ export const Worksheet = block({
   fields: { policy: arrangementPolicy, items: worksheetItems },
   render: function WorksheetView({ value }): ReactNode {
     const children = value.items.children()
+    const assistant = useContext(WorksheetAssistantContext)
     return (
       <Arrangement
         schema={Worksheet}
@@ -34,6 +37,7 @@ export const Worksheet = block({
         items={children}
         policy={value.policy}
         authoring={<Authoring items={value.items} children={children} />}
+        showPreview={!assistant}
         emptyReading={<p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
       />
     )
@@ -48,6 +52,7 @@ function Authoring({
   children: readonly StoredElement[]
 }) {
   const [focusId, setFocusId] = useState<string>()
+  const assistant = useContext(WorksheetAssistantContext)
 
   function insert(beforeId: string | undefined, item: ElementSnapshot) {
     items.insert(beforeId, item)
@@ -63,9 +68,13 @@ function Authoring({
       )}
       {children.map((item, index) => (
         <Fragment key={item.id}>
-          <ElementPicker onSelect={(child) => insert(item.id, child)} />
+          <ElementPicker
+            onSelect={(child) => insert(item.id, child)}
+            addWithAI={assistant && (() => assistant({ kind: "insert", beforeId: item.id }))}
+          />
           <WorksheetCard
             item={item}
+            editWithAI={assistant && (() => assistant({ kind: "replace", id: item.id }))}
             focus={item.id === focusId}
             moveUp={index > 0 ? () => items.move(item.id, -1) : undefined}
             moveDown={index < children.length - 1 ? () => items.move(item.id, 1) : undefined}
@@ -74,7 +83,10 @@ function Authoring({
           />
         </Fragment>
       ))}
-      <ElementPicker onSelect={(child) => insert(undefined, child)} />
+      <ElementPicker
+        onSelect={(child) => insert(undefined, child)}
+        addWithAI={assistant && (() => assistant({ kind: "insert" }))}
+      />
     </>
   )
 }
@@ -86,8 +98,10 @@ function WorksheetCard({
   moveDown,
   duplicate,
   remove,
+  editWithAI,
 }: {
   item: StoredElement
+  editWithAI: (() => void) | null
   focus: boolean
   moveUp: (() => void) | undefined
   moveDown: (() => void) | undefined
@@ -105,6 +119,11 @@ function WorksheetCard({
   return (
     <div ref={card} className={styles.item} data-id={item.id}>
       <div className={styles.actions} role="group" aria-label="Element bearbeiten">
+        {editWithAI && (
+          <button type="button" onClick={editWithAI}>
+            Mit KI ändern
+          </button>
+        )}
         <Action icon={ArrowUp} label="Nach oben verschieben" onClick={moveUp} disabled={!moveUp} />
         <Action
           icon={ArrowDown}
@@ -160,7 +179,13 @@ function Action({
   )
 }
 
-function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) {
+function ElementPicker({
+  onSelect,
+  addWithAI,
+}: {
+  onSelect(item: ElementSnapshot): void
+  addWithAI: (() => void) | null
+}) {
   const id = useId()
   const picker = useRef<HTMLDivElement>(null)
   const anchor = `--worksheet-${id.replaceAll(":", "")}`
@@ -184,6 +209,17 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
         aria-label="Element auswählen"
         style={{ positionAnchor: anchor }}
       >
+        {addWithAI && (
+          <button
+            type="button"
+            onClick={() => {
+              picker.current?.hidePopover()
+              addWithAI()
+            }}
+          >
+            Mit KI hinzufügen
+          </button>
+        )}
         <button type="button" onClick={() => select(RichTextBlock.defaultValue())}>
           Text
         </button>
