@@ -39,6 +39,7 @@
 }
 
 .gallery {
+  --pane-padding-inline: 16px;
   display: grid;
   grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
   min-height: 100vh;
@@ -89,7 +90,12 @@
 
 .sidebar nav {
   flex: 1;
+  overflow: auto;
   overflow-wrap: anywhere;
+}
+
+.sidebar nav :focus-visible {
+  outline-offset: -2px;
 }
 
 .navigationList {
@@ -105,7 +111,6 @@
 .navigationList summary {
   padding: 12px 8px;
   cursor: pointer;
-  text-transform: capitalize;
 }
 
 .navigationList a {
@@ -135,7 +140,7 @@
   flex-wrap: wrap;
   gap: 16px;
   min-height: 80px;
-  padding: 16px clamp(24px, 5vw, 64px);
+  padding: 16px var(--pane-padding-inline);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -161,13 +166,24 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text);
-  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
 
-.headerActions a:hover,
+.headerActions a {
+  background: var(--color-accent);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+.headerActions a:hover {
+  text-decoration: underline;
+}
+
+.headerActions button {
+  color: var(--color-text-muted);
+}
+
 .headerActions button:hover {
   background: var(--color-accent-subtle);
   color: var(--color-accent);
@@ -175,7 +191,7 @@
 
 .canvas {
   flex: 1;
-  padding: 16px;
+  padding: 16px var(--pane-padding-inline);
   background: var(--color-surface);
 }
 
@@ -193,6 +209,14 @@
   background: var(--color-error-subtle);
 }
 
+@media (width > 700px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+
 @media (max-width: 700px) {
   .gallery {
     grid-template-columns: minmax(0, 1fr);
@@ -205,6 +229,5 @@
 
   .sidebar nav {
     max-height: 220px;
-    overflow: auto;
   }
 }
