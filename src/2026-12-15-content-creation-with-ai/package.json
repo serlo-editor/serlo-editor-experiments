@@ -4,10 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun run gallery:build",
-    "dev": "bun run gallery",
-    "gallery": "bun run gallery/dev-server.ts",
-    "gallery:build": "bun run gallery/build.ts",
     "check": "bun run check:tsc && bun run test && bun run check:format && bun run check:lint",
     "check:format": "oxfmt --check",
     "check:lint": "oxlint --format=agent",
@@ -16,8 +12,7 @@
     "fix": "bun scripts/fix.ts",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
-    "test": "bun test src --only-failures",
-    "test:e2e": "bun scripts/test-e2e.ts"
+    "test": "bun test src --only-failures"
   },
   "dependencies": {
     "@fontsource/inclusive-sans": "5.3.0",

@@ -9,7 +9,7 @@ When references conflict, use this order:
 1. Explicit requirements of the current task.
 2. Accessibility and interaction requirements in this guide.
 3. Intentional design decisions here, including departures from the demo.
-4. Approved [shared components](../src/blocks/shared-components/) and their gallery stories.
+4. Approved [shared components](../src/blocks/shared-components/).
 5. The [November demo](#november-demo-index) for details not covered locally.
 6. The closest related pattern and [visual defaults](#visual-defaults) for new UI.
 
@@ -20,8 +20,8 @@ Don’t assume differences in current code are intentional. If a material confli
 ### Before changing UI
 
 - Identify who can change what. Check both author and learner views, including focus, selection, submission, feedback and reset where applicable.
-- Find the closest local component, its `*.stories.tsx` and styles. Compare layout, markup and behavior. Use the rendered reference when available; otherwise inspect the source. If no approved local pattern exists, consult the [demo index](#november-demo-index) subject to its access rule.
-- Reuse local components. Share repeated patterns and add stories for meaningfully different states. Once approved, use those stories instead of returning to the demo.
+- Find the closest local component and its styles. Compare layout, markup and behavior. Use the rendered reference when available; otherwise inspect the source. If no approved local pattern exists, consult the [demo index](#november-demo-index) subject to its access rule.
+- Reuse local components and share repeated patterns. Once approved, use those components instead of returning to the demo.
 - Reproduce the demo’s experience, not its architecture, state management or global CSS. Follow [component styling conventions](COMPONENT_STYLING.md). Adapt to container width, not viewport width. Accessibility takes precedence over visual fidelity.
 
 ## Authoring
@@ -153,7 +153,7 @@ Light borders and tints alone cannot identify controls, focus or feedback. Use r
 
 ## Browser review
 
-Use the [gallery and browser test guide](E2E_TESTS.md). Compare affected views with the chosen reference in wide and narrow containers. Verify rendered DOM, computed styles and interactions.
+Compare affected views with the chosen reference in wide and narrow containers. Verify rendered DOM, computed styles and interactions.
 
 - [ ] Key details match or departures are explained. For live preview, check the phone frame, internal scrolling, reset isolation and stacked layout.
 - [ ] Teachers can discover common actions without hover, shortcuts or technical instructions. Empty, loading and error states give a useful next step where applicable.

@@ -6,7 +6,6 @@ Consult only the guides relevant to the task:
 
 - Editor UI: follow [design](docs/DESIGN.md) and [component styling](docs/COMPONENT_STYLING.md).
 - Bun APIs, build tooling, or tests: consult the [Bun reference](docs/BUN.md).
-- Stories or browser E2E tests: follow the [gallery E2E guide](docs/E2E_TESTS.md).
 - Listing, creating, or retrieving issues: follow the [GitHub issues guide](docs/GITHUB_ISSUES.md).
 
 ## Debugging and verification

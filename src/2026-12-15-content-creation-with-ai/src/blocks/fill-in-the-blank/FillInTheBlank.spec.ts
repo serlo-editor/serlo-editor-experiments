@@ -4,7 +4,7 @@ import { Editor, EditorMode } from "@editor/editor"
 import { record } from "@editor/schema"
 
 import { FillInTheBlank } from "./FillInTheBlank.tsx"
-import { geography } from "./story-fixture.ts"
+import { geography } from "./test-fixture.ts"
 
 test("checks normalized answers by gap identity, including a mixed-format solution", () => {
   const result = evaluate({ city: "  sAn   JOSÉ ", removed: "extra", country: "COSTA\tRica" })
