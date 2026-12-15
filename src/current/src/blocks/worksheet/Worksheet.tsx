@@ -39,7 +39,7 @@ export const Worksheet = block({
     const { mode } = useEditor()
     if (mode === EditorMode.EditingContent) {
       return (
-        <div className={styles.workspace}>
+        <div className={styles.workspace} data-story-fit>
           <SyncedEditorPreview>
             <Authoring items={value.items} policy={value.policy} />
             <Preview content={value.snapshot()} />

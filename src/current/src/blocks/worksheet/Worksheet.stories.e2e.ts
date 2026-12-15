@@ -171,9 +171,6 @@ testStory(
       )
       await view.click(selector)
     }
-    const storedDocument = () =>
-      view.evaluate<string>(`document.querySelector('details pre').textContent`)
-
     await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
     await setWidth(view, content, 1000)
     await waitForText(view, action, "Überprüfen")
@@ -188,7 +185,6 @@ testStory(
     await view.press("End")
     await view.type("3")
     await waitForText(view, `${choice} label`, "23")
-    const before = await storedDocument()
 
     await click(`${choice} label:first-of-type`)
     await click(action)
@@ -199,14 +195,18 @@ testStory(
     await waitForText(view, `${preview} footer`, "Keine weiteren Überprüfungen möglich.")
     await expectNoElement(view, `${choice} input:enabled`)
     await expectNoElement(view, action)
-    expect(await storedDocument()).toBe(before)
 
     await click(`${panel} button[aria-label="Vorschau zurücksetzen"]`)
     await waitForText(view, `${action}:disabled`, "Überprüfen")
     await expectNoElement(view, `${choice} input:checked`)
     await expectElement(view, `${choice} input:enabled`)
     await waitForText(view, `${choice} label`, "23")
-    expect(await storedDocument()).toBe(before)
+
+    await view.click(`[data-story-mode="${EditorMode.Answering}"]`)
+    await waitForText(view, `${exercise} label`, "23")
+    await expectNoElement(view, `${exercise} input:checked`)
+    await expectElement(view, `${exercise} input:enabled`)
+    await waitForText(view, `${content} footer button:disabled`, "Überprüfen")
   },
 )
 

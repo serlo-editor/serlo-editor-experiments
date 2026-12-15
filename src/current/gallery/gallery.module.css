@@ -67,12 +67,9 @@
 }
 
 .sidebar p {
+  margin: 0;
   color: var(--color-text-muted);
   font-size: 0.875rem;
-}
-
-.sidebar p {
-  margin: 0;
 }
 
 .searchLabel {
@@ -215,6 +212,33 @@
     position: sticky;
     top: 0;
     height: 100dvh;
+  }
+
+  .gallery:has([data-story-fit]) {
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+
+    .mainHeader {
+      flex: none;
+    }
+
+    .canvas {
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
+    }
+
+    [data-editor-story-content] {
+      flex: 1;
+      container-type: size;
+    }
+  }
+
+  /* Fit the side-by-side workspace; let the stacked layout scroll. */
+  @container (width > 800px) {
+    .canvas [data-story-fit] {
+      height: max(28rem, 100cqh);
+    }
   }
 }
 
