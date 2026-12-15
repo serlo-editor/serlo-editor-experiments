@@ -36,6 +36,7 @@ testStory(`${story}/TextOnly`, "adding an exercise reveals the saved policy", as
 
   await view.click(`${authoring} button[popovertarget]:has(svg.lucide-plus)`)
   await view.click(`${authoring} [aria-label="Element auswählen"]:popover-open button:last-child`)
+  await waitForText(view, `${authoring} section`, "Single Choice")
   await expectElement(view, `${mode} option[value=limited]:checked`)
   const retries = `${authoring} input[type=number]`
   expect(await view.evaluate(`document.querySelector(${JSON.stringify(retries)}).value`)).toBe("3")
@@ -110,6 +111,53 @@ testStory(
     await waitForText(view, `${status}:focus`, "Keine weiteren Überprüfungen möglich.")
     await expectElement(view, `${option}:disabled`)
     await expectNoElement(view, action)
+  },
+)
+
+testStory(
+  `${story}/MixedChoices`,
+  "duplicated single choices keep independent options and attempts",
+  async (view) => {
+    const original = "[data-id=addition]"
+    const copy = "[data-id]:not([data-id=addition]):has(section input[type=radio])"
+    const radio = (item: string, index: number) =>
+      `${item} label:nth-of-type(${index}) input[type=radio]`
+    const click = async (selector: string) => {
+      await view.scrollTo(selector, { block: "center" })
+      await view.click(selector)
+    }
+    const switchMode = (mode: EditorMode) => click(`[data-story-mode="${mode}"]`)
+
+    await click(`${content} ${radio(original, 2)}`)
+    await switchMode(EditorMode.EditingContent)
+    await setWidth(view, content, 1000)
+    await click(`${authoring} ${original} [aria-label="Element duplizieren"]`)
+    await waitForText(view, `${preview} ${copy}`, "Wie viel ist 2 + 3?")
+    await expectNoElement(view, `${preview} input:checked`)
+    const radioValues = (item: string) =>
+      view.evaluate<string[]>(
+        `Array.from(document.querySelectorAll(${JSON.stringify(`${preview} ${item} input[type=radio]`)}), radio => radio.value)`,
+      )
+    const originalIds = await radioValues(original)
+    const copyIds = await radioValues(copy)
+    expect(copyIds).toHaveLength(2)
+    expect(new Set([...originalIds, ...copyIds]).size).toBe(4)
+    await click(`${preview} ${radio(original, 1)}`)
+    await click(`${preview} ${radio(copy, 2)}`)
+    await expectElement(view, `${preview} ${radio(original, 1)}:checked`)
+    await expectElement(view, `${preview} ${radio(copy, 2)}:checked`)
+
+    await switchMode(EditorMode.Answering)
+    await expectElement(view, `${content} ${radio(original, 2)}:checked`)
+    await expectNoElement(view, `${content} ${copy} input:checked`)
+    await click(`${content} ${radio(copy, 1)}`)
+    await expectElement(view, `${content} ${radio(original, 2)}:checked`)
+    await click(`${exercise} label:first-of-type`)
+    await click(`${exercise} label:last-of-type`)
+    await click(`${content} footer button`)
+    await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
+    await waitForText(view, `${content} ${original} [role=status]`, "Genau richtig!")
+    await expectElement(view, `${content} ${copy} label[data-result=Falsch] input:checked:disabled`)
   },
 )
 
@@ -329,9 +377,9 @@ testStory(
       `document.querySelector(${JSON.stringify(addAtEnd)}).scrollIntoView({ block: "center" })`,
     )
     await view.click(addAtEnd)
-    await view.click(`${picker} button:last-child`)
+    await view.click(`${picker} button:nth-child(2)`)
     const ids = await itemIds()
     expect(ids).toHaveLength(4)
-    await waitForText(view, `${items}[data-id="${ids.at(-1)}"]`, "Aufgabenstellung")
+    await waitForText(view, `${items}[data-id="${ids.at(-1)}"]`, "Multiple Choice")
   },
 )

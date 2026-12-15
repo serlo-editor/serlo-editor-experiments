@@ -1,9 +1,11 @@
 import { EditorMode } from "@editor/editor"
-import { record, type SnapshotOf } from "@editor/schema"
+import type { SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
 
+import { arrangementAnswers, arrangementFeedbacks } from "../arrangement/responses.ts"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
+import { SingleChoice } from "../single-choice/SingleChoice.tsx"
 import { Worksheet } from "./Worksheet.tsx"
 
 const introduction = {
@@ -45,6 +47,22 @@ export const OneExercise = worksheetStory("one-exercise", [exercise], EditorMode
   retries: 1,
 })
 export const Mixed = worksheetStory("mixed", [introduction, exercise])
+export const MixedChoices = worksheetStory("mixed-choices", [
+  introduction,
+  exercise,
+  {
+    id: "addition",
+    type: "single-choice",
+    task: {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Wie viel ist 2 + 3?" }] }],
+    },
+    options: [
+      { id: "four", text: "4", correct: false },
+      { id: "five", text: "5", correct: true },
+    ],
+  } satisfies SnapshotOf<typeof SingleChoice>,
+])
 export const Authoring = worksheetStory(
   "authoring",
   [introduction, exercise],
@@ -65,8 +83,8 @@ function worksheetStory(
 ) {
   return createEditorStory({
     schema: Worksheet,
-    answersSchema: record(MultipleChoice.answer),
-    feedbacksSchema: record(MultipleChoice.feedback),
+    answersSchema: arrangementAnswers,
+    feedbacksSchema: arrangementFeedbacks,
     mode,
     initialSnapshot: {
       content: { id, type: "worksheet", policy, items },

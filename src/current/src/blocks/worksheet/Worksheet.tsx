@@ -15,6 +15,7 @@ import type { ElementSnapshot, StoredElement } from "../arrangement/element.ts"
 import { arrangementPolicy } from "../arrangement/policy.ts"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
+import { SingleChoice } from "../single-choice/SingleChoice.tsx"
 import { worksheetItems } from "./items.ts"
 
 import styles from "./Worksheet.module.css"
@@ -187,6 +188,9 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
         <button type="button" onClick={() => select(MultipleChoice.defaultValue())}>
           Multiple Choice
         </button>
+        <button type="button" onClick={() => select(SingleChoice.defaultValue())}>
+          Single Choice
+        </button>
       </div>
     </div>
   )
@@ -195,7 +199,8 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
 function duplicateItem(item: StoredElement): ElementSnapshot {
   const snapshot = item.snapshot()
   if (snapshot.type === "text") return RichTextBlock.createSnapshot({ content: snapshot.content })
-  return MultipleChoice.createSnapshot({
+  const choice = snapshot.type === "single-choice" ? SingleChoice : MultipleChoice
+  return choice.createSnapshot({
     task: snapshot.task,
     options: snapshot.options.map((option) => ({ ...option, id: crypto.randomUUID() })),
   })

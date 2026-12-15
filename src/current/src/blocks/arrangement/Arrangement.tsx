@@ -1,7 +1,6 @@
 import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
 import {
   BlockView,
-  record,
   type BlockDefinition,
   type SnapshotOf,
   type StoredBlock,
@@ -16,13 +15,13 @@ import {
   type ReactNode,
 } from "react"
 
-import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { SyncedEditorPreview } from "../shared-components/synced-editor-preview"
 import type { StoredElement } from "./element.ts"
 import { canCheckPractice, checkPractice, isExhausted } from "./interaction.ts"
 import type { arrangementPolicy } from "./policy.ts"
 import { PolicyField } from "./PolicyField.tsx"
 import { PracticeFooter } from "./PracticeFooter.tsx"
+import { arrangementAnswers, arrangementFeedbacks } from "./responses.ts"
 
 import styles from "./Arrangement.module.css"
 
@@ -69,9 +68,6 @@ export function Arrangement<Root extends BlockDefinition>({
   return <Reading items={items} empty={emptyReading} />
 }
 
-const previewAnswers = record(MultipleChoice.answer)
-const previewFeedbacks = record(MultipleChoice.feedback)
-
 function Preview<Root extends BlockDefinition>({ schema, snapshot }: PreviewProps<Root>) {
   const content = snapshot()
   const contentKey = JSON.stringify(content)
@@ -80,8 +76,8 @@ function Preview<Root extends BlockDefinition>({ schema, snapshot }: PreviewProp
     const editor = new Editor({
       schema,
       mode: EditorMode.Answering,
-      answersSchema: previewAnswers,
-      feedbacksSchema: previewFeedbacks,
+      answersSchema: arrangementAnswers,
+      feedbacksSchema: arrangementFeedbacks,
       initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
     })
     setPreview({ editor, contentKey })
