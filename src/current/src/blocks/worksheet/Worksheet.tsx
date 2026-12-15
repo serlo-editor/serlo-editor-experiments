@@ -11,7 +11,7 @@ import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-
 import {
   createElement,
   Fragment,
-  useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -38,12 +38,11 @@ export const Worksheet = block({
   render: function WorksheetView({ value }) {
     const { mode } = useEditor()
     if (mode === EditorMode.EditingContent) {
-      const content = value.snapshot()
       return (
         <div className={styles.workspace}>
           <SyncedEditorPreview>
             <Authoring items={value.items} policy={value.policy} />
-            <Preview key={JSON.stringify(content)} content={content} />
+            <Preview content={value.snapshot()} />
           </SyncedEditorPreview>
         </div>
       )
@@ -64,23 +63,24 @@ const previewAnswers = record(MultipleChoice.answer)
 const previewFeedbacks = record(MultipleChoice.feedback)
 
 function Preview({ content }: { content: SnapshotOf<typeof Worksheet> }) {
-  // Authored edits and the reset button both remount this owner. Other host changes keep the attempt.
-  const [initialContent] = useState(content)
-  const [editor, setEditor] = useState<Editor | null>(null)
-
-  useEffect(() => {
-    const next = new Editor({
+  const contentKey = JSON.stringify(content)
+  const [preview, setPreview] = useState<{ editor: Editor; contentKey: string } | null>(null)
+  const replacePreview = useEffectEvent((contentKey: string) => {
+    const editor = new Editor({
       schema: Worksheet,
       mode: EditorMode.Answering,
       answersSchema: previewAnswers,
       feedbacksSchema: previewFeedbacks,
-      initialSnapshot: { content: initialContent, answers: {}, feedbacks: {}, attempts: {} },
+      initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
     })
-    setEditor(next)
-    return () => next.dispose()
-  }, [initialContent])
+    setPreview({ editor, contentKey })
+    return () => editor.dispose()
+  })
 
-  return editor && <PreviewContent editor={editor} />
+  // Keep the old DOM mounted while authoring autofocus runs, then swap in the new attempt.
+  useLayoutEffect(() => replacePreview(contentKey), [contentKey])
+
+  return preview && <PreviewContent key={preview.contentKey} editor={preview.editor} />
 }
 
 function PreviewContent({ editor }: { editor: Editor }) {

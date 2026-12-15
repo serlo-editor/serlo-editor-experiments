@@ -48,6 +48,12 @@ export const Authoring = worksheetStory(
   EditorMode.EditingContent,
 )
 
+export const LongAuthoring = worksheetStory(
+  "long-authoring",
+  Array.from({ length: 12 }, (_, index) => ({ ...introduction, id: `text-${index}` })),
+  EditorMode.EditingContent,
+)
+
 function worksheetStory(
   id: string,
   items: SnapshotOf<typeof Worksheet>["items"],

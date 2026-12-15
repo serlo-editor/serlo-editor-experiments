@@ -192,6 +192,55 @@ testStory(
 )
 
 testStory(
+  `${story}/LongAuthoring`,
+  "typing in rich text keeps the authoring scroll position",
+  async (view) => {
+    const item = '[data-id="text-5"]'
+    const textbox = `${authoring} ${item} [role="textbox"]`
+    const scrollTop = () =>
+      view.evaluate<number>(`new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      resolve(document.querySelector(${JSON.stringify(authoring)}).scrollTop)
+    }))
+  })`)
+
+    await setWidth(view, content, 1000)
+    await waitForText(view, `${preview} ${item}`, "Eine Primzahl")
+    await view.scrollTo(textbox, { block: "center" })
+    await view.click(textbox)
+    await view.press("End")
+    const before = await scrollTop()
+    expect(before).toBeGreaterThan(0)
+
+    await view.type(" Test")
+    await waitForText(view, `${preview} ${item}`, "Teiler. Test")
+    expect(Math.abs((await scrollTop()) - before)).toBeLessThanOrEqual(1)
+  },
+)
+
+testStory(`${story}/LongAuthoring`, "adding a text block keeps it in view", async (view) => {
+  const addAtEnd = `${authoring} > div > div:last-child button[popovertarget]`
+  const textOption = `${authoring} [aria-label="Element auswählen"]:popover-open button:first-child`
+  const newTextbox = `${authoring} [data-id]:nth-last-child(2) [role="textbox"]`
+
+  await setWidth(view, content, 1000)
+  await view.scrollTo(addAtEnd, { block: "center" })
+  await view.click(addAtEnd)
+  await view.click(textOption)
+
+  await expectElement(view, `${newTextbox}:focus`)
+  const [pane, textbox] = await view.evaluate<[DOMRect, DOMRect]>(`new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      resolve([${JSON.stringify(authoring)}, ${JSON.stringify(newTextbox)}].map(
+        selector => document.querySelector(selector).getBoundingClientRect().toJSON(),
+      ))
+    }))
+  })`)
+  expect(textbox.top).toBeGreaterThanOrEqual(pane.top)
+  expect(textbox.bottom).toBeLessThanOrEqual(pane.bottom)
+})
+
+testStory(
   `${story}/Mixed`,
   "authors can insert, duplicate, move and delete worksheet items",
   async (view) => {
