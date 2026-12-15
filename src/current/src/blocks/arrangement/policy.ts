@@ -32,7 +32,7 @@ interface StoredPolicy extends StoredValue<Policy> {
   set(policy: Policy): void
 }
 
-export const worksheetPolicy: Schema<Policy, StoredPolicy, "map"> = {
+export const arrangementPolicy: Schema<Policy, StoredPolicy, "map"> = {
   ...variants,
   bind(store, ref) {
     return {

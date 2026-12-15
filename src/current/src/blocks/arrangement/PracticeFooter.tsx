@@ -1,9 +1,9 @@
 import { CheckCheck, RotateCcw } from "lucide-react"
 import { useLayoutEffect, useRef } from "react"
 
-import styles from "./WorksheetFooter.module.css"
+import styles from "./PracticeFooter.module.css"
 
-export function WorksheetFooter({
+export function PracticeFooter({
   phase,
   canCheck,
   canEdit,

@@ -1,9 +1,9 @@
 import type { Editor } from "@editor/editor"
 import type { exercise, SnapshotOf, StoredBlock } from "@editor/schema"
 
-import type { worksheetPolicy } from "./policy.ts"
+import type { arrangementPolicy } from "./policy.ts"
 
-type PracticePolicy = Extract<SnapshotOf<typeof worksheetPolicy>, { type: "practice" }>
+type PracticePolicy = Extract<SnapshotOf<typeof arrangementPolicy>, { type: "practice" }>
 type BoundBlock = StoredBlock<string, {}>
 type InspectResponse = Pick<ReturnType<typeof exercise>, "inspect">
 type PracticeItem = BoundBlock & {

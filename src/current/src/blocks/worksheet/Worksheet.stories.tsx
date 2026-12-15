@@ -36,7 +36,10 @@ const exercise = {
   ],
 } satisfies SnapshotOf<typeof MultipleChoice>
 
-export const TextOnly = worksheetStory("text-only", [introduction])
+export const TextOnly = worksheetStory("text-only", [introduction], EditorMode.Answering, {
+  type: "practice",
+  retries: 3,
+})
 export const OneExercise = worksheetStory("one-exercise", [exercise], EditorMode.Answering, {
   type: "practice",
   retries: 1,

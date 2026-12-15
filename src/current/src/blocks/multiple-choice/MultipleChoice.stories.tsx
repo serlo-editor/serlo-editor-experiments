@@ -2,9 +2,10 @@ import { EditorMode } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
 
+import { SingleElement } from "../single-element/SingleElement.tsx"
 import { MultipleChoice } from "./MultipleChoice.tsx"
 
-const content = {
+const element = {
   id: "primes",
   type: "multiple-choice",
   task: {
@@ -21,8 +22,9 @@ const content = {
   ],
 } satisfies SnapshotOf<typeof MultipleChoice>
 
+const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 1 }, element })
 const schemas = {
-  schema: MultipleChoice,
+  schema: SingleElement,
   answersSchema: record(MultipleChoice.answer),
   feedbacksSchema: record(MultipleChoice.feedback),
 }

@@ -5,7 +5,7 @@ import { record, type SnapshotOf } from "@editor/schema"
 import type { NodeRefs } from "@editor/store"
 
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
-import { Worksheet } from "./Worksheet.tsx"
+import { Worksheet } from "../worksheet/Worksheet.tsx"
 
 const options = {
   schema: Worksheet,

@@ -28,6 +28,19 @@ testStory(
   },
 )
 
+testStory(`${story}/TextOnly`, "adding an exercise reveals the saved policy", async (view) => {
+  const mode = `${authoring} select`
+  await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
+  await expectNoElement(view, mode)
+  await expectNoElement(view, `${preview} footer`)
+
+  await view.click(`${authoring} button[popovertarget]:has(svg.lucide-plus)`)
+  await view.click(`${authoring} [aria-label="Element auswählen"]:popover-open button:last-child`)
+  await expectElement(view, `${mode} option[value=limited]:checked`)
+  const retries = `${authoring} input[type=number]`
+  expect(await view.evaluate(`document.querySelector(${JSON.stringify(retries)}).value`)).toBe("3")
+})
+
 for (const variant of ["OneExercise", "Mixed"]) {
   testStory(`${story}/${variant}`, `${variant} renders the same choice exercise`, async (view) => {
     await waitForText(view, exercise, "Welche Zahlen sind Primzahlen?")
@@ -202,7 +215,7 @@ testStory(
     await expectElement(view, `${choice} input:enabled`)
     await waitForText(view, `${choice} label`, "23")
 
-    await view.click(`[data-story-mode="${EditorMode.Answering}"]`)
+    await click(`[data-story-mode="${EditorMode.Answering}"]`)
     await waitForText(view, `${exercise} label`, "23")
     await expectNoElement(view, `${exercise} input:checked`)
     await expectElement(view, `${exercise} input:enabled`)

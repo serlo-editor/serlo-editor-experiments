@@ -1,15 +1,11 @@
 import type { StoredValueOf } from "@editor/schema"
 import { useId, useState } from "react"
 
-import type { worksheetPolicy } from "./policy.ts"
+import type { arrangementPolicy } from "./policy.ts"
 
-import styles from "./Worksheet.module.css"
+import styles from "./PolicyField.module.css"
 
-export function WorksheetPolicyField({
-  policy,
-}: {
-  policy: StoredValueOf<typeof worksheetPolicy>
-}) {
+export function PolicyField({ policy }: { policy: StoredValueOf<typeof arrangementPolicy> }) {
   const [lastLimit, setLastLimit] = useState(1)
   const value = policy.snapshot()
   const limit =
@@ -20,7 +16,7 @@ export function WorksheetPolicyField({
   return (
     <div className={styles.policy}>
       <label>
-        Arbeitsblattmodus
+        Bearbeitungsmodus
         <select
           value={mode}
           onChange={(event) => {

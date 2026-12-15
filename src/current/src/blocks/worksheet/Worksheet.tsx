@@ -1,192 +1,60 @@
-import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
-import {
-  block,
-  BlockView,
-  record,
-  type SnapshotOf,
-  type StoredBlock,
-  type StoredValueOf,
-} from "@editor/schema"
+import { block, BlockView, type StoredValueOf } from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
 import {
-  createElement,
   Fragment,
-  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from "react"
 
+import { Arrangement } from "../arrangement/Arrangement.tsx"
+import type { ElementSnapshot, StoredElement } from "../arrangement/element.ts"
+import { arrangementPolicy } from "../arrangement/policy.ts"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
-import { SyncedEditorPreview } from "../shared-components/synced-editor-preview"
-import { canCheckPractice, checkPractice, isExhausted } from "./interaction.ts"
-import { worksheetItems, type StoredItem } from "./items.ts"
-import { worksheetPolicy } from "./policy.ts"
-import { WorksheetFooter } from "./WorksheetFooter.tsx"
-import { WorksheetPolicyField } from "./WorksheetPolicyField.tsx"
+import { worksheetItems } from "./items.ts"
 
 import styles from "./Worksheet.module.css"
 
 export const Worksheet = block({
   type: "worksheet",
-  fields: { policy: worksheetPolicy, items: worksheetItems },
-  render: function WorksheetView({ value }) {
-    const { mode } = useEditor()
-    if (mode === EditorMode.EditingContent) {
-      return (
-        <div className={styles.workspace} data-story-fit>
-          <SyncedEditorPreview>
-            <Authoring items={value.items} policy={value.policy} />
-            <Preview content={value.snapshot()} />
-          </SyncedEditorPreview>
-        </div>
-      )
-    }
-
-    const items = value.items.children()
-    const policy = value.policy.snapshot()
-    if (mode === EditorMode.Answering && policy.type === "practice") {
-      return <Practice items={items} retries={policy.retries} />
-    }
-    return <Reading items={items} />
+  fields: { policy: arrangementPolicy, items: worksheetItems },
+  render: function WorksheetView({ value }): ReactNode {
+    const children = value.items.children()
+    return (
+      <Arrangement
+        schema={Worksheet}
+        snapshot={value.snapshot}
+        items={children}
+        policy={value.policy}
+        authoring={<Authoring items={value.items} children={children} />}
+        emptyReading={<p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
+      />
+    )
   },
 })
 
-type Item = SnapshotOf<typeof worksheetItems>[number]
-
-const previewAnswers = record(MultipleChoice.answer)
-const previewFeedbacks = record(MultipleChoice.feedback)
-
-function Preview({ content }: { content: SnapshotOf<typeof Worksheet> }) {
-  const contentKey = JSON.stringify(content)
-  const [preview, setPreview] = useState<{ editor: Editor; contentKey: string } | null>(null)
-  const replacePreview = useEffectEvent((contentKey: string) => {
-    const editor = new Editor({
-      schema: Worksheet,
-      mode: EditorMode.Answering,
-      answersSchema: previewAnswers,
-      feedbacksSchema: previewFeedbacks,
-      initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
-    })
-    setPreview({ editor, contentKey })
-    return () => editor.dispose()
-  })
-
-  // Keep the old DOM mounted while authoring autofocus runs, then swap in the new attempt.
-  useLayoutEffect(() => replacePreview(contentKey), [contentKey])
-
-  return preview && <PreviewContent key={preview.contentKey} editor={preview.editor} />
-}
-
-function PreviewContent({ editor }: { editor: Editor }) {
-  useSyncExternalStore(editor.subscribe, editor.getRevision)
-  return (
-    <EditorContext.Provider value={editor}>
-      <BlockView value={editor.content} />
-    </EditorContext.Provider>
-  )
-}
-
-function Practice({
-  items,
-  retries,
-}: {
-  items: readonly StoredItem[]
-  retries: Parameters<typeof isExhausted>[1]
-}) {
-  const editor = useEditor()
-  const [phase, setPhase] = useState<"answering" | "reviewing" | "failed">("answering")
-  const reviewing = phase === "reviewing"
-  const check = { items, editor, retries }
-  const exercises = items.filter(({ definition }) => "inspect" in definition)
-  const exhausted = new Set(
-    exercises
-      .filter(({ id }) => isExhausted(editor.attempts.get(id)?.get() ?? 0, retries))
-      .map(({ id }) => id),
-  )
-  const hasAutomaticExercises = exercises.some(
-    ({ definition }) =>
-      "supportsEvaluation" in definition && definition.supportsEvaluation === true,
-  )
-
-  function act() {
-    if (reviewing) {
-      setPhase("answering")
-      return
-    }
-    try {
-      if (checkPractice(check)) setPhase("reviewing")
-    } catch {
-      setPhase("failed")
-    }
-  }
-
-  return (
-    <Reading items={items} reviewing={reviewing} exhausted={exhausted}>
-      {hasAutomaticExercises && (
-        <WorksheetFooter
-          phase={phase}
-          canCheck={!reviewing && canCheckPractice(check)}
-          canEdit={exhausted.size < exercises.length}
-          onAction={act}
-        />
-      )}
-    </Reading>
-  )
-}
-
-function Reading({
-  items,
-  reviewing = false,
-  exhausted,
-  children,
-}: {
-  items: readonly StoredBlock<string, {}>[]
-  reviewing?: boolean
-  exhausted?: ReadonlySet<string>
-  children?: ReactNode
-}) {
-  return (
-    <div className={styles.reading}>
-      {items.length === 0 && <p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
-      {items.map((item) => {
-        const props = { value: item, review: reviewing || exhausted?.has(item.id) }
-        return (
-          <div className={styles.item} key={item.id} data-id={item.id}>
-            {createElement(item.definition.render, props)}
-          </div>
-        )
-      })}
-      {children}
-    </div>
-  )
-}
-
 function Authoring({
   items,
-  policy,
+  children,
 }: {
   items: StoredValueOf<typeof worksheetItems>
-  policy: StoredValueOf<typeof worksheetPolicy>
+  children: readonly StoredElement[]
 }) {
-  const children = items.children()
   const [focusId, setFocusId] = useState<string>()
 
-  function insert(beforeId: string | undefined, item: Item) {
+  function insert(beforeId: string | undefined, item: ElementSnapshot) {
     items.insert(beforeId, item)
     setFocusId(item.id)
   }
 
   return (
-    <div className={styles.authoring}>
-      <WorksheetPolicyField policy={policy} />
+    <>
       {children.length === 0 && (
-        <p className={styles.empty}>
+        <p className={styles.emptyAuthoring}>
           Dein Arbeitsblatt ist leer. Füge einen Text oder eine Aufgabe hinzu.
         </p>
       )}
@@ -204,7 +72,7 @@ function Authoring({
         </Fragment>
       ))}
       <ElementPicker onSelect={(child) => insert(undefined, child)} />
-    </div>
+    </>
   )
 }
 
@@ -216,7 +84,7 @@ function WorksheetCard({
   duplicate,
   remove,
 }: {
-  item: StoredItem
+  item: StoredElement
   focus: boolean
   moveUp: (() => void) | undefined
   moveDown: (() => void) | undefined
@@ -289,12 +157,12 @@ function Action({
   )
 }
 
-function ElementPicker({ onSelect }: { onSelect(item: Item): void }) {
+function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) {
   const id = useId()
   const picker = useRef<HTMLDivElement>(null)
   const anchor = `--worksheet-${id.replaceAll(":", "")}`
 
-  function select(item: Item) {
+  function select(item: ElementSnapshot) {
     picker.current?.hidePopover()
     onSelect(item)
   }
@@ -324,7 +192,7 @@ function ElementPicker({ onSelect }: { onSelect(item: Item): void }) {
   )
 }
 
-function duplicateItem(item: StoredItem): Item {
+function duplicateItem(item: StoredElement): ElementSnapshot {
   const snapshot = item.snapshot()
   if (snapshot.type === "text") return RichTextBlock.createSnapshot({ content: snapshot.content })
   return MultipleChoice.createSnapshot({

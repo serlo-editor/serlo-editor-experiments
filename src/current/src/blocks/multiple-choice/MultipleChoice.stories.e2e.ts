@@ -14,43 +14,47 @@ import {
 
 const story = "blocks/multiple-choice/MultipleChoice"
 const content = "[data-editor-story-content]"
+const authoring = `${content} [aria-label="Inhalt bearbeiten"]`
 
 testStory(
   `${story}/Authoring`,
   "authoring keeps its controls usable at wide and narrow widths",
   async (view) => {
-    const firstAnswer = '[aria-label="Antwort 1"]'
-    const secondAnswer = '[aria-label="Antwort 2"]'
-    const trash = '[aria-label="Antwort 2 löschen"]'
-    const right = '[aria-label="Antwort 2: Richtig"]'
-    const wrong = '[aria-label="Antwort 2: Falsch"]'
-    await waitForText(view, content, "Aufgabenstellung")
+    const firstAnswer = `${authoring} [aria-label="Antwort 1"]`
+    const secondAnswer = `${authoring} [aria-label="Antwort 2"]`
+    const trash = `${authoring} [aria-label="Antwort 2 löschen"]`
+    const right = `${authoring} [aria-label="Antwort 2: Richtig"]`
+    const wrong = `${authoring} [aria-label="Antwort 2: Falsch"]`
+    await waitForText(view, authoring, "Aufgabenstellung")
+    await waitForText(view, `${authoring} label:has(select)`, "Bearbeitungsmodus")
+    await expectNoElement(view, `${authoring} [aria-label="Element bearbeiten"]`)
+    await setWidth(view, content, 1000)
     const { width } = await getRect(view, secondAnswer)
-    await view.click(wrong)
+    await clickInView(view, wrong)
     await expectElement(view, `${right}:checked`)
     expect((await getRect(view, secondAnswer)).width).toBe(width)
 
-    await setWidth(view, content, 280)
-    expect(await isBelow(view, right, secondAnswer)).toBe(true)
-
-    await view.click(firstAnswer)
+    await clickInView(view, firstAnswer)
     await view.press("Enter")
     await expectElement(view, `${secondAnswer}:focus`)
     await view.press("Backspace")
     await expectElement(view, `${right}:checked`)
     await expectElement(view, `${secondAnswer}:focus`)
 
-    await view.click(trash)
+    await clickInView(view, trash)
     const secondValue = () =>
-      view.evaluate<string>(`document.querySelector('${secondAnswer}').value`)
+      view.evaluate<string>(`document.querySelector(${JSON.stringify(secondAnswer)}).value`)
     expect(await secondValue()).toBe("7")
     await view.evaluate(
-      `Array.from(document.querySelectorAll('${content} button')).find(b => b.textContent === 'Löschen rückgängig machen').focus()`,
+      `Array.from(document.querySelectorAll(${JSON.stringify(`${authoring} button`)})).find(b => b.textContent === 'Löschen rückgängig machen').focus()`,
     )
     await view.press("Enter")
     await expectElement(view, `${secondAnswer}:focus`)
     await expectElement(view, `${right}:checked`)
     expect(await secondValue()).toBe("4")
+
+    await setWidth(view, content, 280)
+    expect(await isBelow(view, right, secondAnswer)).toBe(true)
   },
 )
 
@@ -67,6 +71,8 @@ testStory(
       ),
     ).toBe(3)
     await expectNoElement(view, `${content} input:checked`)
+    const action = `${content} footer button`
+    await waitForText(view, `${action}:disabled`, "Überprüfen")
 
     await view.evaluate(`document.querySelector('${content} input').focus()`)
     await view.press("Space")
@@ -74,7 +80,8 @@ testStory(
     const selectedCard = `${content} label:has(input:checked)`
     expect(await getStyle(view, selectedCard, "background-color")).toBe("rgb(244, 244, 255)")
     await expectElement(view, `${content} [role=status]:empty`)
-    await expectNoElement(view, `${content} [role=textbox], ${content} button`)
+    await expectNoElement(view, `${content} [role=textbox]`)
+    await expectElement(view, `${action}:enabled`)
   },
 )
 
@@ -124,6 +131,6 @@ async function switchMode(view: Bun.WebView, mode: EditorMode) {
 }
 
 async function clickInView(view: Bun.WebView, selector: string) {
-  await view.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView()`)
+  await view.scrollTo(selector, { block: "center" })
   await view.click(selector)
 }

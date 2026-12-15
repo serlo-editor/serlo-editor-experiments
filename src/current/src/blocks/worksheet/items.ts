@@ -1,33 +1,23 @@
+import { array, count, object, type Schema, type StoredValue } from "@editor/schema"
+
 import {
-  array,
-  count,
-  discriminatedUnion,
-  object,
-  type Schema,
-  type SnapshotOf,
-  type StoredValue,
-  type StoredValueOf,
-} from "@editor/schema"
+  arrangementElement,
+  type ElementSnapshot,
+  type StoredElement,
+} from "../arrangement/element.ts"
 
-import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
-import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
+const entries = array(object({ position: count(), child: arrangementElement }))
 
-const child = discriminatedUnion([RichTextBlock, MultipleChoice])
-const entries = array(object({ position: count(), child }))
-
-type Item = SnapshotOf<typeof child>
-export type StoredItem = StoredValueOf<typeof child>
-
-interface WorksheetItems extends StoredValue<readonly Item[]> {
-  children(): StoredItem[]
-  insert(beforeId: string | undefined, item: Item): void
+interface WorksheetItems extends StoredValue<readonly ElementSnapshot[]> {
+  children(): StoredElement[]
+  insert(beforeId: string | undefined, item: ElementSnapshot): void
   remove(id: string): void
   move(id: string, direction: -1 | 1): void
 }
 
 // Keep the public snapshot ordered without relocating live Yjs nodes on a move.
-export const worksheetItems: Schema<readonly Item[], WorksheetItems, "array"> = {
-  defaultValue: () => [child.defaultValue()],
+export const worksheetItems: Schema<readonly ElementSnapshot[], WorksheetItems, "array"> = {
+  defaultValue: () => [arrangementElement.defaultValue()],
 
   create(store, snapshot) {
     return entries.create(
