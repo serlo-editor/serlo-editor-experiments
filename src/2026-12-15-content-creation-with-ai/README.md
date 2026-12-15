@@ -15,7 +15,7 @@ Open <http://127.0.0.1:3000>. The server only listens on loopback. `pi` must be 
 3. Click **Mit KI ändern** on the second exercise and ask **„Verwende einen Schokoriegel statt eines Apfels.“**
 4. Open **Element hinzufügen** above that exercise, select **Mit KI hinzufügen**, and ask for a worked example.
 
-Use your OS dictation in the chat field if you want to speak a prompt. Chat edits are applied directly; a whole-worksheet prompt replaces the item list. Generated items support plain paragraphs and single-choice questions. Use the editor to add richer formatting or other exercise types manually. Reloading starts an empty worksheet.
+Use your OS dictation in the chat field if you want to speak a prompt. Chat edits are applied directly; a whole-worksheet prompt replaces the item list. Generated items support plain paragraphs, single-choice questions, multiple-choice questions, and fill-in-the-blank exercises. Use the editor to add richer formatting or other exercise types manually. Reloading starts an empty worksheet.
 
 If Pi or the network is unavailable, stop the server and run:
 
