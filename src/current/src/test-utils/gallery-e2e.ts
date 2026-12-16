@@ -19,6 +19,19 @@ export function testStory(
   })
 }
 
+export async function clickInView(view: Bun.WebView, selector: string) {
+  await view.scrollTo(selector, { timeout: 3000 })
+  await view.click(selector, { timeout: 3000 })
+}
+
+export async function replaceText(view: Bun.WebView, selector: string, text: string) {
+  await clickInView(view, selector)
+  // Bun's Chrome backend does not perform native Select All for Ctrl+A.
+  await view.press("Home")
+  await view.press("End", { modifiers: ["Shift"] })
+  await view.type(text)
+}
+
 export function waitForText(view: Bun.WebView, selector: string, text: string) {
   return waitFor(view, `${query(selector)}?.textContent.includes(${JSON.stringify(text)})`)
 }
@@ -59,7 +72,7 @@ function query(selector: string) {
   return `document.querySelector(${JSON.stringify(selector)})`
 }
 
-async function waitFor(view: Bun.WebView, condition: string) {
+export async function waitFor(view: Bun.WebView, condition: string) {
   for (let attempt = 0; attempt < 50; attempt++) {
     if (await view.evaluate<boolean | undefined>(condition)) return
     await Bun.sleep(100)

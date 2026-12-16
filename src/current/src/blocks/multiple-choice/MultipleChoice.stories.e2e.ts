@@ -24,13 +24,12 @@ testStory(
     const secondAnswer = `${authoring} [aria-label="Antwort 2"]`
     const trash = `${authoring} [aria-label="Antwort 2 löschen"]`
     const right = `${authoring} [aria-label="Antwort 2: Richtig"]`
-    const wrong = `${authoring} [aria-label="Antwort 2: Falsch"]`
     await waitForText(view, authoring, "Aufgabenstellung")
     await waitForText(view, `${authoring} label:has(select)`, "Bearbeitungsmodus")
     await expectNoElement(view, `${authoring} [aria-label="Element bearbeiten"]`)
     await setWidth(view, content, 1000)
     const { width } = await getRect(view, secondAnswer)
-    await clickInView(view, wrong)
+    await clickInView(view, `${authoring} label:has([aria-label="Antwort 2: Falsch"])`)
     await expectElement(view, `${right}:checked`)
     expect((await getRect(view, secondAnswer)).width).toBe(width)
 
@@ -54,7 +53,13 @@ testStory(
     expect(await secondValue()).toBe("4")
 
     await setWidth(view, content, 280)
-    expect(await isBelow(view, right, secondAnswer)).toBe(true)
+    expect(
+      await isBelow(
+        view,
+        `${authoring} label:has([aria-label="Antwort 2: Richtig"])`,
+        secondAnswer,
+      ),
+    ).toBe(true)
   },
 )
 

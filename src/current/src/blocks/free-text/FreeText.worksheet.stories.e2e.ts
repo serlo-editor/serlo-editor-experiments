@@ -2,22 +2,20 @@ import { expect } from "bun:test"
 
 import { EditorMode } from "@editor/editor"
 import {
+  clickInView as click,
   expectElement,
   expectNoElement,
   testStory,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
+import { insertElement } from "../worksheet/worksheet-e2e"
+
 const story = "blocks/worksheet/Worksheet"
 const content = "[data-editor-story-content]"
 const author = `${content} [aria-label="Inhalt bearbeiten"]`
 const preview = `${content} [aria-label="Lernvorschau"]`
 const essay = '[data-id="essay-answer"]'
-
-async function click(view: Parameters<Parameters<typeof testStory>[2]>[0], selector: string) {
-  await view.scrollTo(selector, { block: "center" })
-  await view.click(selector)
-}
 
 testStory(
   `${story}/MixedFreeText`,
@@ -57,8 +55,7 @@ testStory(
     await click(view, `${preview} ${essay} button`)
     await waitForText(view, `${preview} ${essay} [role=status]`, "Danke für deine Antwort!")
     await expectElement(view, `${copy} textarea:not([readonly])`)
-    await click(view, `${author} button[popovertarget]:has(svg.lucide-plus)`)
-    await click(view, `${author} [aria-label="Element auswählen"] button:nth-child(7)`)
+    await insertElement(view, `${author} button[popovertarget]:has(svg.lucide-plus)`, "Freitext")
     expect(
       await view.evaluate<number>(
         `document.querySelectorAll(${JSON.stringify(`${author} input[type=number]`)}).length`,

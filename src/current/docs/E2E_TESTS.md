@@ -12,7 +12,7 @@ Place each test beside its story, replacing `.stories.tsx` with `.stories.e2e.ts
 
 Use `bun:test` and [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-e2e.ts), not Happy DOM or the Playwright API. `testStory(storyId, name, async (view) => { … })` opens a fresh Chrome `Bun.WebView`, waits for the story to render and closes the view after the test. The gallery server is shared; never start or stop it in a test file.
 
-- Interact with `view.click()`.
+- Interact with `view.click()`. Use `clickInView(view, selector)` when the target may be off-screen: Bun's selector click does not scroll it into view. Use `replaceText(view, selector, text)` to overwrite a single-line field.
 - Wait for asynchronous content with `waitForText(view, selector, text)`.
 - Assert immediate DOM state with `expectElement(view, selector)` or `expectNoElement(view, selector)`. Use CSS selectors like `:focus` and `:checked` to express state.
 - Use `setWidth(view, selector, width)` for container-width tests (pixels), `getRect(view, selector)` and `isBelow(view, selector, reference)` for layout, and `getStyle(view, selector, property)` for computed CSS values.

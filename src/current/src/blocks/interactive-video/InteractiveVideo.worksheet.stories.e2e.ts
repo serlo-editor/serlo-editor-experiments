@@ -1,21 +1,20 @@
 import { expect } from "bun:test"
 
 import {
+  clickInView as click,
   expectElement,
   expectNoElement,
   testStory,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
+import { insertElement } from "../worksheet/worksheet-e2e"
+import { loadVideo } from "./video-e2e"
+
 const story = "blocks/worksheet/Worksheet"
 const content = "[data-editor-story-content]"
 const author = `${content} [aria-label="Inhalt bearbeiten"]`
 const preview = `${content} [aria-label="Lernvorschau"]`
-
-async function click(view: Bun.WebView, selector: string) {
-  await view.scrollTo(selector, { block: "center" })
-  await view.click(selector)
-}
 
 testStory(
   `${story}/MixedVideo`,
@@ -23,7 +22,7 @@ testStory(
   async (view) => {
     const video = `${content} [data-id="video-one"]`
     const prime = `${content} [data-id="prime-exercise"]`
-    await waitForText(view, video, "Interaktives Video")
+    await loadVideo(view, `${video} video`)
     await click(view, `${video} [aria-label="Pflichtfrage bei 0:03"]`)
     await click(view, `${video} [role="dialog"] label:has(input[value="required-seven"])`)
     await click(view, `${video} [data-child-id="video-one-required"] > div > button`)
@@ -41,6 +40,8 @@ testStory(
   async (view) => {
     const first = `${content} [data-id="video-one"]`
     const second = `${content} [data-id="video-two"]`
+    await loadVideo(view, `${first} video`)
+    await loadVideo(view, `${second} video`)
     await waitForText(view, first, "0 von 3 Aufgaben abgeschlossen")
     await waitForText(view, second, "0 von 1 Aufgaben abgeschlossen")
     await click(view, `${second} [aria-label="Zweites Video bei 0:02"]`)
@@ -78,13 +79,20 @@ testStory(
     expect(childIds).toHaveLength(2)
     expect(new Set(childIds).size).toBe(2)
     const original = `${preview} [data-id="video-one"]`
+    await loadVideo(view, `${original} video`)
     await click(view, `${original} [aria-label="Optionaler Halt bei 0:01"]`)
     await click(view, `${original} [role="dialog"] label:has(input[value="optional-five"])`)
     await click(view, `${original} [data-child-id="video-one-optional"] > div > button`)
     await waitForText(view, original, "1 von 3 Aufgaben abgeschlossen")
     await waitForText(view, `${preview} [data-id="${copyId}"]`, "0 von 3 Aufgaben abgeschlossen")
-    await click(view, `${author} button[popovertarget]:has(svg.lucide-plus)`)
-    await click(view, `${author} [aria-label="Element auswählen"] button:last-of-type`)
-    await expectElement(view, `${author} [data-id]:has(input[type=url])`)
+    await insertElement(
+      view,
+      `${author} button[popovertarget]:has(svg.lucide-plus)`,
+      "Interaktives Video",
+    )
+    await expectElement(
+      view,
+      `${author} [data-id]:has(input[type=url]):not([data-id="video-one"], [data-id="${copyId}"])`,
+    )
   },
 )

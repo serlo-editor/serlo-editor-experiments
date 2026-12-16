@@ -12,6 +12,8 @@ import {
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
+import { insertElement } from "./worksheet-e2e"
+
 const story = "blocks/worksheet/Worksheet"
 const content = "[data-editor-story-content]"
 const intro = `${content} [data-id=prime-introduction]`
@@ -34,8 +36,7 @@ testStory(`${story}/TextOnly`, "adding an exercise reveals the saved policy", as
   await expectNoElement(view, mode)
   await expectNoElement(view, `${preview} footer`)
 
-  await view.click(`${authoring} button[popovertarget]:has(svg.lucide-plus)`)
-  await view.click(`${authoring} [aria-label="Element auswählen"]:popover-open button:last-child`)
+  await insertElement(view, `${authoring} button[popovertarget]:has(svg.lucide-plus)`, "Lückentext")
   await waitForText(view, `${authoring} section`, "Lückentext")
   await expectElement(view, `${authoring} [aria-label="Lückentext bearbeiten"]:focus`)
   await expectElement(view, `${mode} option[value=limited]:checked`)

@@ -1,8 +1,10 @@
 import { expect } from "bun:test"
 
 import {
+  clickInView,
   expectElement,
   expectNoElement,
+  replaceText,
   testStory,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
@@ -12,16 +14,6 @@ const content = "[data-editor-story-content]"
 const author = `${content} [aria-label="Inhalt bearbeiten"]`
 const preview = `${content} [aria-label="Lernvorschau"]`
 
-async function enter(
-  view: Parameters<Parameters<typeof testStory>[2]>[0],
-  selector: string,
-  value: string,
-) {
-  await view.click(selector)
-  await view.press("ControlOrMeta+A")
-  await view.type(value)
-}
-
 testStory(
   `${story}/Authoring`,
   "authors edit accepted variants and preview does not expose them",
@@ -30,12 +22,12 @@ testStory(
     await expectElement(view, `${author} [role=textbox]`)
     await expectElement(view, `${author} input[aria-label="Richtige Antwort 1"]`)
     await expectNoElement(view, `${preview} [aria-label="Richtige Antwort 1"]`)
-    await view.click(`${author} fieldset button:has(svg.lucide-plus)`)
+    await clickInView(view, `${author} fieldset button:has(svg.lucide-plus)`)
     await expectElement(view, `${author} input[aria-label="Richtige Antwort 4"]:focus`)
     await view.type("San José, Costa Rica")
-    await view.click(`${author} button[aria-label="Richtige Antwort 4 löschen"]`)
+    await clickInView(view, `${author} button[aria-label="Richtige Antwort 4 löschen"]`)
     await expectNoElement(view, `${author} input[aria-label="Richtige Antwort 4"]`)
-    await view.click(`${author} fieldset button:not(:has(svg))`)
+    await clickInView(view, `${author} fieldset button:not(:has(svg))`)
     expect(
       await view.evaluate<string>(
         `document.querySelector(${JSON.stringify(`${author} input[aria-label="Richtige Antwort 4"]`)}).value`,
@@ -53,18 +45,18 @@ testStory(
     await waitForText(view, content, "Wie heißt die Hauptstadt von Costa Rica?")
     await expectElement(view, `${action}:disabled`)
     await expectNoElement(view, `${content} input[aria-label^="Richtige Antwort"]`)
-    await enter(view, field, "San Juan")
-    await view.click(action)
+    await replaceText(view, field, "San Juan")
+    await clickInView(view, action)
     await waitForText(
       view,
       `${content} section [role=status]`,
       "Das stimmt leider noch nicht ganz.",
     )
     await expectElement(view, `${field}[readonly]`)
-    await view.click(action)
+    await clickInView(view, action)
     await expectElement(view, `${field}:not([readonly])`)
-    await enter(view, field, "  SAN   JOSE  ")
-    await view.click(action)
+    await replaceText(view, field, "  SAN   JOSE  ")
+    await clickInView(view, action)
     await waitForText(view, `${content} section [role=status]`, "Genau richtig!")
     await expectElement(view, `${field}[readonly]`)
   },

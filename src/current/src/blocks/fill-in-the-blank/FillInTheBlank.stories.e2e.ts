@@ -49,8 +49,10 @@ testStory(
       ),
     ).toBe("rgb(244, 244, 255)")
     await expectElement(view, `${preview} ${gap(3)}`)
-    await selectWord()
-    await view.press("Home")
+    await click(textbox)
+    await view.evaluate(
+      `getSelection().collapse(document.querySelector(${JSON.stringify(`${textbox} p`)}), 0)`,
+    )
     await view.type("Heute: ")
     await waitForText(view, `${preview} p:has(input)`, "Heute: Die")
 

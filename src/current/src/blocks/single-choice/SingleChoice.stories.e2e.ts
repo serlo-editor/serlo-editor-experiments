@@ -2,6 +2,7 @@ import { expect } from "bun:test"
 
 import { EditorMode } from "@editor/editor"
 import {
+  clickInView,
   expectElement,
   expectNoElement,
   isBelow,
@@ -20,11 +21,13 @@ testStory(
   "marking and restoring options preserves one solution",
   async (view) => {
     const mark = (row: number) => `${authoring} li:nth-child(${row}) input[type=radio]`
+    const markLabel = (row: number) =>
+      `${authoring} li:nth-child(${row}) label:has(input[type=radio])`
     const remove = (row: number) => `${authoring} [aria-label="Antwort ${row} löschen"]`
     const action = `${preview} footer button`
     await setWidth(view, content, 1000)
     await expectElement(view, `${mark(2)}:checked`)
-    await clickInView(view, mark(1))
+    await clickInView(view, markLabel(1))
     await expectElement(view, `${mark(1)}[aria-label="Antwort 1: Richtig"]:checked`)
     await expectElement(view, `${mark(2)}[aria-label="Antwort 2: Falsch"]:not(:checked)`)
 
@@ -32,7 +35,7 @@ testStory(
     await clickInView(view, `${preview} label:has(input[value=five])`)
     await expectElement(view, `${preview} input[value=five]:checked`)
     await expectElement(view, `${action}:disabled`)
-    await clickInView(view, mark(1))
+    await clickInView(view, `${markLabel(1)}:has(input:not(:checked))`)
     const undo = `${authoring} fieldset button:last-child:not(:has(svg))`
     await clickInView(view, undo)
     await expectElement(view, `${mark(1)}[aria-label="Antwort 1: Falsch"]:not(:checked)`)
@@ -45,7 +48,7 @@ testStory(
     await view.type("6")
     await waitForText(view, `${preview} label:has(input[type=radio]):last-child`, "6")
     await setWidth(view, content, 280)
-    expect(await isBelow(view, mark(1), `${authoring} [aria-label="Antwort 1"]`)).toBe(true)
+    expect(await isBelow(view, markLabel(1), `${authoring} [aria-label="Antwort 1"]`)).toBe(true)
   },
 )
 
@@ -103,8 +106,3 @@ testStory(
     await expectNoElement(view, comment)
   },
 )
-
-async function clickInView(view: Bun.WebView, selector: string) {
-  await view.scrollTo(selector, { block: "center" })
-  await view.click(selector)
-}
