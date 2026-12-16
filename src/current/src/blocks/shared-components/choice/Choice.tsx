@@ -1,8 +1,9 @@
 import { useEditor } from "@editor/editor"
 import { array, boolean, object, richText, string, type StoredValueOf } from "@editor/schema"
-import { Plus, Trash2 } from "lucide-react"
+import { Circle, CircleCheck, Plus, Square, SquareCheck, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
+import { ExerciseBadge } from "../exercise-badge/ExerciseBadge.tsx"
 import { ExerciseComment, exerciseComment } from "../exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../rich-text-field/definition.ts"
 import { RichTextField } from "../rich-text-field/RichTextField.tsx"
@@ -46,12 +47,11 @@ export function ChoiceLearner({
   const title = useId()
   return (
     <section className={styles.learner} aria-labelledby={title}>
-      <p id={title} className={styles.pill}>
-        {single ? "Single Choice" : "Multiple Choice"}
-      </p>
-      <p className={styles.hint}>
-        {single ? "Wähle die passende Antwort aus." : "Wähle alle passenden Antworten aus."}
-      </p>
+      <ExerciseBadge
+        id={title}
+        label={single ? "Single Choice" : "Multiple Choice"}
+        help={single ? "Wähle die passende Antwort aus." : "Wähle alle passenden Antworten aus."}
+      />
       {task.getEditor().state.doc.textContent.trim() && (
         <div className={styles.prompt}>
           <RichTextField value={task} mode="view" />
@@ -88,8 +88,8 @@ export function ChoiceLearner({
       <p role="status" className={styles.result}>
         {automaticFeedback &&
           (automaticFeedback.correct
-            ? "Genau richtig!"
-            : "Deine Auswahl ist noch nicht ganz richtig.")}
+            ? "🥳 Genau richtig!"
+            : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
       <ExerciseComment comment={comment} start={startFeedback} />
     </section>
@@ -145,12 +145,12 @@ export function ChoiceAuthoring({
 
   return (
     <section className={styles.author} aria-labelledby={title}>
-      <p className={styles.type} id={title}>
-        {single ? "Single Choice" : "Multiple Choice"}
-      </p>
-      <p className={styles.hint}>
-        {single ? "Genau eine Antwort ist richtig." : "Mehrere Antworten können richtig sein."}
-      </p>
+      <ExerciseBadge
+        id={title}
+        authoring
+        label={single ? "Single Choice" : "Multiple Choice"}
+        help={single ? "Genau eine Antwort ist richtig." : "Mehrere Antworten können richtig sein."}
+      />
       <div role="group" aria-labelledby={taskLabel}>
         <h3 className={styles.fieldLabel} id={taskLabel}>
           Aufgabenstellung
@@ -196,6 +196,7 @@ export function ChoiceAuthoring({
                 <div className={styles.correctnessSlot}>
                   <label className={styles.correctness}>
                     <input
+                      className={styles.visuallyHidden}
                       type={single ? "radio" : "checkbox"}
                       name={single ? title : undefined}
                       aria-label={`Antwort ${index + 1}: ${correct ? "Richtig" : "Falsch"}`}
@@ -205,6 +206,17 @@ export function ChoiceAuthoring({
                         else option.correct.set(event.currentTarget.checked)
                       }}
                     />
+                    {single ? (
+                      correct ? (
+                        <CircleCheck aria-hidden="true" />
+                      ) : (
+                        <Circle aria-hidden="true" />
+                      )
+                    ) : correct ? (
+                      <SquareCheck aria-hidden="true" />
+                    ) : (
+                      <Square aria-hidden="true" />
+                    )}
                     {correct ? "Richtig" : "Falsch"}
                   </label>
                 </div>

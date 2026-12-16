@@ -56,13 +56,13 @@ for (const variant of ["OneExercise", "Mixed"]) {
 
     if (variant === "Mixed") {
       expect(await isBelow(view, exercise, intro)).toBe(true)
-      expect(await getStyle(view, exercise, "border-top-width")).toBe("1px")
+      expect(await getStyle(view, exercise, "border-top-width")).toBe("0px")
     }
 
     await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
     const card = `${authoring} [data-id=prime-exercise]`
     await waitForText(view, card, "Aufgabenstellung")
-    expect(await getStyle(view, card, "border-right-width")).toBe("1px")
+    expect(await getStyle(view, card, "border-right-width")).toBe("0px")
   })
 }
 
@@ -96,11 +96,7 @@ testStory(
     await waitForText(view, `${action}:focus`, "Weiter bearbeiten")
     await waitForText(view, status, "Deine Antworten wurden überprüft.")
     expect(await getStyle(view, footer, "background-color")).toBe("rgb(241, 252, 233)")
-    await waitForText(
-      view,
-      `${exercise} [role=status]`,
-      "Deine Auswahl ist noch nicht ganz richtig.",
-    )
+    await waitForText(view, `${exercise} [role=status]`, "🐸 Das stimmt leider noch nicht ganz.")
     await expectNoElement(view, `${inputs}:enabled`)
 
     await view.press("Enter")
@@ -300,7 +296,7 @@ testStory(
 
     await click(`${choice} label:first-of-type`)
     await click(action)
-    await waitForText(view, `${choice} [role=status]`, "Deine Auswahl ist noch nicht ganz richtig.")
+    await waitForText(view, `${choice} [role=status]`, "🐸 Das stimmt leider noch nicht ganz.")
     await click(action)
     await waitForText(view, action, "Überprüfen")
     await click(action)

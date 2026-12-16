@@ -7,35 +7,46 @@ export const imageExercise = {
   type: "image-drag-and-drop",
   task: {
     type: "doc",
-    content: [{ type: "paragraph", content: [{ type: "text", text: "Ordne die Formen zu." }] }],
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Welche Himmelskörper sind Planeten oder ein Stern? Ordne sie zu.",
+          },
+        ],
+      },
+    ],
   },
-  image: new URL("./fixture.svg", import.meta.url).href,
+  image:
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Solar_system.jpg/960px-Solar_system.jpg",
   zonesVisible: true,
   zones: [
     {
-      id: "circle",
-      title: "Kreis",
+      id: "planets",
+      title: "Planeten",
       x: 12,
-      y: 18,
+      y: 75,
       width: 30,
-      height: 45,
+      height: 20,
       answers: [
-        { id: "orange", text: "Orange" },
-        { id: "round", text: "Rund" },
+        { id: "earth", text: "Erde" },
+        { id: "jupiter", text: "Jupiter" },
       ],
     },
     {
-      id: "square",
-      title: "Quadrat",
+      id: "star",
+      title: "Stern",
       x: 53,
-      y: 16,
+      y: 75,
       width: 35,
-      height: 50,
-      answers: [{ id: "green", text: "Grün" }],
+      height: 20,
+      answers: [{ id: "sun", text: "Sonne" }],
     },
   ],
   distractors: [
-    { id: "extra", text: "Eckig" },
-    { id: "duplicate", text: "Orange" },
+    { id: "moon", text: "Mond" },
+    { id: "pluto", text: "Pluto" },
   ],
 } satisfies SnapshotOf<typeof ImageDragAndDrop>

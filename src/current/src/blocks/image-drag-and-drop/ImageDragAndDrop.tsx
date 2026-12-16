@@ -13,6 +13,7 @@ import {
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useRef, useState, type DragEvent, type PointerEvent } from "react"
 
+import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
   ExerciseComment,
   exerciseComment,
@@ -246,15 +247,23 @@ function Authoring({ unit }: { unit: Unit }) {
   }
   return (
     <section aria-labelledby={title} className={styles.exercise}>
-      <p id={title} className={styles.type}>
-        Drag & Drop Bild
-      </p>
+      <ExerciseBadge
+        id={title}
+        authoring
+        label="Drag & Drop Bild"
+        help="Lernende ziehen Antworten auf Zonen im Bild."
+      />
       <h3>Aufgabenstellung</h3>
       <RichTextField value={unit.task} mode="edit" />
       <label className={styles.field}>
-        Bild-URL (leer für eine freie Fläche)
+        Bild
+        <span className={styles.hint}>
+          Link zu einem Bild. Ohne Bild wird eine leere Fläche verwendet.
+        </span>
         <input
           type="url"
+          aria-label="Link zum Bild"
+          placeholder="https://…"
           value={unit.image.get()}
           onChange={(event) => unit.image.set(event.currentTarget.value)}
         />
@@ -274,7 +283,7 @@ function Authoring({ unit }: { unit: Unit }) {
       </label>
       <div
         ref={canvas}
-        className={styles.canvas}
+        className={`${styles.canvas} ${styles.editorCanvas}`}
         onPointerDown={(event) => begin(event)}
         onPointerMove={move}
         onPointerUp={finish}
@@ -283,8 +292,10 @@ function Authoring({ unit }: { unit: Unit }) {
           setDraft(undefined)
         }}
       >
-        {unit.image.get() && (
+        {unit.image.get() ? (
           <img className={styles.image} src={unit.image.get()} alt="" draggable={false} />
+        ) : (
+          <div className={styles.blank} />
         )}
         {zones.map((zone, index) => (
           <button
@@ -299,7 +310,10 @@ function Authoring({ unit }: { unit: Unit }) {
             onClick={() => select(zone.id.get())}
             aria-label={`Zone ${index + 1} ${zone.title.get()} bearbeiten`}
           >
-            {index + 1} · {zone.title.get()}
+            <span className={styles.zoneLabel}>
+              {index + 1}
+              {zone.title.get() ? ` · ${zone.title.get()}` : ""}
+            </span>
           </button>
         ))}
         {gesture.current?.kind === "draw" && draft && (
@@ -313,16 +327,28 @@ function Authoring({ unit }: { unit: Unit }) {
       >
         <Plus size={18} /> Zone hinzufügen
       </button>
-      {selected && (
+      {selected ? (
         <div className={styles.panel} key={selected.id.get()}>
-          <h3>Zone {zones.indexOf(selected) + 1} bearbeiten</h3>
-          <label className={styles.field}>
-            Titel
+          <div className={styles.panelHeader}>
+            <span className={styles.zoneNumber}>{zones.indexOf(selected) + 1}</span>
             <input
+              aria-label="Titel der Zone"
+              placeholder="Titel der Zone (optional)"
               value={selected.title.get()}
               onChange={(event) => selected.title.set(event.currentTarget.value)}
             />
-          </label>
+            <button
+              type="button"
+              aria-label="Zone löschen"
+              title="Zone löschen"
+              onClick={() => {
+                unit.zones.remove(zones.indexOf(selected))
+                select(undefined)
+              }}
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
           <div className={styles.coordinates}>
             {(["x", "y", "width", "height"] as const).map((field) => (
               <label key={field}>
@@ -394,16 +420,9 @@ function Authoring({ unit }: { unit: Unit }) {
               Neue Antwort hinzufügen
             </button>
           </fieldset>
-          <button
-            type="button"
-            onClick={() => {
-              unit.zones.remove(zones.indexOf(selected))
-              select(undefined)
-            }}
-          >
-            Zone löschen
-          </button>
         </div>
+      ) : (
+        <p className={styles.hint}>Wähle eine Zone aus, um ihre Antworten zu bearbeiten.</p>
       )}
       <fieldset className={styles.panel}>
         <legend>Zusätzliche Antworten</legend>
@@ -470,6 +489,23 @@ function Learner({
     onChange(next)
     setPicked(undefined)
   }
+  function unplaceFromPool(event: DragEvent) {
+    event.preventDefault()
+    try {
+      const payload: unknown = JSON.parse(event.dataTransfer.getData(dragType))
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "exerciseId" in payload &&
+        "chipId" in payload &&
+        payload.exerciseId === unit.id &&
+        typeof payload.chipId === "string"
+      )
+        place(payload.chipId)
+    } catch {
+      /* Ignore unrelated drops. */
+    }
+  }
   function startDrag(event: DragEvent, chipId: string) {
     event.dataTransfer.setData(dragType, JSON.stringify({ exerciseId: unit.id, chipId }))
     event.dataTransfer.effectAllowed = "move"
@@ -493,9 +529,11 @@ function Learner({
   }
   return (
     <section aria-labelledby={title} className={styles.exercise}>
-      <p className={styles.pill} id={title}>
-        Drag & Drop Bild
-      </p>
+      <ExerciseBadge
+        id={title}
+        label="Drag & Drop Bild"
+        help="Ziehe die Antworten auf die passenden Stellen."
+      />
       <p className={styles.hint}>
         Wähle eine Antwort und danach eine Zone, oder ziehe sie dorthin. Entferne Antworten mit
         „Zurücklegen“.
@@ -506,12 +544,17 @@ function Learner({
         </div>
       )}
       <div className={styles.canvas}>
-        {unit.image.get() && <img className={styles.image} src={unit.image.get()} alt="" />}
+        {unit.image.get() ? (
+          <img className={styles.image} src={unit.image.get()} alt="" draggable={false} />
+        ) : (
+          <div className={styles.blank} />
+        )}
         {zones.map((zone, index) => (
           <div
             key={zone.id}
             className={styles.target}
             data-visible={unit.zonesVisible.get()}
+            data-targetable={Boolean(picked)}
             data-result={automaticFeedback?.results.get(zone.id)}
             style={zoneStyle(zone)}
             onDragOver={
@@ -531,42 +574,43 @@ function Learner({
               aria-label={`Zone ${index + 1}${zone.title ? `: ${zone.title}` : ""}`}
               aria-pressed={Boolean(picked)}
             >
-              {unit.zonesVisible.get() ? zone.title || `Zone ${index + 1}` : `${index + 1}`}
+              {unit.zonesVisible.get() && zone.title && (
+                <span className={styles.targetTitle}>{zone.title}</span>
+              )}
+              {picked && <span className={styles.srOnly}>Antwort hier ablegen</span>}
             </button>
+            {chips
+              .filter(({ id }) => valid[id] === zone.id)
+              .map((chip) => (
+                <button
+                  key={chip.id}
+                  className={styles.placedChip}
+                  type="button"
+                  disabled={!onChange}
+                  draggable={Boolean(onChange)}
+                  onDragStart={(event) => startDrag(event, chip.id)}
+                  onClick={() => place(chip.id)}
+                  aria-label={`${chip.text} aus Zone ${index + 1} zurücklegen`}
+                >
+                  {chip.text}
+                </button>
+              ))}
           </div>
         ))}
       </div>
-      <div className={styles.placements}>
-        {zones.map((zone, index) => (
-          <div key={zone.id} className={styles.placement}>
-            <strong>
-              Zone {index + 1}
-              {zone.title ? `: ${zone.title}` : ""}
-            </strong>
-            {automaticFeedback && (
-              <span role="status">{automaticFeedback.results.get(zone.id)}</span>
-            )}
-            <div className={styles.chips}>
-              {chips
-                .filter(({ id }) => valid[id] === zone.id)
-                .map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    disabled={!onChange}
-                    draggable={Boolean(onChange)}
-                    onDragStart={(event) => startDrag(event, chip.id)}
-                    onClick={() => place(chip.id)}
-                    aria-label={`${chip.text} aus Zone ${index + 1} zurücklegen`}
-                  >
-                    {chip.text} ×
-                  </button>
-                ))}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div role="group" aria-label="Antworten" className={styles.pool}>
+      <div
+        role="group"
+        aria-label="Antworten"
+        className={styles.pool}
+        onDragOver={
+          onChange
+            ? (event) => {
+                if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
+              }
+            : undefined
+        }
+        onDrop={onChange ? unplaceFromPool : undefined}
+      >
         {chips.map((chip) => (
           <button
             key={chip.id}

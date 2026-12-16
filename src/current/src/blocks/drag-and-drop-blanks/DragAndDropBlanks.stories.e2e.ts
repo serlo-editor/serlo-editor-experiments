@@ -14,18 +14,20 @@ testStory(
   `${story}/Authoring`,
   "authors edit distractors while the learner preview stays isolated",
   async (view) => {
-    await waitForText(view, `${author} fieldset`, "Zusätzliche Antworten")
-    await view.click(`${author} button:has(svg.lucide-plus)`)
-    await view.click(`${author} input[aria-label="Zusätzliche Antwort 3"]`)
+    await waitForText(view, `${author} fieldset`, "Falsche Antworten")
+    await view.click(`${author} input[aria-label="Falsche Antwort"]`)
     await view.type("Maus")
+    await view.click(`${author} button[aria-label="Antwort hinzufügen"]`)
     await waitForText(view, `${preview} [role="group"][aria-label="Antworten"]`, "Maus")
-    await view.click(`${author} button[aria-label="Zusätzliche Antwort 3 löschen"]`)
+    await view.click(`${author} button[aria-label="Maus entfernen"]`)
     expect(
       await view.evaluate<boolean>(
         `[...document.querySelectorAll(${JSON.stringify(`${preview} [role="group"][aria-label="Antworten"] button`)})].some(button => button.textContent === "Maus")`,
       ),
     ).toBe(false)
-    await view.click(`${author} fieldset button:not(:has(svg))`)
+    await view.click(`${author} input[aria-label="Falsche Antwort"]`)
+    await view.type("Maus")
+    await view.click(`${author} button[aria-label="Antwort hinzufügen"]`)
     await waitForText(view, `${preview} [role="group"][aria-label="Antworten"]`, "Maus")
     await view.click(`${preview} [role="group"][aria-label="Antworten"] button:not([hidden])`)
     expect(
@@ -48,9 +50,13 @@ testStory(
     expect(
       await view.evaluate<string>(`document.querySelector(${JSON.stringify(gap(1))}).value`),
     ).toBe("")
-    await view.click(`${content} [role="group"][aria-label="Antworten"] button:not([hidden])`)
+    await view.evaluate(
+      `[...document.querySelectorAll(${JSON.stringify(`${content} [role="group"][aria-label="Antworten"] button:not([hidden])`)})].find(button => button.textContent === "Hund").click()`,
+    )
     await expectElement(view, `${action}:enabled`)
-    await view.click(`${content} [role="group"][aria-label="Antworten"] button:not([hidden])`)
+    await view.evaluate(
+      `[...document.querySelectorAll(${JSON.stringify(`${content} [role="group"][aria-label="Antworten"] button:not([hidden])`)})].find(button => button.textContent === "Hund").click()`,
+    )
     await view.click(action)
     await waitForText(view, `${content} [role="status"]`, "Genau richtig!")
     await view.click(`[data-story-mode="${EditorMode.GivingFeedback}"]`)

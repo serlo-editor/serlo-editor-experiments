@@ -56,15 +56,20 @@ function Authoring({ content }: { content: StoredValueOf<typeof gapText> }) {
   const title = useId()
   return (
     <section aria-labelledby={title}>
-      <p className={styles.type} id={title}>
+      <span className={styles.authoringBadge} id={title}>
         Lückentext
-      </p>
-      <p className={styles.hint}>
-        Wähle Text innerhalb eines Absatzes aus und klicke auf „Lücke“, um eine Lücke zu markieren
-        oder zu entfernen.
-      </p>
-      <h3 className={styles.fieldLabel}>Lückentext bearbeiten</h3>
-      <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
+        <span
+          className={styles.badgeHelp}
+          role="img"
+          aria-label="Markiere Wörter als Lücken mit der Lücken-Funktion."
+          title="Markiere Wörter als Lücken mit der Lücken-Funktion."
+        >
+          ?
+        </span>
+      </span>
+      <div className={styles.authoringField}>
+        <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
+      </div>
     </section>
   )
 }
@@ -93,10 +98,18 @@ function Learner({
 
   return (
     <section aria-labelledby={title}>
-      <p className={styles.pill} id={title}>
+      <span className={styles.badge} id={title}>
         Lückentext
-      </p>
-      <p className={styles.hint}>Tippe die passenden Antworten in die Lücken.</p>
+        <span
+          className={styles.badgeHelp}
+          role="img"
+          aria-label="Tippe die richtigen Antworten in die Lücken."
+          title="Tippe die richtigen Antworten in die Lücken."
+        >
+          ?
+        </span>
+      </span>
+      <p className={styles.instructions}>Tippe die richtigen Antworten in die Lücken</p>
       <div className={styles.prompt}>
         <RichTextWithGaps
           doc={doc}
@@ -134,8 +147,8 @@ function Learner({
       <p role="status" className={styles.result}>
         {automaticFeedback &&
           (automaticFeedback.correct
-            ? "Genau richtig!"
-            : "Deine Antworten sind noch nicht ganz richtig.")}
+            ? "🥳 Genau richtig!"
+            : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
       <ExerciseComment comment={comment} start={startFeedback} />
     </section>

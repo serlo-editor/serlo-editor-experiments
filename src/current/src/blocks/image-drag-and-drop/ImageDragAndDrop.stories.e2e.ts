@@ -12,16 +12,16 @@ testStory(
   `${story}/Authoring`,
   "authors edit zones by keyboard and preview remains isolated",
   async (view) => {
-    await view.click(`${author} button[aria-label="Zone 1 Kreis bearbeiten"]`)
+    await view.click(`${author} button[aria-label="Zone 1 Planeten bearbeiten"]`)
     await view.click(`${author} input[type="number"]`)
     await view.press("ControlOrMeta+A")
     await view.type("22")
     const left = await view.evaluate<string>(
-      `document.querySelector(${JSON.stringify(`${preview} button[aria-label="Zone 1: Kreis"]`)}).parentElement.style.left`,
+      `document.querySelector(${JSON.stringify(`${preview} button[aria-label="Zone 1: Planeten"]`)}).parentElement.style.left`,
     )
     expect(left).toBe("22%")
     await view.click(`${preview} [aria-label="Antworten"] button:first-child`)
-    await view.click(`${preview} button[aria-label="Zone 1: Kreis"]`)
+    await view.click(`${preview} button[aria-label="Zone 1: Planeten"]`)
     await view.click(`[data-story-mode="${EditorMode.Answering}"]`)
     await expectElement(
       view,
@@ -36,18 +36,18 @@ testStory(
   async (view) => {
     await expectElement(view, `${content} footer button:disabled`)
     for (const [index, zone] of [
-      [1, "Kreis"],
-      [2, "Kreis"],
-      [3, "Quadrat"],
+      [1, "1: Planeten"],
+      [2, "1: Planeten"],
+      [3, "2: Stern"],
     ] as const) {
       await view.click(`${content} [aria-label="Antworten"] button:nth-child(${index})`)
-      await view.click(`${content} button[aria-label="Zone ${zone === "Kreis" ? 1 : 2}: ${zone}"]`)
+      await view.click(`${content} button[aria-label="Zone ${zone}"]`)
     }
     await expectElement(view, `${content} footer button:enabled`)
     await view.click(`${content} footer button`)
     await waitForText(view, `${content} section > p[role="status"]`, "Genau richtig!")
     await view.click(`[data-story-mode="${EditorMode.GivingFeedback}"]`)
-    await expectElement(view, `${content} button[aria-label="Zone 1: Kreis"]:disabled`)
+    await expectElement(view, `${content} button[aria-label="Zone 1: Planeten"]:disabled`)
   },
 )
 
@@ -61,7 +61,7 @@ testStory(
       canvasLeft: number
       canvasWidth: number
     }>(
-      `(() => { const target = document.querySelector(${JSON.stringify(`${content} button[aria-label="Zone 1: Kreis"]`)}).parentElement.getBoundingClientRect(); const canvas = document.querySelector(${JSON.stringify(`${content} button[aria-label="Zone 1: Kreis"]`)}).parentElement.parentElement.getBoundingClientRect(); return { targetLeft: target.left, canvasLeft: canvas.left, canvasWidth: canvas.width } })()`,
+      `(() => { const target = document.querySelector(${JSON.stringify(`${content} button[aria-label="Zone 1: Planeten"]`)}).parentElement.getBoundingClientRect(); const canvas = document.querySelector(${JSON.stringify(`${content} button[aria-label="Zone 1: Planeten"]`)}).parentElement.parentElement.getBoundingClientRect(); return { targetLeft: target.left, canvasLeft: canvas.left, canvasWidth: canvas.width } })()`,
     )
     expect((bounds.targetLeft - bounds.canvasLeft) / bounds.canvasWidth).toBeCloseTo(0.12, 1)
   },

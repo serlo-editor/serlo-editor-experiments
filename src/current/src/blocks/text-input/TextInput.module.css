@@ -9,11 +9,27 @@
   margin: 0;
 }
 .type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   color: var(--color-accent);
   font-size: 0.85rem;
   font-weight: 500;
 }
+.help {
+  display: inline-grid;
+  width: 0.85rem;
+  height: 0.85rem;
+  font-size: 0.65rem;
+  line-height: 1;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
 .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   width: fit-content;
   padding: 0.15rem 0.65rem;
   border: 1px solid #b9b9bd;
@@ -58,9 +74,11 @@
   border: 1px solid var(--color-border-emphasized);
   border-radius: 12px;
   background: var(--color-surface);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
 }
 .row:focus-within {
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
 }
 .row input {
   flex: 1;
@@ -119,12 +137,13 @@
   margin-top: 1.5rem;
   border: 1px solid var(--color-border-emphasized);
   border-radius: 12px;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
 }
 .response input {
   display: block;
   width: 100%;
   min-height: 48px;
-  padding: 0.5rem 0.75rem;
+  padding: 0.6rem 1rem;
   font: inherit;
   color: inherit;
   background: transparent;

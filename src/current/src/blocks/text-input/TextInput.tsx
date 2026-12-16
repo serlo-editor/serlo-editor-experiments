@@ -96,6 +96,14 @@ function Authoring({
     <section aria-labelledby={title} className={styles.author}>
       <p className={styles.type} id={title}>
         Texteingabe
+        <span
+          className={styles.help}
+          role="img"
+          aria-label="Lernende tippen ihre Antwort ein."
+          title="Lernende tippen ihre Antwort ein."
+        >
+          ?
+        </span>
       </p>
       <div role="group" aria-labelledby={taskLabel} className={styles.group}>
         <h3 id={taskLabel} className={styles.fieldLabel}>
@@ -106,8 +114,8 @@ function Authoring({
       <fieldset className={styles.answers}>
         <legend className={styles.fieldLabel}>Richtige Antworten</legend>
         <p className={styles.hint}>
-          Jede Antwort wird akzeptiert. Groß- und Kleinschreibung sowie mehrfache und äußere
-          Leerzeichen zählen nicht. Leere Antworten werden ignoriert.
+          Jede dieser Eingaben wird als richtig gewertet. Groß- und Kleinschreibung zählt nicht.
+          Mehrfache und äußere Leerzeichen werden ignoriert.
         </p>
         <ul className={styles.rows}>
           {answers.map((answer, index) => (
@@ -133,6 +141,7 @@ function Authoring({
               <button
                 type="button"
                 aria-label={`Richtige Antwort ${index + 1} löschen`}
+                title="Antwort löschen"
                 onClick={() => remove(index)}
               >
                 <Trash2 size={18} aria-hidden="true" />
@@ -142,7 +151,7 @@ function Authoring({
         </ul>
         <div className={styles.actions}>
           <button type="button" ref={addButton} onClick={() => insert(answers.length)}>
-            <Plus size={20} aria-hidden="true" /> Neue Antwort hinzufügen
+            <Plus size={20} aria-hidden="true" /> Weitere Antwort hinzufügen
           </button>
           {removed && (
             <button
@@ -181,6 +190,14 @@ function Learner({
     <section aria-labelledby={title} className={styles.learner}>
       <p className={styles.pill} id={title}>
         Texteingabe
+        <span
+          className={styles.help}
+          role="img"
+          aria-label="Tippe deine Antwort in das Feld."
+          title="Tippe deine Antwort in das Feld."
+        >
+          ?
+        </span>
       </p>
       <p className={styles.hint}>Tippe deine Antwort in das Feld.</p>
       {task.getEditor().state.doc.textContent.trim() && (
@@ -198,6 +215,7 @@ function Learner({
         <input
           type="text"
           aria-label="Deine Antwort"
+          placeholder="Tippe deine Antwort"
           autoComplete="off"
           value={value}
           readOnly={!onChange}
@@ -206,7 +224,9 @@ function Learner({
       </label>
       <p role="status" className={styles.result}>
         {automaticFeedback &&
-          (automaticFeedback.correct ? "Genau richtig!" : "Deine Antwort ist noch nicht richtig.")}
+          (automaticFeedback.correct
+            ? "🥳 Genau richtig!"
+            : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
       <ExerciseComment comment={comment} start={startFeedback} />
     </section>

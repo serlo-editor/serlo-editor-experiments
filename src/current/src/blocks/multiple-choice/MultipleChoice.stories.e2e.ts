@@ -93,7 +93,7 @@ testStory(
     await view.click(`${content} label:nth-of-type(1)`)
     await view.click(`${content} label:nth-of-type(2)`)
     await switchMode(view, EditorMode.GivingFeedback)
-    await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
+    await waitForText(view, "[role=status]", "🐸 Das stimmt leider noch nicht ganz.")
     await expectNoElement(view, `${content} input:enabled`)
     expect(
       await view.evaluate<string[]>(
@@ -108,7 +108,7 @@ testStory(
 
     await switchMode(view, EditorMode.ViewingFeedback)
     await waitForText(view, `${content} p strong`, "Schau dir die 4 noch einmal an.")
-    await waitForText(view, "[role=status]", "Deine Auswahl ist noch nicht ganz richtig.")
+    await waitForText(view, "[role=status]", "🐸 Das stimmt leider noch nicht ganz.")
     await expectNoElement(view, textbox)
   },
 )

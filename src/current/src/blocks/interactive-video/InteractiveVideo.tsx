@@ -12,7 +12,7 @@ import {
   type StoredBlock,
   type StoredValueOf,
 } from "@editor/schema"
-import { Plus, Trash2 } from "lucide-react"
+import { Play, Plus, RotateCcw, Trash2 } from "lucide-react"
 import {
   createElement,
   useContext,
@@ -31,6 +31,7 @@ import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
 import { FreeText } from "../free-text/FreeText.tsx"
 import { ImageDragAndDrop } from "../image-drag-and-drop/ImageDragAndDrop.tsx"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
+import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import { SingleChoice } from "../single-choice/SingleChoice.tsx"
 import { TextInput } from "../text-input/TextInput.tsx"
 import { VideoPlayer, type PlayerControls } from "./VideoPlayer.tsx"
@@ -116,7 +117,8 @@ function Authoring({ value }: { value: Video }) {
   const sorted = [...marks].sort(
     (a, b) => a.time.get() - b.time.get() || a.child.id.localeCompare(b.child.id),
   )
-  const selected = marks.find((mark) => mark.child.id === selectedId)
+  const selectedIndex = sorted.findIndex((mark) => mark.child.id === selectedId)
+  const selected = sorted[selectedIndex]
   const timestamp = Math.floor(time)
 
   function select(mark: Mark) {
@@ -140,13 +142,15 @@ function Authoring({ value }: { value: Video }) {
 
   return (
     <section className={styles.author} aria-label="Interaktives Video">
-      <p className={styles.type}>Interaktives Video</p>
+      <ExerciseBadge
+        authoring
+        label="Interaktives Video"
+        help="Das Video hält an markierten Stellen an und zeigt eine Aufgabe."
+      />
       <label className={styles.fieldLabel} htmlFor={srcId}>
         Video
       </label>
-      <p className={styles.hint}>
-        YouTube-Link oder Link zu einer Videodatei (z. B. mp4 oder webm).
-      </p>
+      <p className={styles.hint}>Link zu YouTube oder zu einer Videodatei (z. B. mp4 oder webm).</p>
       <input
         id={srcId}
         type="url"
@@ -155,20 +159,26 @@ function Authoring({ value }: { value: Video }) {
         onChange={(event) => value.src.set(event.currentTarget.value)}
       />
       {value.src.get() && (
-        <div className={styles.player}>
-          <VideoPlayer
-            src={value.src.get()}
-            controls={player}
-            onTime={setTime}
-            onDuration={setDuration}
-            onPlay={() => {}}
-          />
-        </div>
+        <>
+          <div className={styles.player}>
+            <VideoPlayer
+              src={value.src.get()}
+              controls={player}
+              onTime={setTime}
+              onDuration={setDuration}
+              onPlay={() => {}}
+            />
+          </div>
+          <Timeline marks={sorted} duration={duration} activeId={selectedId} onSelect={select} />
+        </>
       )}
-      <Timeline marks={sorted} duration={duration} activeId={selectedId} onSelect={select} />
+      <p className={styles.fieldLabel}>Aufgaben im Video</p>
+      <p className={styles.hint}>
+        Spiele das Video bis zur gewünschten Stelle und füge dort eine Aufgabe ein.
+      </p>
       <div className={styles.add}>
-        <label className={styles.fieldLabel} htmlFor={timeId}>
-          Aufgabe bei Sekunde
+        <label className={styles.timeLabel} htmlFor={timeId}>
+          Sekunde
         </label>
         <input
           id={timeId}
@@ -196,32 +206,34 @@ function Authoring({ value }: { value: Video }) {
           ))}
         </select>
         <button type="button" onClick={add}>
-          <Plus size={18} aria-hidden="true" /> Aufgabe hinzufügen
+          <Plus size={20} aria-hidden="true" /> Bei {formatTime(time)} einfügen
         </button>
       </div>
       {sorted.length > 0 && (
         <ul className={styles.markList} aria-label="Aufgaben im Video">
-          {sorted.map((mark) => (
+          {sorted.map((mark, index) => (
             <li key={mark.child.id}>
               <button
                 type="button"
                 aria-pressed={mark.child.id === selectedId}
                 onClick={() => select(mark)}
               >
-                {mark.title.get() || "Aufgabe"} · {formatTime(mark.time.get())}
+                <span className={styles.number}>{index + 1}</span>
+                <span className={styles.markTitle}>{mark.title.get() || "Aufgabe"}</span>
+                <span className={styles.markTime}>{formatTime(mark.time.get())}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {selected && (
+      {selected ? (
         <div className={styles.panel} data-child-id={selected.child.id}>
           <div className={styles.row}>
-            <label className={styles.fieldLabel} htmlFor={titleId}>
-              Titel der Aufgabe
-            </label>
+            <span className={styles.number}>{selectedIndex + 1}</span>
             <input
               id={titleId}
+              aria-label="Titel der Aufgabe"
+              placeholder="Titel (optional)"
               value={selected.title.get()}
               onChange={(event) => selected.title.set(event.currentTarget.value)}
             />
@@ -236,42 +248,55 @@ function Authoring({ value }: { value: Video }) {
               <Trash2 size={18} aria-hidden="true" />
             </button>
           </div>
-          <label className={styles.fieldLabel}>
-            Zeitpunkt (Sekunden)
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={selected.time.get()}
-              onChange={(event) => {
-                const next = Number(event.currentTarget.value)
-                if (Number.isSafeInteger(next) && next >= 0) selected.time.set(next)
-              }}
-            />
-          </label>
-          <button type="button" onClick={() => selected.time.set(timestamp)}>
-            Auf aktuelle Position verschieben
-          </button>
+          <div className={styles.settings}>
+            <label>
+              Bei
+              <input
+                type="number"
+                min="0"
+                step="1"
+                aria-label="Zeitpunkt der Aufgabe in Sekunden"
+                value={selected.time.get()}
+                onChange={(event) => {
+                  const next = Number(event.currentTarget.value)
+                  if (Number.isSafeInteger(next) && next >= 0) selected.time.set(next)
+                }}
+              />
+            </label>
+            <button type="button" onClick={() => selected.time.set(timestamp)}>
+              Auf {formatTime(time)} verschieben
+            </button>
+          </div>
           <label className={styles.toggle}>
             <input
               type="checkbox"
               checked={selected.autoOpen.get()}
-              onChange={(event) => selected.autoOpen.set(event.currentTarget.checked)}
+              onChange={(event) => {
+                const checked = event.currentTarget.checked
+                selected.autoOpen.set(checked)
+                if (!checked) selected.required.set(false)
+              }}
             />
-            Automatisch öffnen
+            Video hält automatisch an
           </label>
           <label className={styles.toggle}>
             <input
               type="checkbox"
               checked={selected.required.get()}
-              onChange={(event) => selected.required.set(event.currentTarget.checked)}
+              onChange={(event) => {
+                const checked = event.currentTarget.checked
+                selected.required.set(checked)
+                if (checked) selected.autoOpen.set(true)
+              }}
             />
-            Erforderlich, um weiterzuschauen
+            Muss gelöst werden, um weiterzuschauen
           </label>
           <div className={styles.nested}>
             <BlockView value={selected.child} />
           </div>
         </div>
+      ) : (
+        <p className={styles.hint}>Wähle eine Aufgabe aus, um sie zu bearbeiten.</p>
       )}
     </section>
   )
@@ -300,9 +325,11 @@ function Timeline({
             left: `${duration > 0 ? Math.min(100, (mark.time.get() / duration) * 100) : 0}%`,
           }}
           aria-label={`${mark.title.get() || "Aufgabe"} bei ${formatTime(mark.time.get())}${completed?.has(mark.child.id) ? ", abgeschlossen" : ""}`}
+          data-required={mark.required.get() || undefined}
+          data-completed={completed?.has(mark.child.id) || undefined}
           aria-pressed={activeId === mark.child.id}
           onClick={() => onSelect(mark)}
-          title={`${mark.title.get() || "Aufgabe"} · ${formatTime(mark.time.get())}`}
+          title={mark.title.get() || "Aufgabe"}
         />
       ))}
     </div>
@@ -414,7 +441,8 @@ function Learner({ value }: { value: Video }) {
       lastTime.current = start
       player.current?.seek(start)
       setTime(start)
-    } else player.current?.play()
+    }
+    player.current?.play()
   }
   function check() {
     if (!openMark || retries === undefined || openMark.child.type === "free-text") return
@@ -440,29 +468,39 @@ function Learner({ value }: { value: Video }) {
       .find((definition) => definition.type === openMark.child.type)
       ?.inspect(openMark.child, editor).hasAnswer,
   )
+  const hint = marks.find(
+    (mark) => !mark.autoOpen.get() && mark.time.get() <= time && time < mark.time.get() + 3,
+  )
 
   return (
     <section className={styles.learner} aria-label="Interaktives Video">
-      <p className={styles.pill}>Interaktives Video</p>
+      <ExerciseBadge label="Interaktives Video" help="Das Video hält an und zeigt dir Aufgaben." />
       {value.src.get() ? (
-        <div className={styles.player}>
-          <VideoPlayer
-            src={value.src.get()}
-            controls={player}
-            onDuration={setDuration}
-            onTime={onTime}
-            onPlay={() => {
-              if (opened.current) {
-                player.current?.pause()
-                return
-              }
-              const start = marks.find(
-                (mark) =>
-                  mark.time.get() === 0 && mark.autoOpen.get() && !completed.has(mark.child.id),
-              )
-              if (start) open(start)
-            }}
-          />
+        <div className={styles.stage}>
+          <div className={styles.player}>
+            <VideoPlayer
+              src={value.src.get()}
+              controls={player}
+              onDuration={setDuration}
+              onTime={onTime}
+              onPlay={() => {
+                if (opened.current) {
+                  player.current?.pause()
+                  return
+                }
+                const start = marks.find(
+                  (mark) =>
+                    mark.time.get() === 0 && mark.autoOpen.get() && !completed.has(mark.child.id),
+                )
+                if (start) open(start)
+              }}
+            />
+          </div>
+          {hint && (
+            <button type="button" className={styles.stageHint} onClick={() => open(hint)}>
+              {hint.title.get() || "Aufgabe"}
+            </button>
+          )}
         </div>
       ) : (
         <p>Noch kein Video ausgewählt.</p>
@@ -550,7 +588,7 @@ function Sheet({
     return () => previous.current?.focus()
   }, [])
   return (
-    <div className={styles.backdrop}>
+    <div className={styles.backdrop} onClick={onClose}>
       <div
         ref={sheet}
         className={styles.sheet}
@@ -558,6 +596,7 @@ function Sheet({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation()
@@ -586,6 +625,11 @@ function Sheet({
         <header className={styles.sheetHeader}>
           <h3>{title}</h3>
           <button type="button" onClick={onClose}>
+            {action === "Nochmal ansehen" ? (
+              <RotateCcw size={16} aria-hidden="true" />
+            ) : (
+              <Play size={16} aria-hidden="true" />
+            )}
             {action}
           </button>
         </header>

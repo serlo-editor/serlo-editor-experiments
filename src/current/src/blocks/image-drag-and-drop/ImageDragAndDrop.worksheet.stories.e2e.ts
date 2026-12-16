@@ -14,10 +14,10 @@ testStory(
   async (view) => {
     await view.click(`${content} [data-id="prime-exercise"] label:first-of-type`)
     await view.click(`${image} [aria-label="Antworten"] button:first-child`)
-    await view.click(`${image} button[aria-label="Zone 1: Kreis"]`)
+    await view.click(`${image} button[aria-label="Zone 1: Planeten"]`)
     await view.click(`${content} footer button`)
     await waitForText(view, `${image} section > p[role="status"]`, "noch nicht ganz richtig")
-    await expectElement(view, `${image} button[aria-label="Zone 1: Kreis"]:disabled`)
+    await expectElement(view, `${image} button[aria-label="Zone 1: Planeten"]:disabled`)
     await expectElement(view, `${content} [data-id="prime-exercise"] input:disabled`)
   },
 )

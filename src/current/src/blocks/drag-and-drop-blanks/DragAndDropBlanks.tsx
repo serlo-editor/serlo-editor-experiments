@@ -1,8 +1,8 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
 import { array, exercise, object, record, string, type StoredValueOf } from "@editor/schema"
-import { Plus, Trash2, Undo2 } from "lucide-react"
-import { useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react"
+import { Plus, Trash2 } from "lucide-react"
+import { useId, useMemo, useState, type DragEvent } from "react"
 
 import {
   ExerciseComment,
@@ -130,89 +130,81 @@ function Authoring({
   distractors: StoredValueOf<typeof distractorsSchema>
 }) {
   const title = useId()
-  const focusIndex = useRef<number | null>(null)
-  const inputs = useRef<(HTMLInputElement | null)[]>([])
-  const addButton = useRef<HTMLButtonElement>(null)
-  const [removed, setRemoved] = useState<{ index: number; value: Chip }>()
+  const [draft, setDraft] = useState("")
 
-  useLayoutEffect(() => {
-    if (focusIndex.current === null) return
-    ;(inputs.current[focusIndex.current] ?? addButton.current)?.focus()
-    focusIndex.current = null
-  })
-
-  function insert(index: number, value = distractor.defaultValue()) {
-    focusIndex.current = index
-    distractors.insert(index, value)
-  }
-
-  function remove(index: number) {
-    const item = distractors.children()[index]
-    if (!item) return
-    setRemoved({ index, value: item.snapshot() })
-    focusIndex.current = index < distractors.length - 1 ? index : index - 1
-    distractors.remove(index)
+  function add() {
+    const text = draft.trim()
+    if (!text) return
+    if (!distractors.map((item) => item.text.get()).includes(text))
+      distractors.insert(distractors.length, { id: crypto.randomUUID(), text })
+    setDraft("")
   }
 
   return (
     <section aria-labelledby={title}>
       <p className={styles.type} id={title}>
         Lückentext (Drag & Drop)
+        <span
+          className={styles.help}
+          role="img"
+          aria-label="Markiere Wörter als Lücken. Lernende ziehen sie zurück in den Text."
+          title="Markiere Wörter als Lücken. Lernende ziehen sie zurück in den Text."
+        >
+          ?
+        </span>
       </p>
-      <p className={styles.hint}>Wähle Text innerhalb eines Absatzes aus und klicke auf „Lücke“.</p>
-      <h3 className={styles.fieldLabel}>Lückentext bearbeiten</h3>
-      <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
+      <div className={styles.editorField}>
+        <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
+      </div>
       <fieldset className={styles.answers}>
-        <legend className={styles.fieldLabel}>Zusätzliche Antworten</legend>
+        <legend className={styles.fieldLabel}>Falsche Antworten</legend>
         <p className={styles.hint}>
-          Diese Antworten passen in keine Lücke und werden mit den richtigen Antworten gemischt.
+          Zusätzliche Antworten, die in keine Lücke passen. Sie werden mit den richtigen Antworten
+          gemischt angeboten.
         </p>
-        <ul className={styles.rows}>
-          {distractors.map((item, index) => (
-            <li className={styles.row} key={item.id.get()}>
-              <input
-                ref={(input) => {
-                  inputs.current[index] = input
-                }}
-                aria-label={`Zusätzliche Antwort ${index + 1}`}
-                value={item.text.get()}
-                onChange={(event) => item.text.set(event.currentTarget.value)}
-                onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing || event.repeat) return
-                  if (event.key === "Enter" && event.currentTarget.value.trim()) {
-                    event.preventDefault()
-                    insert(index + 1)
-                  } else if (event.key === "Backspace" && event.currentTarget.value === "") {
-                    event.preventDefault()
-                    remove(index)
-                  }
-                }}
-              />
-              <button
-                type="button"
-                aria-label={`Zusätzliche Antwort ${index + 1} löschen`}
-                onClick={() => remove(index)}
-              >
-                <Trash2 size={18} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className={styles.actions}>
-          <button type="button" ref={addButton} onClick={() => insert(distractors.length)}>
-            <Plus size={20} aria-hidden="true" /> Neue zusätzliche Antwort hinzufügen
+        {distractors.length ? (
+          <ul className={styles.tags}>
+            {distractors.map((item, index) => (
+              <li className={styles.tag} key={item.id.get()}>
+                {item.text.get()}
+                <button
+                  type="button"
+                  aria-label={`${item.text.get()} entfernen`}
+                  title={`${item.text.get()} entfernen`}
+                  onClick={() => distractors.remove(index)}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.empty}>Noch keine falschen Antworten.</p>
+        )}
+        <label className={styles.addLabel} htmlFor={`${title}-answer`}>
+          Antwort hinzufügen
+        </label>
+        <div className={styles.addRow}>
+          <input
+            id={`${title}-answer`}
+            aria-label="Falsche Antwort"
+            placeholder="Eine falsche Antwort"
+            value={draft}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.key !== "Enter") return
+              event.preventDefault()
+              add()
+            }}
+          />
+          <button
+            type="button"
+            aria-label="Antwort hinzufügen"
+            disabled={!draft.trim()}
+            onClick={add}
+          >
+            <Plus size={20} aria-hidden="true" />
           </button>
-          {removed && (
-            <button
-              type="button"
-              onClick={() => {
-                insert(Math.min(removed.index, distractors.length), removed.value)
-                setRemoved(undefined)
-              }}
-            >
-              Löschen rückgängig machen
-            </button>
-          )}
         </div>
       </fieldset>
     </section>
@@ -241,7 +233,16 @@ function Learner({
   const title = useId()
   const doc = content.getEditor().state.doc
   const gaps = useMemo(() => readGaps(doc), [doc])
-  const chips = useMemo(() => chipsFor(gaps, distractors), [gaps, distractors])
+  const [seed] = useState(Math.random)
+  const chips = useMemo(() => {
+    const rank = (id: string) => {
+      let hash = Math.floor(seed * 2 ** 31)
+      for (const char of id)
+        hash = (Math.imul(hash ^ char.charCodeAt(0), 2654435761) >>> 0) % 2 ** 31
+      return hash
+    }
+    return chipsFor(gaps, distractors).sort((a, b) => rank(a.id) - rank(b.id))
+  }, [gaps, distractors, seed])
   const valid = validPlacements(gaps, chips, placements)
   const occupied = new Set(Object.values(valid))
 
@@ -276,11 +277,16 @@ function Learner({
     <section aria-labelledby={title}>
       <p className={styles.pill} id={title}>
         Lückentext (Drag & Drop)
+        <span
+          className={styles.help}
+          role="img"
+          aria-label="Ziehe die richtigen Antworten in die Lücken."
+          title="Ziehe die richtigen Antworten in die Lücken."
+        >
+          ?
+        </span>
       </p>
-      <p className={styles.hint}>
-        Ziehe Antworten in die Lücken oder wähle sie direkt in einer Lücke aus. Ein Klick auf eine
-        Antwort füllt die erste freie Lücke.
-      </p>
+      <p className={styles.instructions}>Ziehe die richtigen Antworten in die Lücken</p>
       <div className={styles.prompt}>
         <RichTextWithGaps
           doc={doc}
@@ -293,6 +299,7 @@ function Learner({
               <span
                 className={styles.slot}
                 data-result={result}
+                data-filled={selected ? "true" : undefined}
                 onDragOver={
                   onChange
                     ? (event) => {
@@ -316,16 +323,17 @@ function Learner({
                     </option>
                   ))}
                 </select>
-                {selected && onChange && (
+                {selected && (
                   <button
                     type="button"
-                    className={styles.return}
-                    aria-label={`Antwort aus Lücke ${index + 1} zurücklegen`}
-                    draggable
+                    className={styles.placed}
+                    aria-label={`Antwort ${chips.find((chip) => chip.id === selected)?.text ?? ""} aus Lücke ${index + 1} zurücklegen`}
+                    draggable={Boolean(onChange)}
+                    disabled={!onChange}
                     onDragStart={(event) => startDrag(event, selected)}
                     onClick={() => place(id, "")}
                   >
-                    <Undo2 size={16} aria-hidden="true" />
+                    {chips.find((chip) => chip.id === selected)?.text}
                   </button>
                 )}
                 {result && <small id={description}>{result}</small>}

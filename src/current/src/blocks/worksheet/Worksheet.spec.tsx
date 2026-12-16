@@ -88,7 +88,7 @@ test("review locks unanswered exercises too; continuing and reopening only lock 
     expect(page.action().textContent).toBe("Weiter bearbeiten")
     expect(page.input("first").disabled).toBe(true)
     expect(page.input("second").disabled).toBe(true)
-    expect(page.feedback("first")).toBe("Genau richtig!")
+    expect(page.feedback("first")).toBe("🥳 Genau richtig!")
     expect(page.feedback("second")).toBe("")
 
     flushSync(() => page.action().click())
@@ -105,13 +105,13 @@ test("review locks unanswered exercises too; continuing and reopening only lock 
 
     flushSync(() => page.input("second").click())
     flushSync(() => page.action().click())
-    expect(page.feedback("second")).toBe("Genau richtig!")
+    expect(page.feedback("second")).toBe("🥳 Genau richtig!")
     const saved = page.editor.snapshot()
     expect(saved.attempts).toEqual({ first: 2, second: 1 })
 
     flushSync(() => page.action().click())
     expect(page.input("first").disabled).toBe(true)
-    expect(page.feedback("first")).toBe("Genau richtig!")
+    expect(page.feedback("first")).toBe("🥳 Genau richtig!")
     expect(page.input("second").disabled).toBe(false)
     expect(page.feedback("second")).toBe("")
     flushSync(() => page.action().click())
@@ -125,7 +125,7 @@ test("review locks unanswered exercises too; continuing and reopening only lock 
     expect(page.input("first").disabled).toBe(true)
     expect(page.input("second").disabled).toBe(false)
     expect(page.input("second").checked).toBe(true)
-    expect(page.feedback("first")).toBe("Genau richtig!")
+    expect(page.feedback("first")).toBe("🥳 Genau richtig!")
     expect(page.feedback("second")).toBe("")
     expect(page.editor.snapshot()).toEqual(saved)
   } finally {

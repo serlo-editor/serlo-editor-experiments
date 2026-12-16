@@ -1,16 +1,8 @@
-.type,
-.pill,
-.hint {
-  margin: 0;
-}
-
-.type {
-  color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.pill {
+.badge,
+.authoringBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   width: fit-content;
   padding: 0.15rem 0.65rem;
   border: 1px solid #b9b9bd;
@@ -18,37 +10,51 @@
   color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.3;
 }
 
-.hint {
-  margin-top: 0.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
+.authoringBadge {
+  padding: 0;
+  border: 0;
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
-.fieldLabel {
-  margin: 1.5rem 0 0.75rem;
-  font-size: 1rem;
+.badgeHelp {
+  display: inline-grid;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  place-items: center;
 }
 
-.prompt {
+.authoringField {
   margin-top: 1.5rem;
+}
+
+.instructions {
+  margin: 1.5rem 0;
 }
 
 .gap {
   display: inline-block;
   max-width: 100%;
-  margin-block: 0.15em;
+  margin: 0.2rem 0.25rem;
+  vertical-align: baseline;
 }
 
 .gap input {
-  width: 7rem;
+  width: 6rem;
   max-width: 100%;
-  min-height: 32px;
-  padding: 0.15em 0.35em;
-  border: 1px solid var(--color-text-muted);
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #bcbcc0;
   border-radius: 8px;
   background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
   color: inherit;
   font: inherit;
 }
@@ -76,6 +82,7 @@
 
 .result {
   margin: 1rem 0 0;
+  font-size: 1.1rem;
 }
 
 .result:empty {

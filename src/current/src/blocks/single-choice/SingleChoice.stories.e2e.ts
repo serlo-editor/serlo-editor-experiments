@@ -67,7 +67,7 @@ testStory(
     await expectNoElement(view, `${content} [data-result]`)
 
     await clickInView(view, action)
-    await waitForText(view, result, "Deine Auswahl ist noch nicht ganz richtig.")
+    await waitForText(view, result, "🐸 Das stimmt leider noch nicht ganz.")
     await expectElement(
       view,
       `${content} label[data-result=Falsch] input[value=four]:checked:disabled`,

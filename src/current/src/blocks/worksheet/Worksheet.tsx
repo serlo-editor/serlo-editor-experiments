@@ -33,14 +33,16 @@ export const Worksheet = block({
   render: function WorksheetView({ value }): ReactNode {
     const children = value.items.children()
     return (
-      <Arrangement
-        schema={Worksheet}
-        snapshot={value.snapshot}
-        items={children}
-        policy={value.policy}
-        authoring={<Authoring items={value.items} children={children} />}
-        emptyReading={<p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
-      />
+      <div className={styles.worksheet}>
+        <Arrangement
+          schema={Worksheet}
+          snapshot={value.snapshot}
+          items={children}
+          policy={value.policy}
+          authoring={<Authoring items={value.items} children={children} />}
+          emptyReading={<p className={styles.empty}>Dieses Arbeitsblatt ist noch leer.</p>}
+        />
+      </div>
     )
   },
 })

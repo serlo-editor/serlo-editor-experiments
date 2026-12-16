@@ -58,7 +58,7 @@ testStory(
     await waitForText(
       view,
       `${content} section [role=status]`,
-      "Deine Antwort ist noch nicht richtig.",
+      "Das stimmt leider noch nicht ganz.",
     )
     await expectElement(view, `${field}[readonly]`)
     await view.click(action)

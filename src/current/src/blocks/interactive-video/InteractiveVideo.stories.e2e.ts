@@ -14,7 +14,16 @@ const author = `${content} [aria-label="Inhalt bearbeiten"]`
 const preview = `${content} [aria-label="Lernvorschau"]`
 const video = `${content} [data-id="video-one"]`
 
+// Eight seconds of locally encoded WebM keep the seek tests independent of Wikimedia.
+const seekFixture =
+  "data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAK0EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggKe7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjIuMy4xMDBXQYxMYXZmNjIuMy4xMDBEiYhAv0AAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIvfV2LNugP3+cgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4Q7msoA4JCwgSC6gSCagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYyLjMuMTAwc3PWY8CLY8WIvfV2LNugP39nyKFFo4dFTkNPREVSRIeUTGF2YzYyLjExLjEwMCBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjA4LjAwMDAwMDAwMAAfQ7Z1QLXngQCjpIEAAIAwAgCdASogACAAAEcIhYWImYSIAgIAB5DzycD+/6tQgKOagQPoANEBAAEQEAAYAB5X9AwAD5gA/v+rUICjmoEH0ADRAQABEBAAGAAeV/QMAA+YAP7/q1CAo5qBC7gA0QEAARAQABgAHlf0DAAPmAD+/6tQgKOagQ+gANEBAAEQEAAYAB5X9AwAD5gA/v+rUICjmoETiADRAQABEBAAGAAeV/QMAA+YAP7/q1CAH0O2dbvnghdwo5qBAAAA0QEAARAQABgAHlf0DAAPmD+/6tQgKOZgQPoALEBAAEQEBRgAHlf0DAAPmD+/6tQgBxTu2uRu4+zgQC3iveBAfGCAaPwgQM="
+
 async function seek(view: Bun.WebView, selector: string, seconds: number) {
+  await view.evaluate(`(() => {
+    const video = document.querySelector(${JSON.stringify(selector)})
+    const source = ${JSON.stringify(seekFixture)}
+    if (video.src !== source) video.src = source
+  })()`)
   for (let attempt = 0; attempt < 50; attempt++) {
     if (
       await view.evaluate<boolean>(
@@ -62,11 +71,7 @@ testStory(
     await waitForText(view, `${video} [role="dialog"] header button`, "Nochmal ansehen")
     await view.click(`${video} [role="dialog"] label:has(input[value="required-six"])`)
     await view.click(`${video} [data-child-id="video-one-required"] > div > button`)
-    await waitForText(
-      view,
-      `${video} [role="dialog"]`,
-      "Deine Auswahl ist noch nicht ganz richtig.",
-    )
+    await waitForText(view, `${video} [role="dialog"]`, "🐸 Das stimmt leider noch nicht ganz.")
     await waitForText(view, video, "0 von 3 Aufgaben abgeschlossen")
     await view.click(`${video} [data-child-id="video-one-required"] > div > button`)
     await view.click(`${video} [role="dialog"] label:has(input[value="required-seven"])`)

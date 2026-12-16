@@ -88,7 +88,7 @@ test("answering hides correctness until review, without changing the saved respo
   try {
     expect(render(false)).not.toContain("Falsch")
     expect(render(true)).toContain("Falsch")
-    expect(render(true)).toContain("Deine Auswahl ist noch nicht ganz richtig.")
+    expect(render(true)).toContain("🐸 Das stimmt leider noch nicht ganz.")
     expect(editor.snapshot()).toEqual({ content, answers, feedbacks: {}, attempts: {} })
   } finally {
     editor.dispose()

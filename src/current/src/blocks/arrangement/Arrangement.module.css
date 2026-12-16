@@ -5,8 +5,7 @@
   min-width: 0;
 }
 
-.authoring,
-.reading {
+.authoring {
   display: grid;
 }
 
@@ -16,16 +15,17 @@
 }
 
 .reading {
-  gap: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  min-width: 0;
 }
 
 .workspace .reading {
-  display: flex;
   flex: 1 0 auto;
-  flex-direction: column;
 }
 
-.workspace .reading > footer {
+.reading > footer {
   align-self: stretch;
   margin-top: auto;
 }

@@ -1,8 +1,39 @@
+.worksheet {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.worksheet > [data-story-fit] {
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.worksheet > div:not([data-story-fit]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 2.5rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.worksheet > div:not([data-story-fit]) > [data-id] + [data-id] {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .item,
 .emptyAuthoring {
   min-width: 0;
-  padding: clamp(0.75rem, 5cqi, 1.25rem);
-  border: 1px solid var(--color-border);
+}
+
+.emptyAuthoring {
+  padding: 1.25rem;
+  border: 1px dashed var(--color-border);
   border-radius: 12px;
 }
 
@@ -26,11 +57,35 @@
 
 .actions {
   justify-content: flex-end;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.65;
+}
+
+.item:hover .actions,
+.item:focus-within .actions {
+  opacity: 1;
 }
 
 .insertion {
+  position: relative;
+  align-items: center;
   justify-content: center;
+  min-height: 1.5rem;
+}
+
+.insertion::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--color-border);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.insertion:hover::before,
+.insertion:focus-within::before {
+  opacity: 1;
 }
 
 .actions button,
@@ -51,9 +106,33 @@
   cursor: pointer;
 }
 
+.actions button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0.25rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
 .actions button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.insertion > button {
+  position: relative;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border-color: transparent;
+  border-radius: 999px;
+  opacity: 0;
+}
+
+.insertion:hover > button,
+.insertion:focus-within > button,
+.insertion:last-child > button {
+  opacity: 1;
 }
 
 .actions button:hover:not(:disabled),

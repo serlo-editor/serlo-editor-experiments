@@ -5,34 +5,6 @@
   overflow-wrap: anywhere;
 }
 
-.type,
-.pill,
-.hint {
-  margin: 0;
-}
-
-.type {
-  color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.pill {
-  width: fit-content;
-  padding: 0.15rem 0.65rem;
-  border: 1px solid #b9b9bd;
-  border-radius: 999px;
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.hint {
-  margin-top: 0.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-}
-
 .fieldLabel {
   padding: 0;
   margin: 0 0 0.75rem;
@@ -144,28 +116,44 @@
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
   background: #f5f5f5;
-  color: #595959;
+  color: #737373;
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms;
 }
 
-.correctness:has(:checked) {
+.correctness:hover {
+  background: #e5e5e5;
+  color: #404040;
+}
+
+.correctness:has(:checked),
+.correctness:has(:checked):hover {
   background: #dcfce7;
   color: #14532d;
 }
 
-.correctness input,
+.correctness svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2;
+}
+
+.correctness:has(:checked) svg {
+  fill: #14532d;
+  stroke: #dcfce7;
+}
+
 .card input {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
   margin: 0;
   accent-color: var(--color-accent);
-}
-
-.correctness input {
-  accent-color: #14532d;
 }
 
 .actions {
