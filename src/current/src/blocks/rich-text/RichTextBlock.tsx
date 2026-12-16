@@ -1,19 +1,12 @@
 import { EditorMode, useEditor } from "@editor/editor"
-import { richTextDefinition } from "@editor/rich-text"
 import { block, richText } from "@editor/schema"
 
+import { proseRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
 import { RichTextField } from "../shared-components/rich-text-field/RichTextField.tsx"
 
 export const RichTextBlock = block({
   type: "text",
-  fields: {
-    content: richText({
-      definition: richTextDefinition.block({
-        marks: { bold: true, italic: true },
-        blocks: { paragraph: true, heading: true, orderedList: true, bulletList: true },
-      }),
-    }),
-  },
+  fields: { content: richText({ definition: proseRichTextDefinition }) },
   render: function RichTextBlockView({ value }) {
     const { mode } = useEditor()
     return (

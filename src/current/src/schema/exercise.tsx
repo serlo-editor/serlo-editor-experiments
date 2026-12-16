@@ -1,8 +1,8 @@
-import { useEditor, EditorMode } from "@editor/editor"
+import { useEditor, EditorMode, type Editor } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
-import { block, type StoredBlock } from "./block.ts"
-import type { ObjectFields } from "./object.ts"
+import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
+import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import {
   isTaggedObject,
   taggedObject,
@@ -15,74 +15,149 @@ type ExerciseRenderProps<
   UnitFields extends ObjectFields,
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
-> = { unit: StoredBlock<UnitType, UnitFields> } & (
-  | { mode: EditorMode.EditingContent; answer: undefined; feedback: undefined }
+  Result,
+> = {
+  unit: StoredBlock<UnitType, UnitFields>
+  answer?: TaggedSnapshot<UnitType, AnswerFields> | undefined
+  feedback?: StoredTaggedObject<UnitType, FeedbackFields> | undefined
+  automaticFeedback?: Result | undefined
+} & (
+  | {
+      mode: EditorMode.EditingContent | EditorMode.ViewingFeedback
+      setAnswer?: never
+      setFeedback?: never
+    }
   | {
       mode: EditorMode.Answering
-      answer: StoredTaggedObject<UnitType, AnswerFields>
-      feedback: undefined
+      setAnswer?: (answer: ObjectSnapshot<AnswerFields>) => void
+      setFeedback?: never
     }
   | {
-      mode: EditorMode.GivingFeedback | EditorMode.ViewingFeedback
-      answer: StoredTaggedObject<UnitType, AnswerFields>
-      feedback: StoredTaggedObject<UnitType, FeedbackFields>
+      mode: EditorMode.GivingFeedback
+      setAnswer?: never
+      setFeedback: (feedback: ObjectSnapshot<FeedbackFields>) => void
     }
 )
+
+type ResponseInspection<Result> =
+  | { hasAnswer: false }
+  | { hasAnswer: true; evaluate?: () => Result }
 
 export function exercise<
   const UnitType extends string,
   UnitFields extends ObjectFields,
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
+  Result = never,
 >({
   unit,
   answer,
   feedback,
-  grade,
+  hasAnswer,
+  prepareEvaluation,
   render,
 }: {
   unit: { type: UnitType; fields: UnitFields }
   answer: { fields: AnswerFields }
   feedback: { fields: FeedbackFields }
-  /** Initializes missing feedback when giving feedback; undefined uses the schema default. */
-  grade: (
-    unit: StoredBlock<UnitType, UnitFields>,
-    answer: StoredTaggedObject<UnitType, AnswerFields>,
-  ) => TaggedSnapshot<UnitType, FeedbackFields> | null
+  hasAnswer: (
+    unit: BlockSnapshot<UnitType, UnitFields>,
+    answer: TaggedSnapshot<UnitType, AnswerFields>,
+  ) => boolean
+  /** If the response is ready, return a pure calculation of its automatic feedback. */
+  prepareEvaluation?: (
+    unit: BlockSnapshot<UnitType, UnitFields>,
+    answer: TaggedSnapshot<UnitType, AnswerFields>,
+  ) => (() => Result) | undefined
   render: (
-    props: ExerciseRenderProps<UnitType, UnitFields, AnswerFields, FeedbackFields>,
+    props: ExerciseRenderProps<UnitType, UnitFields, AnswerFields, FeedbackFields, Result>,
   ) => ReactNode
 }) {
   const answerSchema = taggedObject({ ...answer, type: unit.type })
   const feedbackSchema = taggedObject({ ...feedback, type: unit.type })
-  const unitBlock = block({
-    ...unit,
-    render: function ExerciseView({ value }) {
-      const { mode, answers, feedbacks } = useEditor()
-
-      if (mode === EditorMode.EditingContent) {
-        return createElement(render, { unit: value, mode, answer: undefined, feedback: undefined })
-      }
-
-      const answer = answers.getOrCreate(value.id, () => answerSchema.defaultValue())
-      if (!isTaggedObject(answerSchema, answer)) {
-        throw new Error("Antwort passt nicht zur Aufgabe.")
-      }
-
-      if (mode === EditorMode.Answering) {
-        return createElement(render, { unit: value, mode, answer, feedback: undefined })
-      }
-
-      const feedback = feedbacks.getOrCreate(
-        value.id,
-        () => grade(value, answer) ?? feedbackSchema.defaultValue(),
-      )
-      if (!isTaggedObject(feedbackSchema, feedback)) {
-        throw new Error("Feedback passt nicht zur Aufgabe.")
-      }
-
-      return createElement(render, { unit: value, mode, answer, feedback })
-    },
+  const unitBlock = block({ ...unit, render: ExerciseView })
+  // Preserve the definition that block.bind() puts on every bound value.
+  return Object.assign(unitBlock, {
+    answer: answerSchema,
+    feedback: feedbackSchema,
+    render: ExerciseView,
+    supportsEvaluation: prepareEvaluation !== undefined,
+    inspect,
   })
-  return Object.assign(unitBlock, { answer: answerSchema, feedback: feedbackSchema })
+
+  function ExerciseView({
+    value,
+    review = false,
+  }: {
+    value: StoredBlock<UnitType, UnitFields>
+    /** Display the learner response read-only with any available automatic feedback. */
+    review?: boolean
+  }) {
+    const editor = useEditor()
+    const { mode, answers, feedbacks } = editor
+    if (mode === EditorMode.EditingContent) return createElement(render, { unit: value, mode })
+
+    const id = value.id
+    const answer = readAnswer(answers, id)
+    if (mode === EditorMode.Answering && !review) {
+      return createElement(render, {
+        unit: value,
+        mode,
+        answer,
+        setAnswer(fields) {
+          if (editor.mode === mode) answers.set(id, { ...fields, type: unit.type })
+        },
+      })
+    }
+
+    const feedback = mode === EditorMode.Answering ? undefined : readFeedback(feedbacks, id)
+    const response = inspectResponse(value.snapshot(), answer)
+    const automaticFeedback = response.hasAnswer ? response.evaluate?.() : undefined
+    const props = { unit: value, answer, feedback, automaticFeedback }
+    if (mode === EditorMode.GivingFeedback) {
+      return createElement(render, {
+        ...props,
+        mode,
+        setFeedback(fields) {
+          if (editor.mode === mode) feedbacks.set(id, { ...fields, type: unit.type })
+        },
+      })
+    }
+    return createElement(render, { ...props, mode })
+  }
+
+  /** Inspect a bound exercise by definition, using its stable ID to look up the response. */
+  function inspect(value: StoredBlock<string, {}>, { answers }: Pick<Editor, "answers">) {
+    if (!isUnit(value)) throw new Error("Aufgabe passt nicht zur Definition.")
+    return inspectResponse(value.snapshot(), readAnswer(answers, value.id))
+  }
+
+  function isUnit(value: StoredBlock<string, {}>): value is StoredBlock<UnitType, UnitFields> {
+    return value.definition === unitBlock
+  }
+
+  function inspectResponse(
+    content: BlockSnapshot<UnitType, UnitFields>,
+    answer: TaggedSnapshot<UnitType, AnswerFields> | undefined,
+  ): ResponseInspection<Result> {
+    if (answer === undefined || !hasAnswer(content, answer)) return { hasAnswer: false }
+    const evaluate = prepareEvaluation?.(content, answer)
+    return evaluate ? { hasAnswer: true, evaluate } : { hasAnswer: true }
+  }
+
+  function readAnswer(answers: Editor["answers"], id: string) {
+    const answer = answers.get(id)
+    if (answer !== undefined && !isTaggedObject(answerSchema, answer)) {
+      throw new Error("Antwort passt nicht zur Aufgabe.")
+    }
+    return answer?.snapshot()
+  }
+
+  function readFeedback(feedbacks: Editor["feedbacks"], id: string) {
+    const feedback = feedbacks.get(id)
+    if (feedback !== undefined && !isTaggedObject(feedbackSchema, feedback)) {
+      throw new Error("Feedback passt nicht zur Aufgabe.")
+    }
+    return feedback
+  }
 }

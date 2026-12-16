@@ -3,59 +3,53 @@ import { modules } from "virtual:story-registry"
 
 import styles from "./gallery.module.css"
 
-type Story = { id: string; name: string; component: () => ReactNode }
-type Group = { children: Map<string, Group>; stories: Story[] }
+type Story = { id: string; name: string; title: string; component: () => ReactNode }
+type StoryFile = { path: string; name: string; stories: Story[] }
 
-const stories: Story[] = modules
-  .flatMap(({ file, exports }) =>
-    Object.entries(exports)
-      .filter((entry): entry is [string, () => ReactNode] => typeof entry[1] === "function")
-      .map(([name, component]) => ({
-        id: `${file.replace(/\.stories\.tsx$/, "")}/${name}`,
-        name,
+const storyFiles: StoryFile[] = modules.map(({ file, exports }) => {
+  const path = file.replace(/\.stories\.tsx$/, "")
+  const name = displayName(path.slice(path.lastIndexOf("/") + 1))
+  const stories = Object.entries(exports)
+    .filter((entry): entry is [string, () => ReactNode] => typeof entry[1] === "function")
+    .map(([exportName, component]) => {
+      const storyName = displayName(exportName)
+      return {
+        id: `${path}/${exportName}`,
+        name: storyName,
+        title: `${name} / ${storyName}`,
         component,
-      })),
-  )
-  .sort((a, b) => a.id.localeCompare(b.id, "en"))
-
-function groupStories(items: Story[]): Group {
-  const root: Group = { children: new Map(), stories: [] }
-  for (const story of items) {
-    const segments = story.id.split("/")
-    segments.pop()
-    let group = root
-    for (const segment of segments) {
-      let child = group.children.get(segment)
-      if (!child) {
-        child = { children: new Map(), stories: [] }
-        group.children.set(segment, child)
       }
-      group = child
-    }
-    group.stories.push(story)
-  }
-  return root
+    })
+    .sort((a, b) => a.id.localeCompare(b.id, "en"))
+  return { path, name, stories }
+})
+const stories = storyFiles.flatMap((file) => file.stories)
+
+function displayName(identifier: string) {
+  return identifier
+    .replaceAll("-", " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
 }
 
-function Navigation({ group, active }: { group: Group; active: string | undefined }) {
+function Navigation({ files, active }: { files: StoryFile[]; active: string | undefined }) {
   return (
     <ul className={styles.navigationList}>
-      {Array.from(group.children, ([name, child]) => (
-        <li key={name}>
-          <details open>
-            <summary>{name.replaceAll("-", " ")}</summary>
-            <Navigation group={child} active={active} />
-          </details>
-        </li>
-      ))}
-      {group.stories.map((story) => (
-        <li key={story.id}>
-          <a
-            aria-current={story.id === active ? "page" : undefined}
-            href={`?story=${encodeURIComponent(story.id)}`}
-          >
-            {story.name}
-          </a>
+      {files.map((file) => (
+        <li key={file.path}>
+          <h2>{file.name}</h2>
+          <ul className={styles.navigationList}>
+            {file.stories.map((story) => (
+              <li key={story.id}>
+                <a
+                  aria-current={story.id === active ? "page" : undefined}
+                  href={`?story=${encodeURIComponent(story.id)}`}
+                >
+                  {story.name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </li>
       ))}
     </ul>
@@ -90,7 +84,15 @@ export default function Gallery() {
   const [reset, setReset] = useState(0)
   const selected = stories.find((story) => story.id === selectedId)
   const query = search.toLowerCase()
-  const matches = stories.filter((story) => story.id.toLowerCase().includes(query))
+  const matches = storyFiles
+    .map((file) => ({
+      ...file,
+      stories: file.stories.filter(
+        (story) =>
+          story.id.toLowerCase().includes(query) || story.title.toLowerCase().includes(query),
+      ),
+    }))
+    .filter((file) => file.stories.length > 0)
   const content = selected ? (
     <StoryBoundary key={`${selected.id}:${reset}`}>
       <selected.component />
@@ -116,18 +118,12 @@ export default function Gallery() {
           onChange={(event) => setSearch(event.target.value)}
         />
         <nav aria-label="Story navigation">
-          {matches.length ? (
-            <Navigation group={groupStories(matches)} active={selectedId} />
-          ) : (
-            <p>No matches.</p>
-          )}
+          {matches.length ? <Navigation files={matches} active={selectedId} /> : <p>No matches.</p>}
         </nav>
       </aside>
       <main className={styles.mainPane}>
         <header className={styles.mainHeader}>
-          <div>
-            <h2 className={styles.eyebrow}>{selected?.name ?? "Story not found"}</h2>
-          </div>
+          <h2 className={styles.eyebrow}>{selected?.title ?? "Story not found"}</h2>
           {selected && (
             <div className={styles.headerActions}>
               <a href={`?story=${encodeURIComponent(selected.id)}&preview=true`}>Open preview ↗</a>

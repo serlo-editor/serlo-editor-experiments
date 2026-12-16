@@ -6,7 +6,9 @@ Use this document to implement the first iteration. It records the decisions mad
 
 ## 1. The design in brief
 
-One worksheet is the root of each learning document. It owns the authored policy and renders **one action at the bottom of the worksheet**, not one per exercise. A standalone exercise is a worksheet with one exercise. A worksheet containing only explanatory content renders normally without learner records or an interaction footer.
+Each learning document has one arrangement root: a `worksheet` with ordered `items`, or a `single-element` with one `element` (rich text or an exercise). The roots share the authoring workspace, learner preview and interaction rules, while only worksheets have list-editing controls. The arrangement owns the authored policy and renders **one action at the bottom of the arrangement**, not one per exercise. Arrangements containing only explanatory content render without learner records or an interaction footer. Existing worksheet snapshots remain valid without migration.
+
+[Single-element extraction](../src/current/plans/single-lement.md) follows worksheet practice and preview in the [implementation queue](../src/current/plans/worksheet-interactivity/README.md). Practice is implemented; neutral confirmation, submission actions and host notifications are later tasks for both roots.
 
 - **Practice:** check eligible responses together, show automatic feedback, then let learners continue editing their existing responses.
 - **Submission:** collect responses without self-checking. The footer notifies the host, which reads the whole document JSON and handles submission and subsequent review.
@@ -18,12 +20,12 @@ The key simplification is that **reloading behaves like “Weiter bearbeiten”*
 ## 2. Authored policy and scope
 
 ```ts
-type WorksheetPolicy = { type: "practice"; retries: number | "unlimited" } | { type: "submission" }
+type ArrangementPolicy = { type: "practice"; retries: number | "unlimited" } | { type: "submission" }
 ```
 
-Store the policy in authored worksheet content, not host configuration. A finite retry count is a non-negative integer. Zero retries means one initial evaluation. Suggested default: practice with unlimited retries.
+Store the policy in authored arrangement content, not host configuration. A finite retry count is a non-negative integer. Zero retries means one initial evaluation. The default is practice with unlimited retries.
 
-The teacher chooses **Selbstständig üben** or **Zur Abgabe** once for the worksheet. Only practice exposes retry settings: none, unlimited, or a finite number. All exercises use the same policy, but counts are per exercise because different exercises can become eligible at different times.
+Show **Bearbeitungsmodus** only when an exercise is present. The choices are **Üben ohne Limit**, **Üben mit Limit**, and the existing **Zur Abgabe** policy (the learner submission action is not implemented yet). Only **Üben mit Limit** shows a retry count; new limits are positive whole numbers. A text-only worksheet preserves its saved choice for when an exercise is added; standalone text uses the default and does not apply the policy. All exercises share the policy, but counts are per exercise because different exercises can become eligible at different times.
 
 Both policies work with every exercise type. An open response participates in confirmation or submission without acquiring a correctness result. No compatibility fallback or author intervention is needed.
 
@@ -53,7 +55,7 @@ type ExerciseCapabilities<Unit, Answer, Result> = {
 | Fill in the gaps | At least one gap filled      | All required gaps filled           |
 | Open response    | Non-whitespace text          | No automatic evaluation capability |
 
-These are example criteria, not worksheet rules. In particular, a partial gap response is worth saving even when not ready to check. Keep generic coordination out of exercise renderers. The worksheet should be able to inspect its exercises through their definitions and stable IDs, without mounting React components, querying the DOM or switching on every exercise type.
+These are example criteria, not worksheet rules. In particular, a partial gap response is worth saving even when not ready to check. Keep generic coordination out of exercise renderers. The arrangement can inspect its exercises through their definitions and stable IDs, without mounting React components, querying the DOM or switching on every exercise type.
 
 ## 4. Durable data versus derived state
 
@@ -79,6 +81,8 @@ Illustrative snapshot (exercise-specific fields abbreviated):
 }
 ```
 
+A `single-element` root uses `element: { id: "A", /* ... */ }` instead of `items`. Learner records are still keyed by the exercise ID, not the root ID.
+
 - `answers`: current response per exercise ID, not response history. Create on learner input, not on render.
 - `feedbacks`: teacher-authored feedback only. Create on teacher input. Teachers can add or edit their own feedback, not change automatic results or learner responses. Both kinds of feedback can be displayed together.
 - `attempts`: a dedicated `Record<string, number>` of **consumed evaluations**, not remaining retries, not a generic metadata section. Missing means zero. Count unlimited practice too. Validate persisted counts as non-negative integers.
@@ -87,7 +91,7 @@ No persisted phase, completion marker, checked ID list, automatic result, progre
 
 ## 5. Practice: one shared action, two temporary phases
 
-The worksheet needs only local review state, e.g. `const [showFeedback, setShowFeedback] = useState(false)`. It starts in answering mode on every fresh load. This is separate from `EditorMode`: both practice phases occur in `EditorMode.Answering`.
+The arrangement needs only local review state, e.g. `const [showFeedback, setShowFeedback] = useState(false)`. It starts in answering mode on every fresh load. This is separate from `EditorMode`: both practice phases occur in `EditorMode.Answering`.
 
 ### Answering → Überprüfen
 
@@ -101,10 +105,10 @@ function isExhausted(count: number, retries: number | "unlimited") {
 
 On one explicit check:
 
-1. Inspect the worksheet's exercises, excluding explanatory content. Skip missing, unanswered, incomplete, non-automatically-evaluable and exhausted responses.
+1. Inspect the arrangement's exercises, excluding explanatory content. Skip missing, unanswered, incomplete, non-automatically-evaluable and exhausted responses.
 2. Prepare all eligible evaluations **before writing anything**. If an evaluator fails, do not consume any attempts or enter review. Do not persist the calculated results.
 3. Increment each eligible exercise's count exactly once in a coordinated update. **Include correct and unchanged answers**, even if they were checked in an earlier round. No answer comparison or dirty tracking.
-4. Enter review. Lock the whole worksheet temporarily, including incomplete responses. Show derived feedback only for responses that can be evaluated. Never mark incomplete or open responses incorrect.
+4. Enter review. Lock the whole arrangement temporarily, including incomplete responses. Show derived feedback only for responses that can be evaluated. Never mark incomplete or open responses incorrect.
 
 An open response alongside automatic exercises is collected without a correctness result or attempt. For a standalone open response, use **Bestätigen** and neutral confirmation such as **Danke für deine Antwort!** rather than a correctness judgment. The same confirmation works for an open-response-only worksheet. Confirmation is temporary, not submission.
 
@@ -154,7 +158,7 @@ Expose learner-data changes for continuous host saving separately from the submi
 
 ## 7. Preview
 
-Use the real worksheet and exercise behavior with isolated, disposable learner data and no real persistence or submission callbacks. A separate in-memory editor initialized from the authored content is a simple starting point. Keep preview content in sync with author edits. Prefer resetting only affected exercises; resetting the whole preview on content changes is acceptable initially if simpler. Preview reset must reset the preview's learner store as well as local review state. Never reuse the real learner store.
+Use the real arrangement and exercise behavior with isolated, disposable learner data and no real persistence or submission callbacks. A separate in-memory editor uses the actual root schema and authored snapshot. Author edits replace the preview attempt. **Vorschau zurücksetzen** replaces it without changing authored content, clearing the preview's learner records and local review state. Never reuse the real learner store.
 
 ## 8. Integration points in `src/current/`
 
@@ -170,12 +174,12 @@ Inspect these files again before implementing; the prototype may have evolved. P
 | `src/store/types.ts`                                                         | Store transactions coalesce notifications but **do not roll back writes on error**. Prepare and validate the collective operation first, then batch writes.                                                              |
 | `src/blocks/shared-components/synced-editor-preview/SyncedEditorPreview.tsx` | The existing reset remounts the preview subtree. Ensure the disposable learner-data owner is reset too.                                                                                                                  |
 
-Keep worksheet coordination local, e.g. `src/blocks/worksheet/Worksheet.tsx`, `WorksheetFooter.tsx` and small functions in `interaction.ts`. No separate learner session, behavior registry, mounted-component registry or compiled workflow is needed. Extract shared coordination when another arrangement demonstrates the need.
+`src/blocks/arrangement/` owns shared practice, reading and preview coordination. `Worksheet.tsx` keeps ordered item editing, cards and empty-state UI; `SingleElement.tsx` renders its block directly. Add future arrangement-level behavior once for both roots. No separate learner session, behavior registry, mounted-component registry or compiled workflow is needed.
 
 ## 9. Acceptance checklist
 
-- A text-only document renders without learner writes or an action footer. Standalone and mixed worksheets reuse the same exercise definitions.
-- One worksheet policy and one footer action; no per-exercise policy or action controls.
+- A text-only arrangement renders without learner writes or an action footer. Both roots reuse the same supported element definitions.
+- One arrangement policy and one footer action; no per-exercise policy or action controls.
 - Partial responses survive saving and reloading. The worked example above holds, including unchanged correct answers, skipped incomplete answers and exhausted responses.
 - Zero retries locks after the first evaluation. Unlimited retries still increment counts. A preparation failure does not consume any attempts.
 - Confirmation never asserts correctness or consumes an attempt. Continuing and reloading preserve responses, not the temporary review phase.

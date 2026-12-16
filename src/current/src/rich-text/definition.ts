@@ -1,12 +1,8 @@
 import {
   defineBaseKeymap,
-  defineCommands,
-  defineKeymap,
-  defineMarkSpec,
   defineNodeAttr,
   defineNodeSpec,
   type Extension,
-  toggleMark,
   union,
 } from "prosekit/core"
 import { defineBold } from "prosekit/extensions/bold"
@@ -15,6 +11,8 @@ import { defineItalic } from "prosekit/extensions/italic"
 import { defineList } from "prosekit/extensions/list"
 import { defineParagraph } from "prosekit/extensions/paragraph"
 import { defineText } from "prosekit/extensions/text"
+
+import { defineGap } from "./gaps.ts"
 
 export interface Marks {
   readonly bold?: boolean
@@ -98,33 +96,4 @@ function defineBlockNodes(blocks: BlockConfig["blocks"]): Extension[] {
   }
 
   return extensions
-}
-
-function defineGap(): Extension {
-  return union(
-    defineMarkSpec({
-      name: "gap",
-      attrs: { id: { default: null } },
-      parseDOM: [
-        {
-          tag: 'span[data-gap="true"]',
-          getAttrs: (element) => ({
-            id: element.getAttribute("data-gap-id") ?? crypto.randomUUID(),
-          }),
-        },
-      ],
-      toDOM: (mark) => [
-        "span",
-        { class: "gap-mark", "data-gap": "true", "data-gap-id": mark.attrs.id },
-        0,
-      ],
-    }),
-    defineCommands({
-      toggleGap: () => toggleMark({ type: "gap", attrs: { id: crypto.randomUUID() } }),
-    }),
-    defineKeymap({
-      "Mod-Alt-g": (state, dispatch, view) =>
-        toggleMark({ type: "gap", attrs: { id: crypto.randomUUID() } })(state, dispatch, view),
-    }),
-  )
 }

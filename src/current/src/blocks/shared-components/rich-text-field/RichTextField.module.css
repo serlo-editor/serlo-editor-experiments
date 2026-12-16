@@ -62,8 +62,18 @@
   background: var(--color-surface-subtle);
 }
 
-.toolbar button[aria-pressed="true"],
+.toolbar button[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
 .content [data-gap] {
+  display: inline-block;
+  min-width: 3rem;
+  padding: 0.15rem 0.5rem;
+  margin: 0 0.15rem;
+  border: 1px solid #b6bdeb;
+  border-radius: 0.5rem;
   background: var(--color-accent-subtle);
   color: var(--color-accent);
 }

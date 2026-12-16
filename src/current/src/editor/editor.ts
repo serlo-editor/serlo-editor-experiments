@@ -1,5 +1,6 @@
 import {
   type AnySchema,
+  count,
   object,
   openRoot,
   record,
@@ -23,11 +24,19 @@ type EmptySection = typeof emptySection
 // Bare Editor exposes shared section operations; concrete editors retain inferred schemas.
 type GeneralSection = ReturnType<typeof record<TaggedObjectDefinition<string, {}>>>
 
-type InitialSnapshot<
+const attemptsSchema = record(count())
+type AttemptsSnapshot = SnapshotOf<typeof attemptsSchema>
+
+type DocumentSnapshot<
   Content extends AnySchema,
   Answers extends AnySchema,
   Feedbacks extends AnySchema,
-> = { content: SnapshotOf<Content>; answers: SnapshotOf<Answers>; feedbacks: SnapshotOf<Feedbacks> }
+> = {
+  content: SnapshotOf<Content>
+  answers: SnapshotOf<Answers>
+  feedbacks: SnapshotOf<Feedbacks>
+  attempts: AttemptsSnapshot
+}
 
 type SectionOptions<
   Content extends AnySchema,
@@ -37,7 +46,7 @@ type SectionOptions<
   initialContent?: never
   answersSchema: Answers
   feedbacksSchema: Feedbacks
-  initialSnapshot: InitialSnapshot<Content, Answers, Feedbacks>
+  initialSnapshot: DocumentSnapshot<Content, Answers, Feedbacks>
 }
 
 export type EditorOptions<
@@ -71,6 +80,12 @@ export class Editor<
   readonly content: StoredValueOf<ContentSchema>
   readonly answers: StoredValueOf<AnswersSchema>
   readonly feedbacks: StoredValueOf<FeedbacksSchema>
+  readonly attempts: StoredValueOf<typeof attemptsSchema>
+  /**
+   * Groups synchronous document writes into a single notification.
+   * Finish preparation and validation before calling: writes are not rolled back on error.
+   */
+  readonly batch: (write: () => void) => void
   private readonly ownedStore: FlatDocumentStore | undefined
   private currentMode: EditorMode
   private revision = 0
@@ -88,13 +103,23 @@ export class Editor<
         content: options.initialContent ?? schema.defaultValue(),
         answers: {},
         feedbacks: {},
+        attempts: {},
       }
       const root = openRoot(
         store,
-        object({ content: schema, answers: answersSchema, feedbacks: feedbacksSchema }),
+        object({
+          content: schema,
+          answers: answersSchema,
+          feedbacks: feedbacksSchema,
+          attempts: attemptsSchema,
+        }),
         initialSnapshot,
       )
-      return { root, unsubscribe: store.subscribe(() => this.publish()) }
+      return {
+        root,
+        batch: (write: () => void) => store.transact(() => write()),
+        subscribe: () => store.subscribe(() => this.publish()),
+      }
     }
     let opened: ReturnType<typeof open>
     if (options.store) {
@@ -108,7 +133,19 @@ export class Editor<
     // Without explicit section schemas, EditorOptions requires the default empty sections.
     this.answers = opened.root.answers as StoredValueOf<AnswersSchema>
     this.feedbacks = opened.root.feedbacks as StoredValueOf<FeedbacksSchema>
-    this.unsubscribe = opened.unsubscribe
+    this.attempts = opened.root.attempts
+    this.batch = opened.batch
+    this.unsubscribe = opened.subscribe()
+  }
+
+  snapshot(): DocumentSnapshot<ContentSchema, AnswersSchema, FeedbacksSchema> {
+    // A section snapshot can share nested values with the store, e.g. rich-text attributes.
+    return structuredClone({
+      content: this.content.snapshot(),
+      answers: this.answers.snapshot(),
+      feedbacks: this.feedbacks.snapshot(),
+      attempts: this.attempts.snapshot(),
+    })
   }
 
   get mode(): EditorMode {

@@ -2,6 +2,7 @@ import { EditorMode } from "@editor/editor"
 import type { SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
 
+import { SingleElement } from "../single-element/SingleElement.tsx"
 import { RichTextBlock } from "./RichTextBlock.tsx"
 
 const content = {
@@ -24,19 +25,18 @@ const content = {
 } satisfies SnapshotOf<typeof RichTextBlock>
 
 export const Authoring = createEditorStory({
-  schema: RichTextBlock,
-  content,
+  schema: SingleElement,
+  initialContent: { ...SingleElement.defaultValue(), element: content },
   mode: EditorMode.EditingContent,
 })
 
 export const EmptyAuthoring = createEditorStory({
-  schema: RichTextBlock,
-  content: RichTextBlock.defaultValue(),
+  schema: SingleElement,
   mode: EditorMode.EditingContent,
 })
 
 export const Learner = createEditorStory({
   schema: RichTextBlock,
-  content,
+  initialContent: content,
   mode: EditorMode.Answering,
 })

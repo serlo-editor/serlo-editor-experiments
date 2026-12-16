@@ -16,6 +16,8 @@ export function useTestDom() {
       "HTMLElement",
       "MutationObserver",
       "getComputedStyle",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
     ]) {
       globals.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
       Object.defineProperty(globalThis, key, {

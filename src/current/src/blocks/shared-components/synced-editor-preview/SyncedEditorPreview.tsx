@@ -57,27 +57,8 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
 function syncScroll(first: HTMLElement, second: HTMLElement) {
   const panes: [HTMLElement, HTMLElement] = [first, second]
   const expected: [number | null, number | null] = [null, null]
-  let observed = new Set<Element>()
-  let anchors: [AnchorPair[], AnchorPair[]] | undefined
   let active: 0 | 1 = 0
   let frame = 0
-
-  const resize = new ResizeObserver(invalidate)
-  const mutations = new MutationObserver(invalidate)
-  for (const pane of panes) {
-    mutations.observe(pane, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["data-id", "style", "class"],
-    })
-  }
-
-  function invalidate() {
-    anchors = undefined
-    schedule()
-  }
 
   function schedule() {
     if (!frame) frame = requestAnimationFrame(sync)
@@ -85,24 +66,10 @@ function syncScroll(first: HTMLElement, second: HTMLElement) {
 
   function sync() {
     frame = 0
-    if (!anchors) {
-      anchors = [measure(first, second), measure(second, first)]
-      const elements = new Set<Element>(panes)
-      for (const pane of panes) {
-        for (const element of pane.querySelectorAll(":scope > *, [data-id]")) elements.add(element)
-      }
-      for (const element of observed) {
-        if (!elements.has(element)) resize.unobserve(element)
-      }
-      for (const element of elements) {
-        if (!observed.has(element)) resize.observe(element)
-      }
-      observed = elements
-    }
-
     const targetIndex = active === 0 ? 1 : 0
+    const source = panes[active]
     const target = panes[targetIndex]
-    const next = mapScrollPosition(panes[active].scrollTop, anchors[active], maxScroll(target))
+    const next = mapScrollPosition(source.scrollTop, measure(source, target), maxScroll(target))
     if (Math.abs(next - target.scrollTop) > 0.5) {
       expected[targetIndex] = next
       target.scrollTop = next
@@ -127,8 +94,6 @@ function syncScroll(first: HTMLElement, second: HTMLElement) {
     cancelAnimationFrame(frame)
     first.removeEventListener("scroll", onFirstScroll)
     second.removeEventListener("scroll", onSecondScroll)
-    mutations.disconnect()
-    resize.disconnect()
   }
 }
 

@@ -4,7 +4,7 @@
 
 - Read `README.md` for the repository’s purpose and structure.
 - Experiments are independent. Read an experiment only if the user explicitly asks you to work with it or links to it in the conversation.
-- Read only relevant files and skills. Start with targeted sections of large files and reuse context rather than rereading unchanged content.
+- Start with the files named by the user and the relevant diff. Expand the investigation only to answer a concrete question whose answer could change the implementation or its verification. Stop investigating once you have enough information to make the change confidently.
 - When practical, batch independent tool calls and group related edits into one call per file.
 - Skip unrelated fixes and refactors. Stop once the acceptance criteria are met.
 
