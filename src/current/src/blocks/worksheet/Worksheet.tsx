@@ -1,4 +1,4 @@
-import { block, BlockView, type StoredValueOf } from "@editor/schema"
+import { block, BlockView, type SnapshotOf, type StoredValueOf } from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
 import {
   Fragment,
@@ -13,11 +13,16 @@ import {
 import { Arrangement } from "../arrangement/Arrangement.tsx"
 import type { ElementSnapshot, StoredElement } from "../arrangement/element.ts"
 import { arrangementPolicy } from "../arrangement/policy.ts"
+import { DragAndDropBlanks } from "../drag-and-drop-blanks/DragAndDropBlanks.tsx"
 import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
+import { FreeText } from "../free-text/FreeText.tsx"
+import { ImageDragAndDrop } from "../image-drag-and-drop/ImageDragAndDrop.tsx"
+import { InteractiveVideo, type videoExercise } from "../interactive-video/InteractiveVideo.tsx"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
 import { duplicateGapText } from "../shared-components/rich-text-field/definition.ts"
 import { SingleChoice } from "../single-choice/SingleChoice.tsx"
+import { TextInput } from "../text-input/TextInput.tsx"
 import { worksheetItems } from "./items.ts"
 
 import styles from "./Worksheet.module.css"
@@ -196,6 +201,21 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
         <button type="button" onClick={() => select(FillInTheBlank.defaultValue())}>
           Lückentext
         </button>
+        <button type="button" onClick={() => select(DragAndDropBlanks.defaultValue())}>
+          Lückentext (Drag & Drop)
+        </button>
+        <button type="button" onClick={() => select(TextInput.defaultValue())}>
+          Texteingabe
+        </button>
+        <button type="button" onClick={() => select(FreeText.defaultValue())}>
+          Freitext
+        </button>
+        <button type="button" onClick={() => select(ImageDragAndDrop.defaultValue())}>
+          Drag & Drop Bild
+        </button>
+        <button type="button" onClick={() => select(InteractiveVideo.defaultValue())}>
+          Interaktives Video
+        </button>
       </div>
     </div>
   )
@@ -204,8 +224,45 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
 function duplicateItem(item: StoredElement): ElementSnapshot {
   const snapshot = item.snapshot()
   if (snapshot.type === "text") return RichTextBlock.createSnapshot({ content: snapshot.content })
+  if (snapshot.type === "interactive-video") {
+    return InteractiveVideo.createSnapshot({
+      src: snapshot.src,
+      marks: snapshot.marks.map((mark) => ({ ...mark, child: duplicateLeaf(mark.child) })),
+    })
+  }
+  return duplicateLeaf(snapshot)
+}
+
+function duplicateLeaf(
+  snapshot: SnapshotOf<typeof videoExercise>,
+): SnapshotOf<typeof videoExercise> {
   if (snapshot.type === "fill-in-the-blank") {
     return FillInTheBlank.createSnapshot({ content: duplicateGapText(snapshot.content) })
+  }
+  if (snapshot.type === "drag-and-drop-blanks") {
+    return DragAndDropBlanks.createSnapshot({
+      content: duplicateGapText(snapshot.content),
+      distractors: snapshot.distractors.map(({ text }) => ({ id: crypto.randomUUID(), text })),
+    })
+  }
+  if (snapshot.type === "image-drag-and-drop") {
+    return ImageDragAndDrop.createSnapshot({
+      task: snapshot.task,
+      image: snapshot.image,
+      zonesVisible: snapshot.zonesVisible,
+      zones: snapshot.zones.map((zone) => ({
+        ...zone,
+        id: crypto.randomUUID(),
+        answers: zone.answers.map(({ text }) => ({ id: crypto.randomUUID(), text })),
+      })),
+      distractors: snapshot.distractors.map(({ text }) => ({ id: crypto.randomUUID(), text })),
+    })
+  }
+  if (snapshot.type === "text-input") {
+    return TextInput.createSnapshot({ task: snapshot.task, answers: snapshot.answers })
+  }
+  if (snapshot.type === "free-text") {
+    return FreeText.createSnapshot({ task: snapshot.task, minLength: snapshot.minLength })
   }
   const choice = snapshot.type === "single-choice" ? SingleChoice : MultipleChoice
   return choice.createSnapshot({

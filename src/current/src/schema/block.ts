@@ -29,7 +29,7 @@ export interface BlockDefinition<
   readonly fields: Fields
   /** Builds a detached snapshot with fresh identity; create(store, snapshot) preserves IDs. */
   createSnapshot(fields: ObjectSnapshot<Fields>): BlockSnapshot<Type, Fields>
-  render(props: { value: StoredBlock<Type, Fields> }): ReactNode
+  render(props: { value: StoredBlock<Type, Fields>; review?: boolean | undefined }): ReactNode
 }
 
 /** Object schema with immutable identity, discriminator, and local renderer metadata. */

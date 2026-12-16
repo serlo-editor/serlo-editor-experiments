@@ -20,6 +20,7 @@ import type { StoredElement } from "./element.ts"
 import { canCheckPractice, checkPractice, isExhausted } from "./interaction.ts"
 import type { arrangementPolicy } from "./policy.ts"
 import { PolicyField } from "./PolicyField.tsx"
+import { PracticeRetries } from "./practice-context.ts"
 import { PracticeFooter } from "./PracticeFooter.tsx"
 import { arrangementAnswers, arrangementFeedbacks } from "./responses.ts"
 
@@ -45,12 +46,13 @@ export function Arrangement<Root extends BlockDefinition>({
 }) {
   const { mode } = useEditor()
   const exercises = items.filter(({ definition }) => "inspect" in definition)
+  const hasVideo = items.some(({ type }) => type === "interactive-video")
   if (mode === EditorMode.EditingContent) {
     return (
       <div className={styles.workspace} data-story-fit>
         <SyncedEditorPreview>
           <div className={styles.authoring}>
-            {exercises.length > 0 && <PolicyField policy={policy} />}
+            {(exercises.length > 0 || hasVideo) && <PolicyField policy={policy} />}
             {authoring}
           </div>
           <Preview schema={schema} snapshot={snapshot} />
@@ -59,7 +61,7 @@ export function Arrangement<Root extends BlockDefinition>({
     )
   }
 
-  if (mode === EditorMode.Answering && exercises.length > 0) {
+  if (mode === EditorMode.Answering && (exercises.length > 0 || hasVideo)) {
     const value = policy.snapshot()
     if (value.type === "practice") {
       return <Practice items={items} exercises={exercises} retries={value.retries} />
@@ -135,16 +137,18 @@ function Practice({
   }
 
   return (
-    <Reading items={items} reviewing={reviewing} exhausted={exhausted}>
-      {hasAutomaticExercises && (
-        <PracticeFooter
-          phase={phase}
-          canCheck={!reviewing && canCheckPractice(check)}
-          canEdit={exhausted.size < exercises.length}
-          onAction={act}
-        />
-      )}
-    </Reading>
+    <PracticeRetries.Provider value={retries}>
+      <Reading items={items} reviewing={reviewing} exhausted={exhausted}>
+        {hasAutomaticExercises && (
+          <PracticeFooter
+            phase={phase}
+            canCheck={!reviewing && canCheckPractice(check)}
+            canEdit={exhausted.size < exercises.length}
+            onAction={act}
+          />
+        )}
+      </Reading>
+    </PracticeRetries.Provider>
   )
 }
 
