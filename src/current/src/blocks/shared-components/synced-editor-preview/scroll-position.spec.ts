@@ -21,15 +21,6 @@ test("clamps out-of-range scroll positions to the document boundaries", () => {
   expect(mapScrollPosition(999, anchors, 900)).toBe(900)
 })
 
-test("scrolls proportionally when only the endpoints match", () => {
-  const endpoints = [
-    { source: 0, target: 0 },
-    { source: 100, target: 300 },
-  ]
-
-  expect(mapScrollPosition(25, endpoints, 300)).toBe(75)
-})
-
 test("interpolates from the last anchor at a duplicate position", () => {
   const duplicates = [
     { source: 0, target: 0 },

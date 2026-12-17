@@ -11,7 +11,7 @@ const choice = taggedObject({ type: "choice", fields: { response: string() } })
 describeWithStores("tagged objects", (getStore) => {
   test("reads the discriminator and snapshots edits to fields", () => {
     const value = openRoot(getStore(), choice, { type: "choice", response: "First" })
-    expect(value.type satisfies "choice").toBe("choice")
+    expect(value.type).toBe("choice")
 
     value.response.set("Updated")
 

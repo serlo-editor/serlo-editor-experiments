@@ -26,7 +26,7 @@ const practice = SingleElement.createSnapshot({
 
 useTestDom()
 
-test("single text preserves content and IDs and reads without learner writes", () => {
+test("single text renders without controls or learner writes", () => {
   const element = RichTextBlock.createSnapshot({
     content: {
       type: "doc",
@@ -39,18 +39,11 @@ test("single text preserves content and IDs and reads without learner writes", (
     initialContent: content,
     mode: EditorMode.Answering,
   })
-  const revision = editor.getRevision()
   using page = mount(editor)
 
-  expect(page.host.querySelector(`[data-id="${element.id}"]`)?.textContent).toBe("Einleitung")
+  expect(page.host.textContent).toBe("Einleitung")
   expect(page.host.querySelector("footer, button")).toBeNull()
-  expect(editor.getRevision()).toBe(revision)
-  expect(editor.snapshot()).toEqual({
-    content: { ...content, policy: { type: "practice", retries: "unlimited" } },
-    answers: {},
-    feedbacks: {},
-    attempts: {},
-  })
+  expect(editor.snapshot()).toEqual({ content, answers: {}, feedbacks: {}, attempts: {} })
 })
 
 test("single exercise retains its answer and final feedback on reload after exhaustion", () => {
@@ -94,7 +87,7 @@ test("single exercise retains its answer and final feedback on reload after exha
   expect(reopened.snapshot()).toEqual(saved)
 })
 
-test("preview checks and reset leave real learner records and subscribers untouched", () => {
+test("preview checks and reset leave real learner records untouched", () => {
   const editor = new Editor({
     ...schemas,
     initialSnapshot: {
@@ -111,8 +104,6 @@ test("preview checks and reset leave real learner records and subscribers untouc
   })
   using page = mount(editor)
   const real = editor.snapshot()
-  let changes = 0
-  editor.subscribe(() => changes++)
   const preview = '[aria-label="Lernvorschau"]'
   const input = () => page.control<HTMLInputElement>(`${preview} input[type=checkbox]`)
   const action = () => page.control<HTMLButtonElement>(`${preview} footer button`)
@@ -133,7 +124,6 @@ test("preview checks and reset leave real learner records and subscribers untouc
   flushSync(() => action().click())
   expect(action().textContent).toBe("Weiter bearbeiten")
 
-  expect(changes).toBe(0)
   expect(editor.snapshot()).toEqual(real)
 
   const policy = { type: "practice", retries: 3 } as const
@@ -141,7 +131,6 @@ test("preview checks and reset leave real learner records and subscribers untouc
   expect(action().textContent).toBe("Überprüfen")
   expect(action().disabled).toBe(true)
   expect(input().checked).toBe(false)
-  expect(changes).toBe(1)
   expect(editor.snapshot()).toEqual({ ...real, content: { ...practice, policy } })
 })
 

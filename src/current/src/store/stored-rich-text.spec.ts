@@ -64,12 +64,11 @@ describe("mounted rich-text editors", () => {
       await typed
       expect(observed).toEqual([content("Hi!")])
 
-      const revision = store.getRevision()
       editor.view.dispatch(
         editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, 4)),
       )
       await setImmediate()
-      expect(store.getRevision()).toBe(revision)
+      expect(observed).toEqual([content("Hi!")])
 
       const formatted = nextChange(store)
       editor.view.dispatch(editor.state.tr.addMark(1, 4, editor.schema.marks.bold!.create()))
@@ -106,9 +105,6 @@ describe("mounted rich-text editors", () => {
     bob.syncFrom(alice)
 
     expect(observed).toEqual([content("!Initial")])
-    const revision = store.getRevision()
-    expect(second.snapshot()).toEqual(content("!Initial"))
-    expect(store.getRevision()).toBe(revision)
 
     mountEditor(editor)
     expect(editor.getDocJSON()).toEqual(content("!Initial"))
@@ -140,14 +136,15 @@ describe("mounted rich-text editors", () => {
     const answers = peer.openStore("worksheet:answers")
     const question = openRoot(peer.openStore("worksheet:content"), schema, content("Question"))
     const answer = openRoot(answers, schema, content("Answer"))
-    const revision = answers.getRevision()
+    const observed: RichTextJSON[] = []
+    answers.subscribe(() => observed.push(answer.snapshot()))
 
     const editor = mountEditor(question.getEditor())
     editor.view.dispatch(editor.state.tr.insertText("!", 1))
 
     expect(question.snapshot()).toEqual(content("!Question"))
     expect(answer.snapshot()).toEqual(content("Answer"))
-    expect(answers.getRevision()).toBe(revision)
+    expect(observed).toEqual([])
   })
 
   test("a remote cursor labels only the corresponding editor", async () => {

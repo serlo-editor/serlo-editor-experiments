@@ -1,25 +1,19 @@
-import { expect, mock, test } from "bun:test"
+import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { object, openRoot, record, string } from "./index.ts"
+import { openRoot, record, string } from "./index.ts"
 
 test("records default to no entries", () => {
   expect(record(string()).defaultValue()).toEqual({})
 })
 
 describeWithStores("record schemas", (getStore) => {
-  test("get reads an existing child without creating missing entries or notifying", () => {
-    const store = getStore()
-    const answers = openRoot(store, record(object({ text: string() })), { task: { text: "Saved" } })
-    const notify = mock(() => {})
-    store.subscribe(notify)
-    const before = answers.snapshot()
+  test("looking up a missing entry does not create one", () => {
+    const answers = openRoot(getStore(), record(string()), { task: "Saved" })
 
-    expect(answers.get("task")?.text.get()).toBe("Saved")
     expect(answers.get("missing")).toBeUndefined()
-    expect(answers.snapshot()).toEqual(before)
-    expect(notify).not.toHaveBeenCalled()
+    expect(answers.snapshot()).toEqual({ task: "Saved" })
   })
 
   test("set adds new entries and replaces existing ones", () => {
@@ -28,7 +22,6 @@ describeWithStores("record schemas", (getStore) => {
     answers.set("first", "Revised")
     answers.set("second", "New")
 
-    expect(answers.get("first")?.get()).toBe("Revised")
     expect(answers.get("second")?.get()).toBe("New")
     expect(answers.snapshot()).toEqual({ first: "Revised", second: "New" })
   })

@@ -52,23 +52,26 @@ test("concurrent additions to different fields survive on both peers", () => {
 test("each remote update notifies once, ignoring duplicate and unrelated changes", () => {
   using alice = createPeer()
   using bob = createPeer()
-  const store = bob.openStore()
-  const revisions: number[] = []
-  store.subscribe(() => revisions.push(store.getRevision()))
-
   const title = openRoot(alice.openStore(), string(), "Initial")
+  const store = bob.openStore()
   bob.syncFrom(alice)
-  expect(revisions).toEqual([1])
+  const remoteTitle = openRoot(store, string(), "Unused")
+  const observed: string[] = []
+  store.subscribe(() => observed.push(remoteTitle.snapshot()))
 
   bob.syncFrom(alice)
   alice.doc.getMap("unrelated").set("value", 1)
   bob.syncFrom(alice)
-  expect(revisions).toEqual([1])
+  expect(observed).toEqual([])
 
   title.set("Second")
   title.set("Third")
   bob.syncFrom(alice)
-  expect(revisions).toEqual([1, 2])
+  expect(observed).toEqual(["Third"])
+
+  title.set("Fourth")
+  bob.syncFrom(alice)
+  expect(observed).toEqual(["Third", "Fourth"])
 })
 
 test("reopening a store keeps its content but starts a new local revision", () => {
@@ -90,13 +93,14 @@ test("namespaces isolate content and notifications within a shared document", ()
   const answers = alice.openStore("worksheet:answers")
   const question = openRoot(content, string(), "Question")
   const answer = openRoot(answers, string(), "Answer")
-  const revision = content.getRevision()
+  const observed: string[] = []
+  content.subscribe(() => observed.push(question.snapshot()))
 
   answer.set("Edited")
   bob.syncFrom(alice)
 
   expect(question.snapshot()).toBe("Question")
-  expect(content.getRevision()).toBe(revision)
+  expect(observed).toEqual([])
   const remoteAnswers = bob.openStore("worksheet:answers")
   expect(openRoot(remoteAnswers, string(), "Unused").snapshot()).toBe("Edited")
 })

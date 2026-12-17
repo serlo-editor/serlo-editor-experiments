@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { evaluateImagePlacements, validImagePlacements } from "./ImageDragAndDrop.tsx"
+import { evaluateImagePlacements } from "./ImageDragAndDrop.tsx"
 
 const zones = [
   {
@@ -64,10 +64,16 @@ describe("image zone grading", () => {
       }).correct,
     ).toBe(false)
   })
-  test("ignores deleted zones and chips and does not accept an empty solution", () => {
+  test("ignores deleted chips and zones while grading; rejects an empty solution", () => {
     expect(
-      validImagePlacements(zones, chips, { ghost: "one", blue: "deleted", green: "two" }),
-    ).toEqual({ green: "two" })
+      evaluateImagePlacements(zones, chips, { ghost: "one", blue: "deleted", green: "two" })
+        .results,
+    ).toEqual(
+      new Map([
+        ["one", "Fehlt"],
+        ["two", "Richtig"],
+      ]),
+    )
     expect(
       evaluateImagePlacements(
         [

@@ -9,7 +9,7 @@ describeWithStores("primitive schemas", (getStore) => {
   test("reads and edits string documents", () => {
     const root = openRoot(getStore(), string(), "Ada")
 
-    expect(root.get() satisfies string).toBe("Ada")
+    expect(root.get()).toBe("Ada")
 
     root.set("Grace")
 
@@ -19,7 +19,7 @@ describeWithStores("primitive schemas", (getStore) => {
   test("reads and edits boolean documents", () => {
     const root = openRoot(getStore(), boolean(), false)
 
-    expect(root.get() satisfies boolean).toBe(false)
+    expect(root.get()).toBe(false)
 
     root.set(true)
 
@@ -29,7 +29,7 @@ describeWithStores("primitive schemas", (getStore) => {
   test("counts round-trip zero and positive safe integers", () => {
     const root = openRoot(getStore(), count(), 0)
 
-    expect(root.get() satisfies number).toBe(0)
+    expect(root.get()).toBe(0)
     root.set(1)
     expect(root.snapshot()).toBe(1)
     root.set(Number.MAX_SAFE_INTEGER)

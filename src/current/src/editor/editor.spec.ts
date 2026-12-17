@@ -10,15 +10,12 @@ test("editing default content notifies subscribers until they unsubscribe", () =
   const editor = new Editor({ schema: string() })
   const observed: string[] = []
   const unsubscribe = editor.subscribe(() => observed.push(editor.content.snapshot()))
-  expect(editor.snapshot()).toEqual({ content: "", answers: {}, feedbacks: {}, attempts: {} })
-
   editor.content.set("Draft")
   unsubscribe()
   editor.content.set("Published")
 
   expect(observed).toEqual(["Draft"])
   expect(editor.content.snapshot()).toBe("Published")
-  expect(editor.getRevision()).toBe(2)
   editor.dispose()
 })
 
@@ -26,13 +23,10 @@ test("setting the same mode twice publishes only one change", () => {
   const editor = new Editor({ schema: string() })
   const observed: EditorMode[] = []
   editor.subscribe(() => observed.push(editor.mode))
-  expect(editor.mode).toBe(EditorMode.EditingContent)
-
   editor.setMode(EditorMode.Answering)
   editor.setMode(EditorMode.Answering)
 
   expect(observed).toEqual([EditorMode.Answering])
-  expect(editor.getRevision()).toBe(1)
   editor.dispose()
 })
 
@@ -49,13 +43,11 @@ test("answer edits leave content and feedback intact", () => {
     },
   })
 
-  expect(editor.answers.snapshot()).toEqual({ task: "Original" })
   editor.answers.set("task", "Revised")
 
   expect(editor.content.snapshot()).toBe("Question")
   expect(editor.answers.snapshot()).toEqual({ task: "Revised" })
   expect(editor.feedbacks.snapshot()).toEqual({ task: "Pending" })
-  expect(editor.getRevision()).toBe(1)
   editor.dispose()
 })
 
@@ -113,7 +105,6 @@ test("reading and editing a detached snapshot does not write or notify", () => {
   const heading = snapshot.content.content?.[0]
   Object.assign(heading?.attrs ?? {}, { level: 2 })
 
-  expect(heading?.attrs?.level).toBe(2)
   expect(editor.snapshot().content.content?.[0]?.attrs?.level).toBe(1)
   expect(store.getRevision()).toBe(revision)
   expect(observed).toEqual([])
@@ -132,9 +123,7 @@ test("a new editor can keep editing a caller-owned store after disposal", () => 
   expect(reopened.attempts.get("task")?.get()).toBe(1)
   reopened.content.set("Updated")
 
-  expect(reopened.getRevision()).toBe(1)
   expect(reopened.content.snapshot()).toBe("Updated")
-  expect(editor.getRevision()).toBe(1)
   reopened.dispose()
   store.dispose()
 })

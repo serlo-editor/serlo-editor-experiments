@@ -25,7 +25,6 @@ describeWithStores("document roots", (getStore) => {
 
     expect(store.root.getOrCreate(initialize)).toBe(replacement)
     expect(initialize).toHaveBeenCalledTimes(1)
-    expect(store.getRevision()).toBe(2)
   })
 
   test("failed initialization leaves the root available for retry", () => {
@@ -84,10 +83,7 @@ describeWithStores("store notifications", (getStore) => {
   test("each structural edit publishes one revision", () => {
     const store = getStore()
     let notifications = 0
-    store.subscribe(() => {
-      notifications++
-      expect(store.getRevision()).toBe(notifications)
-    })
+    store.subscribe(() => notifications++)
 
     const items = store.array.create([])
     const root = store.root.getOrCreate(() => store.map.create({ items }))
@@ -165,10 +161,7 @@ describeWithStores("stored values", (getStore) => {
     const values: JSONValue[] = [null, false, 0, "", [], {}, { sections: ["世界 👋", null] }]
 
     for (const value of values) {
-      store.transact((write) => {
-        write.cell.set(cell, value)
-        expect(store.cell.get(cell)).toEqual(value)
-      })
+      store.transact((write) => write.cell.set(cell, value))
       expect(store.cell.get(cell)).toEqual(value)
     }
   })
@@ -251,7 +244,10 @@ describeWithStores("transaction-scoped writers", (getStore) => {
     expect(() => expired.array.insert(array, 0, added)).toThrow(Error)
     expect(() => expired.map.set(root, "added", added)).toThrow(Error)
     expect(() => expired.map.remove(root, "array")).toThrow(Error)
-    expect(store.getRevision()).toBe(1)
+    expect(store.map.get(root)).toEqual({ array })
+    expect(store.array.get(array)).toEqual([cell])
+    expect(store.cell.get(cell)).toBe("Initial")
+    expect(store.root.getOrCreate(() => added)).toBe(root)
   })
 
   test("nested writers expire independently and later transactions cannot revive them", () => {

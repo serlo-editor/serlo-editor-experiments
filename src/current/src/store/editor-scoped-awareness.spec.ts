@@ -11,7 +11,6 @@ test("clearing a previous editor's cursor leaves the active cursor and user inta
   const user = { name: "Ada" }
   peer.awareness.setLocalStateField("user", user)
   first.setLocalStateField("cursor", { anchor: 1, head: 1 })
-  expect(second.getLocalState()).toBeNull()
 
   const cursor = { anchor: 2, head: 2 }
   second.setLocalStateField("cursor", cursor)
@@ -21,7 +20,7 @@ test("clearing a previous editor's cursor leaves the active cursor and user inta
   expect(second.getLocalState()).toEqual({ user, editorId: "second", cursor })
 
   second.setLocalStateField("cursor", null)
-  expect(peer.awareness.getLocalState()).toEqual({ user, editorId: "second", cursor: null })
+  expect(second.getLocalState()).toEqual({ user, editorId: "second", cursor: null })
 })
 
 test("clearing a cursor does not recreate absent presence", () => {

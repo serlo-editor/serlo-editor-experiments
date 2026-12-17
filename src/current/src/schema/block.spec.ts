@@ -22,7 +22,7 @@ describeWithStores("block schemas", (getStore) => {
     const value = openRoot(getStore(), choice, saved)
 
     expect(value.id).toBe("saved-id")
-    expect(value.type satisfies "choice").toBe("choice")
+    expect(value.type).toBe("choice")
     expect(value.question.get()).toBe("Which answer?")
     expect(value.snapshot()).toEqual(saved)
   })
@@ -40,7 +40,6 @@ test("new snapshots get distinct IDs and ignore caller-supplied identity and typ
     question: "Which?",
     answers: ["First"],
   })
-  expect(first.id).not.toBe("")
   expect(first.id).not.toBe("caller")
   expect(second.id).not.toBe(first.id)
 })

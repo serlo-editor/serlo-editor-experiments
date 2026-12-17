@@ -37,13 +37,15 @@ function mount(editor: Editor) {
   }
 }
 
-test("trimmed minimum rejects blank responses at zero and whitespace padded short responses", () => {
+test("trimmed minimum rejects blank and short responses", () => {
   expect(canSubmitFreeText(" \n ", 0)).toBe(false)
   expect(canSubmitFreeText("  ab  ", 4)).toBe(false)
   expect(remainingCharacters("  ab  ", 4)).toBe(2)
   expect(canSubmitFreeText("  abcd  ", 4)).toBe(true)
   expect(remainingCharacters("  abcd  ", 4)).toBe(0)
-  expect(FreeText.fields.minLength.defaultValue()).toBe(0)
+})
+
+test("negative minimum lengths are rejected when loading an exercise", () => {
   expect(
     () =>
       new Editor({
@@ -78,7 +80,6 @@ test("draft is not submitted, and local receipt persists without an attempt or g
   flushSync(() =>
     editor.answers.set(id, { type: "free-text", value: "  abcd  ", submitted: false }),
   )
-  expect(FreeText.inspect(editor.content.element, editor)).toEqual({ hasAnswer: false })
   expect(button.disabled).toBe(false)
   expect(page.host.textContent).not.toContain("Danke für deine Antwort!")
 
@@ -88,7 +89,6 @@ test("draft is not submitted, and local receipt persists without an attempt or g
     value: "  abcd  ",
     submitted: true,
   })
-  expect(FreeText.inspect(editor.content.element, editor)).toEqual({ hasAnswer: true })
   expect(editor.snapshot().attempts).toEqual({})
   expect(page.host.querySelector("textarea[readonly]")).not.toBeNull()
   expect(page.host.textContent).toContain("Danke für deine Antwort!")

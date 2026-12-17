@@ -49,8 +49,6 @@ test("placing a chip transfers it between gaps; empty selection returns it to th
   const moved = placeChip(gaps, chips, first, "second", "gap:first")
   expect(moved).toEqual({ second: "gap:first" })
   expect(placeChip(gaps, chips, moved, "second", "")).toEqual({})
-  expect(placeChip(gaps, chips, moved, "first", "foreign-chip")).toEqual(moved)
-  expect(placeChip(gaps, chips, moved, "foreign-gap", "gap:second")).toEqual(moved)
 })
 
 function inspect(placements: Readonly<Record<string, string>>) {

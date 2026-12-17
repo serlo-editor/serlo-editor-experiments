@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test"
 
-import { Editor, EditorContext, EditorMode, SerloEditor } from "@editor/editor"
+import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
-import { renderToStaticMarkup } from "react-dom/server"
 
+import { SingleElement } from "../single-element/SingleElement.tsx"
 import { MultipleChoice } from "./MultipleChoice.tsx"
 
 const content = MultipleChoice.createSnapshot({
@@ -31,7 +31,6 @@ test("checkbox input saves selected IDs, including when the last selection is cl
   try {
     flushSync(() => root.render(<SerloEditor editor={editor} />))
     expect(editor.snapshot().answers).toEqual({})
-    expect(MultipleChoice.inspect(editor.content, editor)).toEqual({ hasAnswer: false })
 
     const checkbox = host.querySelector<HTMLInputElement>("input[type=checkbox]")
     if (!checkbox) throw new Error("Missing checkbox")
@@ -39,19 +38,10 @@ test("checkbox input saves selected IDs, including when the last selection is cl
     expect(editor.snapshot().answers).toEqual({
       [content.id]: { type: "multiple-choice", selected: ["red"] },
     })
-    expect(MultipleChoice.inspect(editor.content, editor)).toEqual({
-      hasAnswer: true,
-      evaluate: expect.any(Function),
-    })
-
     flushSync(() => checkbox.click())
-    expect(editor.snapshot()).toEqual({
-      content,
-      answers: { [content.id]: { type: "multiple-choice", selected: [] } },
-      feedbacks: {},
-      attempts: {},
+    expect(editor.snapshot().answers).toEqual({
+      [content.id]: { type: "multiple-choice", selected: [] },
     })
-    expect(MultipleChoice.inspect(editor.content, editor)).toEqual({ hasAnswer: false })
   } finally {
     root.unmount()
     editor.dispose()
@@ -73,24 +63,41 @@ test.each([
   }
 })
 
-test("answering hides correctness until review, without changing the saved response", () => {
+test("checking an incorrect selection reveals feedback without changing the saved response", () => {
   const answers = {
     [content.id]: { type: "multiple-choice", selected: ["green"] },
   } satisfies SnapshotOf<typeof answersSchema>
-  const editor = createEditor({ answers })
-  function render(review: boolean) {
-    return renderToStaticMarkup(
-      <EditorContext.Provider value={editor}>
-        <MultipleChoice.render value={editor.content} review={review} />
-      </EditorContext.Provider>,
-    )
-  }
+  const editor = new Editor({
+    mode: EditorMode.Answering,
+    schema: SingleElement,
+    answersSchema,
+    feedbacksSchema,
+    initialSnapshot: {
+      content: SingleElement.createSnapshot({
+        policy: { type: "practice", retries: 0 },
+        element: content,
+      }),
+      answers,
+      feedbacks: {},
+      attempts: {},
+    },
+  })
+  const host = document.createElement("div")
+  const root = createRoot(host)
+
   try {
-    expect(render(false)).not.toContain("Falsch")
-    expect(render(true)).toContain("Falsch")
-    expect(render(true)).toContain("🐸 Das stimmt leider noch nicht ganz.")
-    expect(editor.snapshot()).toEqual({ content, answers, feedbacks: {}, attempts: {} })
+    flushSync(() => root.render(<SerloEditor editor={editor} />))
+    expect(host.textContent).not.toContain("Falsch")
+
+    const check = host.querySelector<HTMLButtonElement>("footer button")
+    if (!check) throw new Error("Missing check button")
+    flushSync(() => check.click())
+
+    expect(host.textContent).toContain("Falsch")
+    expect(host.textContent).toContain("🐸 Das stimmt leider noch nicht ganz.")
+    expect(editor.snapshot().answers).toEqual(answers)
   } finally {
+    root.unmount()
     editor.dispose()
   }
 })

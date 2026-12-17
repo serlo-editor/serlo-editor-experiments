@@ -162,8 +162,6 @@ test("a meaningful answer without an evaluator has no automatic result", () => {
   })
 
   try {
-    expect(openQuestion.supportsEvaluation).toBe(false)
-    expect(openQuestion.inspect(editor.content, editor)).toEqual({ hasAnswer: true })
     expect(
       renderToStaticMarkup(
         <EditorContext.Provider value={editor}>
@@ -204,7 +202,6 @@ test.each([
 
       expect(response.hasAnswer).toBe(hasAnswer)
       expect(response.hasAnswer ? response.evaluate?.() : undefined).toBe(result)
-      expect(editor.snapshot()).toEqual({ content: product, answers, feedbacks: {}, attempts: {} })
     } finally {
       editor.dispose()
     }

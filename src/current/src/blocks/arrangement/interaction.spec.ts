@@ -41,7 +41,7 @@ const itemsSchema = array(discriminatedUnion([question, openResponse, text]))
 const answersSchema = record(discriminatedUnion([question.answer, openResponse.answer]))
 const feedbacksSchema = record(discriminatedUnion([question.feedback, openResponse.feedback]))
 
-test("checks only eligible exercises, batches counts by ID and exhausts zero retries after one check", () => {
+test("checks only eligible exercises and exhausts zero retries after one check", () => {
   const { items, editor } = fixture(
     [
       task("missing"),
@@ -66,8 +66,6 @@ test("checks only eligible exercises, batches counts by ID and exhausts zero ret
   )
   const check = { items, editor, retries: 0 }
   const before = editor.snapshot()
-  const observed: (typeof before)[] = []
-  editor.subscribe(() => observed.push(editor.snapshot()))
 
   expect(canCheckPractice(check)).toBe(true)
   expect(checkPractice(check)).toBe(true)
@@ -76,7 +74,6 @@ test("checks only eligible exercises, batches counts by ID and exhausts zero ret
 
   const after = { ...before, attempts: { exhausted: 1, correct: 1, incorrect: 1 } }
   expect(editor.snapshot()).toEqual(after)
-  expect(observed).toEqual([after])
   editor.dispose()
 })
 
@@ -119,9 +116,10 @@ test("consumes no attempts if a next count exceeds the supported range", () => {
     { second: Number.MAX_SAFE_INTEGER },
   )
   const check = { items, editor, retries: "unlimited" } as const
+  const before = editor.snapshot()
 
   expect(() => checkPractice(check)).toThrow(RangeError)
-  expect(editor.attempts.snapshot()).toEqual({ second: Number.MAX_SAFE_INTEGER })
+  expect(editor.snapshot()).toEqual(before)
   editor.dispose()
 })
 

@@ -14,8 +14,8 @@ describeWithStores("object schemas", (getStore) => {
     )
 
     expect(root.snapshot()).toEqual(initial)
-    expect(root.name.get() satisfies string).toBe("Ada")
-    expect(root.active.get() satisfies boolean).toBe(false)
+    expect(root.name.get()).toBe("Ada")
+    expect(root.active.get()).toBe(false)
 
     root.name.set("Grace")
     root.active.set(true)
