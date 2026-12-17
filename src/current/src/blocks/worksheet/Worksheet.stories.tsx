@@ -76,11 +76,6 @@ export const MixedDragGaps = worksheetStory("mixed-drag-gaps", [
   duplicateLabels,
 ])
 export const MixedImage = worksheetStory("mixed-image", [introduction, exercise, imageExercise])
-export const ImageAuthoring = worksheetStory(
-  "image-authoring",
-  [introduction, imageExercise],
-  EditorMode.EditingContent,
-)
 export const DragGapsAuthoring = worksheetStory(
   "drag-gaps-authoring",
   [introduction, duplicateLabels],
@@ -109,12 +104,6 @@ export const TextInputAuthoring = worksheetStory(
   [introduction, textInput],
   EditorMode.EditingContent,
 )
-export const Authoring = worksheetStory(
-  "authoring",
-  [introduction, exercise],
-  EditorMode.EditingContent,
-)
-
 export const LongAuthoring = worksheetStory(
   "long-authoring",
   Array.from({ length: 12 }, (_, index) => ({ ...introduction, id: `text-${index}` })),

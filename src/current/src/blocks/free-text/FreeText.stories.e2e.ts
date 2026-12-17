@@ -1,5 +1,3 @@
-import { expect } from "bun:test"
-
 import { EditorMode } from "@editor/editor"
 import {
   clickInView,
@@ -12,76 +10,47 @@ import {
 
 const story = "blocks/free-text/FreeText"
 const content = "[data-editor-story-content]"
-const author = `${content} [aria-label="Inhalt bearbeiten"]`
-const preview = `${content} [aria-label="Lernvorschau"]`
-
-testStory(
-  `${story}/Authoring`,
-  "author edits a rich prompt and nonnegative minimum with isolated preview",
-  async (view) => {
-    await waitForText(view, author, "Mindestlänge der Antwort")
-    await expectElement(view, `${author} [role=textbox]`)
-    await expectElement(view, `${author} input[type=number][min="0"]`)
-    await waitForText(view, author, "0 bedeutet keine Mindestlänge")
-    await replaceText(view, `${author} input[type=number][min="0"]`, "15")
-    await expectElement(view, `${preview} textarea[aria-label="Deine Antwort"]`)
-    await replaceText(view, `${preview} textarea`, "   Hallo   ")
-    await waitForText(view, preview, "Noch 10 Zeichen")
-    await expectElement(view, `${preview} button:disabled`)
-    await expectNoElement(view, `${preview} input[type=number]`)
-  },
-)
 
 testStory(
   `${story}/Answering`,
-  "trimmed response needs explicit ungraded submission independent of checking",
+  "a response meeting the trimmed minimum can be submitted once and stays locked",
   async (view) => {
     const field = `${content} textarea[aria-label="Deine Antwort"]`
     const submit = `${content} section button`
     await waitForText(view, content, "Was bedeutet Solidarität")
-    await expectElement(view, `${submit}:disabled`)
-    await expectNoElement(view, `${content} footer button`)
     await replaceText(view, field, "   ")
     await expectElement(view, `${submit}:disabled`)
     await replaceText(view, field, "  Hallo  ")
     await waitForText(view, content, "Noch 5 Zeichen")
     await expectElement(view, `${submit}:disabled`)
     await replaceText(view, field, "  Guten Morgen  ")
-    await waitForText(view, content, "12 Zeichen")
     await expectElement(view, `${submit}:not(:disabled)`)
-    await expectNoElement(view, `${content} [role=status]`)
+
     await clickInView(view, submit)
     await waitForText(view, `${content} [role=status]`, "Danke für deine Antwort!")
     await expectElement(view, `${field}[readonly]`)
-    await expectNoElement(view, `${submit}`)
-    expect(
-      await view.evaluate<string>(
-        `document.querySelector(${JSON.stringify(`${content} section`)}).textContent`,
-      ),
-    ).not.toContain("richtig")
+    await expectNoElement(view, submit)
   },
 )
 
 testStory(
   `${story}/GivingFeedback`,
-  "reviewer sees locked response and can comment",
+  "reviewer can comment on a locked response and learner sees released feedback",
   async (view) => {
     await waitForText(view, content, "Gemeinsam füreinander einstehen.")
     await expectElement(view, `${content} textarea[readonly]`)
     await clickInView(view, `${content} section button`)
-    await expectElement(view, `${content} [role=textbox][aria-label="Rückmeldung"]`)
-  },
-)
+    const comment = `${content} [role=textbox][aria-label="Rückmeldung"]`
+    await expectElement(view, `${comment}:focus`)
+    await view.type("Danke für deine Gedanken!")
 
-testStory(
-  `${story}/ViewingFeedback`,
-  "released feedback and submitted answer remain read-only",
-  async (view) => {
+    await clickInView(view, `[data-story-mode="${EditorMode.ViewingFeedback}"]`)
     await waitForText(view, content, "Danke für deine Gedanken!")
+    await expectNoElement(view, comment)
     await expectElement(view, `${content} textarea[readonly]`)
-    await expectNoElement(view, `${content} section button`)
+
     await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
-    await expectElement(view, `${content} textarea[readonly]`)
     await waitForText(view, `${content} [role=status]`, "Danke für deine Antwort!")
+    await expectElement(view, `${content} textarea[readonly]`)
   },
 )

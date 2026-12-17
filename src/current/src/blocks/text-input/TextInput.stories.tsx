@@ -38,22 +38,3 @@ export const Answering = createEditorStory({
   mode: EditorMode.Answering,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })
-
-export const ViewingFeedback = createEditorStory({
-  ...schemas,
-  mode: EditorMode.ViewingFeedback,
-  initialSnapshot: {
-    content,
-    answers: { "capital-answer": { type: "text-input", value: "San Jose" } },
-    feedbacks: {
-      "capital-answer": {
-        type: "text-input",
-        comment: {
-          type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Gut gemacht!" }] }],
-        },
-      },
-    },
-    attempts: {},
-  },
-})

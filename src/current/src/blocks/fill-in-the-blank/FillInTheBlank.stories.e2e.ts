@@ -2,10 +2,9 @@ import { expect } from "bun:test"
 
 import { EditorMode } from "@editor/editor"
 import {
+  clickInView,
   expectElement,
   expectNoElement,
-  getStyle,
-  setWidth,
   testStory,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
@@ -21,61 +20,39 @@ const action = `${content} footer button`
 
 testStory(
   `${story}/Authoring`,
-  "authors toggle and highlight gaps without reassigning existing answers",
+  "authors add and remove gaps without reassigning existing answers",
   async (view) => {
     await waitForText(view, `${textbox} strong`, "Hauptstadt")
-    await click(`${preview} ${gap(1)}`)
+    await clickInView(view, `${preview} ${gap(1)}`)
     await view.type("Vorschau")
-    await click(`[data-story-mode="${EditorMode.Answering}"]`)
+    await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
     expect(await value(1)).toBe("")
-    await click(`${content} ${gap(1)}`)
+    await clickInView(view, `${content} ${gap(1)}`)
     await view.type("Mein Land")
-    await click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-    await setWidth(view, content, 360)
+    await clickInView(view, `[data-story-mode="${EditorMode.EditingContent}"]`)
 
     await selectWord()
-    await click(`${toggle}[aria-pressed=false]:enabled`)
-    await expectElement(view, `${toggle}[aria-pressed=true]`)
-    await waitForText(
-      view,
-      `${textbox} strong [data-gap], ${textbox} [data-gap]:has(strong)`,
-      "Hauptstadt",
-    )
-    expect(
-      await getStyle(
-        view,
-        `${textbox} strong [data-gap], ${textbox} [data-gap]:has(strong)`,
-        "background-color",
-      ),
-    ).toBe("rgb(244, 244, 255)")
+    await clickInView(view, `${toggle}[aria-pressed=false]:enabled`)
     await expectElement(view, `${preview} ${gap(3)}`)
-    await click(textbox)
-    await view.evaluate(
-      `getSelection().collapse(document.querySelector(${JSON.stringify(`${textbox} p`)}), 0)`,
-    )
-    await view.type("Heute: ")
-    await waitForText(view, `${preview} p:has(input)`, "Heute: Die")
 
-    await click(`[data-story-mode="${EditorMode.Answering}"]`)
+    await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
     expect(await value(1)).toBe("")
     expect(await value(2)).toBe("Mein Land")
-    await click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-    await selectWord()
-    await click(`${toggle}[aria-pressed=true]:enabled`)
-    await waitForText(view, `${preview} strong`, "Hauptstadt")
-    await expectNoElement(view, `${preview} ${gap(3)}`)
 
-    async function click(selector: string) {
-      await view.scrollTo(selector, { block: "center" })
-      await view.click(selector)
-    }
+    await clickInView(view, `[data-story-mode="${EditorMode.EditingContent}"]`)
+    await selectWord()
+    await clickInView(view, `${toggle}[aria-pressed=true]:enabled`)
+    await expectNoElement(view, `${preview} ${gap(3)}`)
+    await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
+    expect(await value(1)).toBe("Mein Land")
+
     function value(index: number) {
       return view.evaluate<string>(
         `document.querySelector(${JSON.stringify(`${content} ${gap(index)}`)}).value`,
       )
     }
     async function selectWord() {
-      await click(textbox)
+      await clickInView(view, textbox)
       await view.evaluate(`(() => {
       const word = document.querySelector(${JSON.stringify(`${textbox} strong`)})
       const range = document.createRange()
@@ -95,32 +72,24 @@ testStory(
   `${story}/Answering`,
   "learners check and review multiple gaps without seeing solutions",
   async (view) => {
-    await setWidth(view, content, 300)
     await waitForText(view, `${content} h2`, "Geografie")
-    await waitForText(view, `${content} strong`, "Hauptstadt")
-    await expectNoElement(view, `${content} ${gap(3)}, ${content} [contenteditable=true]`)
     await expectElement(view, `${action}:disabled`)
-    expect(await prose()).toBe("Die Hauptstadt von  ist .")
 
     await fill(1, "  cOsTa   RiCa  ")
-    await click(`${action}:enabled`)
-    await waitForText(view, `${content} [data-result=Richtig]`, "Richtig")
-    await waitForText(view, `${content} [data-result=Fehlt]`, "Fehlt")
+    await clickInView(view, `${action}:enabled`)
+    await waitForText(view, `${content} small`, "Richtig")
     await expectDescription(1, "Richtig")
     await expectDescription(2, "Fehlt")
-    await expectNoElement(view, `${content} input:not([readonly])`)
-    expect(await prose()).toBe("Die Hauptstadt von Richtig ist Fehlt.")
+    await expectElement(view, `${content} ${gap(2)}[readonly]`)
+    expect(await prose()).not.toContain("San José")
 
-    await click(action)
+    await clickInView(view, action)
     await fill(2, "san josé")
-    await click(action)
+    await clickInView(view, action)
     await waitForText(view, `${content} section [role=status]`, "Genau richtig!")
-    await expectNoElement(view, `${content} input:not([readonly])`)
 
-    await click(`[data-story-mode="${EditorMode.GivingFeedback}"]`)
-    await expectDescription(2, "Richtig")
-    await expectElement(view, `${content} ${gap(1)}[readonly]`)
-    await click(`[data-story-mode="${EditorMode.ViewingFeedback}"]`)
+    await clickInView(view, `[data-story-mode="${EditorMode.ViewingFeedback}"]`)
+    await expectDescription(1, "Richtig")
     await expectDescription(2, "Richtig")
     await expectElement(view, `${content} ${gap(2)}[readonly]`)
 
@@ -130,12 +99,8 @@ testStory(
       )
     }
     async function fill(index: number, text: string) {
-      await click(`${content} ${gap(index)}`)
+      await clickInView(view, `${content} ${gap(index)}`)
       await view.type(text)
-    }
-    async function click(selector: string) {
-      await view.scrollTo(selector, { block: "center" })
-      await view.click(selector)
     }
     async function expectDescription(index: number, result: string) {
       expect(

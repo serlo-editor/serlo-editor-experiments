@@ -34,30 +34,3 @@ export const Authoring = createEditorStory({
   mode: EditorMode.EditingContent,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })
-
-export const ViewingFeedback = createEditorStory({
-  ...schemas,
-  mode: EditorMode.ViewingFeedback,
-  initialSnapshot: {
-    content,
-    answers: { primes: { type: "multiple-choice", selected: ["two", "seven"] } },
-    feedbacks: {
-      primes: {
-        type: "multiple-choice",
-        comment: {
-          type: "doc",
-          content: [
-            {
-              type: "paragraph",
-              content: [
-                { type: "text", text: "Gut erkannt:", marks: [{ type: "bold" }] },
-                { type: "text", text: " Auch 2 ist eine Primzahl." },
-              ],
-            },
-          ],
-        },
-      },
-    },
-    attempts: {},
-  },
-})

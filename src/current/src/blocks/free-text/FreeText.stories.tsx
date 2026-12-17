@@ -27,12 +27,6 @@ const schemas = {
   feedbacksSchema: record(FreeText.feedback),
 }
 
-export const Authoring = createEditorStory({
-  ...schemas,
-  mode: EditorMode.EditingContent,
-  initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
-})
-
 export const Answering = createEditorStory({
   ...schemas,
   mode: EditorMode.Answering,
@@ -52,33 +46,6 @@ export const GivingFeedback = createEditorStory({
       },
     },
     feedbacks: {},
-    attempts: {},
-  },
-})
-
-export const ViewingFeedback = createEditorStory({
-  ...schemas,
-  mode: EditorMode.ViewingFeedback,
-  initialSnapshot: {
-    content,
-    answers: {
-      "essay-answer": {
-        type: "free-text",
-        value: "Gemeinsam füreinander einstehen.",
-        submitted: true,
-      },
-    },
-    feedbacks: {
-      "essay-answer": {
-        type: "free-text",
-        comment: {
-          type: "doc",
-          content: [
-            { type: "paragraph", content: [{ type: "text", text: "Danke für deine Gedanken!" }] },
-          ],
-        },
-      },
-    },
     attempts: {},
   },
 })

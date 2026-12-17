@@ -6,19 +6,18 @@ import { SingleElement } from "../single-element/SingleElement.tsx"
 import { ImageDragAndDrop } from "./ImageDragAndDrop.tsx"
 import { imageExercise } from "./story-fixture.ts"
 
-const options = {
+export const Authoring = createEditorStory({
   schema: SingleElement,
   answersSchema: record(ImageDragAndDrop.answer),
   feedbacksSchema: record(ImageDragAndDrop.feedback),
   initialSnapshot: {
     content: SingleElement.createSnapshot({
-      policy: { type: "practice" as const, retries: 1 },
+      policy: { type: "practice", retries: 1 },
       element: imageExercise,
     }),
     answers: {},
     feedbacks: {},
     attempts: {},
   },
-}
-export const Authoring = createEditorStory({ ...options, mode: EditorMode.EditingContent })
-export const Answering = createEditorStory({ ...options, mode: EditorMode.Answering })
+  mode: EditorMode.EditingContent,
+})

@@ -34,9 +34,3 @@ export const EmptyAuthoring = createEditorStory({
   schema: SingleElement,
   mode: EditorMode.EditingContent,
 })
-
-export const Learner = createEditorStory({
-  schema: RichTextBlock,
-  initialContent: content,
-  mode: EditorMode.Answering,
-})

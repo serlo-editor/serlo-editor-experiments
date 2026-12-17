@@ -25,31 +25,3 @@ export const Answering = createEditorStory({
   mode: EditorMode.Answering,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })
-export const GivingFeedback = createEditorStory({
-  ...schemas,
-  mode: EditorMode.GivingFeedback,
-  initialSnapshot: {
-    content,
-    answers: { "video-one-free": { type: "free-text", value: "Ein neues Thema", submitted: true } },
-    feedbacks: {},
-    attempts: {},
-  },
-})
-export const ViewingFeedback = createEditorStory({
-  ...schemas,
-  mode: EditorMode.ViewingFeedback,
-  initialSnapshot: {
-    content,
-    answers: { "video-one-free": { type: "free-text", value: "Ein neues Thema", submitted: true } },
-    feedbacks: {
-      "video-one-free": {
-        type: "free-text",
-        comment: {
-          type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Gut beobachtet!" }] }],
-        },
-      },
-    },
-    attempts: {},
-  },
-})
