@@ -127,9 +127,6 @@
 .instructions {
   margin: 1.5rem 0;
 }
-.prompt {
-  margin: 0;
-}
 .slot {
   display: inline-flex;
   position: relative;

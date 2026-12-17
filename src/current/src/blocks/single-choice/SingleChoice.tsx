@@ -16,8 +16,13 @@ export const SingleChoice = exercise({
   hasAnswer: ({ options }, { selected }) =>
     selected !== "" && options.some((option) => option.id === selected && isVisible(option)),
   prepareEvaluation({ options }, { selected }) {
-    const [solution, ...others] = options.filter((option) => option.correct && isVisible(option))
-    if (!solution || others.length > 0) return
+    let solution: (typeof options)[number] | undefined
+    for (const option of options) {
+      if (!option.correct || !isVisible(option)) continue
+      if (solution) return
+      solution = option
+    }
+    if (!solution) return
     return () => {
       const correct = selected === solution.id
       return { correct, incorrectSelections: new Set(correct ? [] : [selected]) }

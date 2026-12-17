@@ -21,13 +21,7 @@ export function normalizeTextAnswer(value: string): string {
 
 export function evaluateTextAnswer(value: string, accepted: readonly string[]): boolean {
   const normalized = normalizeTextAnswer(value)
-  return (
-    normalized !== "" &&
-    accepted.some((answer) => {
-      const key = normalizeTextAnswer(answer)
-      return key !== "" && key === normalized
-    })
-  )
+  return normalized !== "" && accepted.some((answer) => normalizeTextAnswer(answer) === normalized)
 }
 
 export const TextInput = exercise({
@@ -211,7 +205,6 @@ function Learner({
           automaticFeedback ? (automaticFeedback.correct ? "Richtig" : "Falsch") : undefined
         }
       >
-        <span className={styles.visuallyHidden}>Deine Antwort</span>
         <input
           type="text"
           aria-label="Deine Antwort"

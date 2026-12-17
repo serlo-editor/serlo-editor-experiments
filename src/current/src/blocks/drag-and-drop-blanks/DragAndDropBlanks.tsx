@@ -250,22 +250,26 @@ function Learner({
     onChange?.(placeChip(gaps, chips, valid, gapId, chipId))
   }
 
-  function receive(event: DragEvent, gapId: string) {
+  function droppedChip(event: DragEvent): string | undefined {
     event.preventDefault()
     try {
       const payload: unknown = JSON.parse(event.dataTransfer.getData(dragType))
       if (
-        typeof payload !== "object" ||
-        payload === null ||
-        !("exerciseId" in payload) ||
-        !("chipId" in payload)
+        typeof payload === "object" &&
+        payload !== null &&
+        "exerciseId" in payload &&
+        payload.exerciseId === exerciseId &&
+        "chipId" in payload &&
+        typeof payload.chipId === "string"
       )
-        return
-      if (payload.exerciseId === exerciseId && typeof payload.chipId === "string")
-        place(gapId, payload.chipId)
+        return payload.chipId
     } catch {
       /* Drops without our payload are ignored. */
     }
+  }
+
+  function allowChipDrop(event: DragEvent) {
+    if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
   }
 
   function startDrag(event: DragEvent, chipId: string) {
@@ -287,12 +291,13 @@ function Learner({
         </span>
       </p>
       <p className={styles.instructions}>Ziehe die richtigen Antworten in die Lücken</p>
-      <div className={styles.prompt}>
+      <div>
         <RichTextWithGaps
           doc={doc}
           gaps={gaps}
           renderGap={(id, index) => {
             const selected = valid[id]
+            const selectedText = chips.find((chip) => chip.id === selected)?.text
             const result = automaticFeedback?.results.get(id)
             const description = `${title}-result-${index}`
             return (
@@ -300,14 +305,15 @@ function Learner({
                 className={styles.slot}
                 data-result={result}
                 data-filled={selected ? "true" : undefined}
-                onDragOver={
+                onDragOver={onChange ? allowChipDrop : undefined}
+                onDrop={
                   onChange
                     ? (event) => {
-                        if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
+                        const chipId = droppedChip(event)
+                        if (chipId) place(id, chipId)
                       }
                     : undefined
                 }
-                onDrop={onChange ? (event) => receive(event, id) : undefined}
               >
                 <select
                   aria-label={`Lücke ${index + 1}`}
@@ -327,13 +333,13 @@ function Learner({
                   <button
                     type="button"
                     className={styles.placed}
-                    aria-label={`Antwort ${chips.find((chip) => chip.id === selected)?.text ?? ""} aus Lücke ${index + 1} zurücklegen`}
+                    aria-label={`Antwort ${selectedText ?? ""} aus Lücke ${index + 1} zurücklegen`}
                     draggable={Boolean(onChange)}
                     disabled={!onChange}
                     onDragStart={(event) => startDrag(event, selected)}
                     onClick={() => place(id, "")}
                   >
-                    {chips.find((chip) => chip.id === selected)?.text}
+                    {selectedText}
                   </button>
                 )}
                 {result && <small id={description}>{result}</small>}
@@ -346,35 +352,14 @@ function Learner({
         className={styles.pool}
         role="group"
         aria-label="Antworten"
-        onDragOver={
-          onChange
-            ? (event) => {
-                if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
-              }
-            : undefined
-        }
+        onDragOver={onChange ? allowChipDrop : undefined}
         onDrop={
           onChange
             ? (event) => {
-                event.preventDefault()
-                try {
-                  const payload: unknown = JSON.parse(event.dataTransfer.getData(dragType))
-                  if (
-                    typeof payload !== "object" ||
-                    payload === null ||
-                    !("exerciseId" in payload) ||
-                    !("chipId" in payload)
-                  )
-                    return
-                  if (payload.exerciseId !== exerciseId || typeof payload.chipId !== "string")
-                    return
-                  const placed = Object.entries(valid).find(
-                    ([, chipId]) => chipId === payload.chipId,
-                  )
-                  if (placed) place(placed[0], "")
-                } catch {
-                  /* Drops without our payload are ignored. */
-                }
+                const chipId = droppedChip(event)
+                if (!chipId) return
+                const placed = Object.entries(valid).find(([, id]) => id === chipId)
+                if (placed) place(placed[0], "")
               }
             : undefined
         }

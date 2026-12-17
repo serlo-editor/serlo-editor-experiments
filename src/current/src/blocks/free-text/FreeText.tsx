@@ -141,8 +141,7 @@ function Learner({
           <RichTextField value={task} mode="view" />
         </div>
       )}
-      <label className={styles.response}>
-        <span className={styles.visuallyHidden}>Deine Antwort</span>
+      <div className={styles.response}>
         <textarea
           aria-label="Deine Antwort"
           aria-describedby={countId}
@@ -153,7 +152,7 @@ function Learner({
             if (canEdit) onAnswer?.(event.currentTarget.value)
           }}
         />
-      </label>
+      </div>
       <p id={countId} className={styles.counter} aria-live="polite">
         {missing > 0 ? `Noch ${missing} Zeichen` : `${length} Zeichen`}
       </p>

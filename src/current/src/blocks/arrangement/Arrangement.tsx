@@ -45,14 +45,15 @@ export function Arrangement<Root extends BlockDefinition>({
   emptyReading?: ReactNode
 }) {
   const { mode } = useEditor()
-  const exercises = items.filter(({ definition }) => "inspect" in definition)
-  const hasVideo = items.some(({ type }) => type === "interactive-video")
+  const hasInteractiveItems = items.some(
+    ({ definition, type }) => "inspect" in definition || type === "interactive-video",
+  )
   if (mode === EditorMode.EditingContent) {
     return (
       <div className={styles.workspace} data-story-fit>
         <SyncedEditorPreview>
           <div className={styles.authoring}>
-            {(exercises.length > 0 || hasVideo) && <PolicyField policy={policy} />}
+            {hasInteractiveItems && <PolicyField policy={policy} />}
             {authoring}
           </div>
           <Preview schema={schema} snapshot={snapshot} />
@@ -61,9 +62,10 @@ export function Arrangement<Root extends BlockDefinition>({
     )
   }
 
-  if (mode === EditorMode.Answering && (exercises.length > 0 || hasVideo)) {
+  if (mode === EditorMode.Answering && hasInteractiveItems) {
     const value = policy.snapshot()
     if (value.type === "practice") {
+      const exercises = items.filter(({ definition }) => "inspect" in definition)
       return <Practice items={items} exercises={exercises} retries={value.retries} />
     }
   }
@@ -114,11 +116,10 @@ function Practice({
   const [phase, setPhase] = useState<"answering" | "reviewing" | "failed">("answering")
   const reviewing = phase === "reviewing"
   const check = { items: exercises, editor, retries }
-  const exhausted = new Set(
-    exercises
-      .filter(({ id }) => isExhausted(editor.attempts.get(id)?.get() ?? 0, retries))
-      .map(({ id }) => id),
-  )
+  const exhausted = new Set<string>()
+  for (const { id } of exercises) {
+    if (isExhausted(editor.attempts.get(id)?.get() ?? 0, retries)) exhausted.add(id)
+  }
   const hasAutomaticExercises = exercises.some(
     ({ definition }) =>
       "supportsEvaluation" in definition && definition.supportsEvaluation === true,

@@ -7,9 +7,6 @@
 
 .authoring {
   display: grid;
-}
-
-.authoring {
   container-type: inline-size;
   gap: 0.75rem;
 }

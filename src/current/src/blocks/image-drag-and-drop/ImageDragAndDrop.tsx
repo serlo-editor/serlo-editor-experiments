@@ -350,39 +350,33 @@ function Authoring({ unit }: { unit: Unit }) {
             </button>
           </div>
           <div className={styles.coordinates}>
-            {(["x", "y", "width", "height"] as const).map((field) => (
-              <label key={field}>
-                {{ x: "Links", y: "Oben", width: "Breite", height: "Höhe" }[field]} (%)
-                <input
-                  type="number"
-                  min={field === "x" || field === "y" ? 0 : 4}
-                  max={
-                    field === "x"
-                      ? 100 - selected.width.get()
-                      : field === "y"
-                        ? 100 - selected.height.get()
-                        : field === "width"
-                          ? 100 - selected.x.get()
-                          : 100 - selected.y.get()
-                  }
-                  value={selected[field].get()}
-                  onChange={(event) => {
-                    const value = Number(event.currentTarget.value)
-                    if (!Number.isFinite(value)) return
-                    const minimum = field === "width" || field === "height" ? 4 : 0
-                    const max =
-                      field === "x"
-                        ? 100 - selected.width.get()
-                        : field === "y"
-                          ? 100 - selected.height.get()
-                          : field === "width"
-                            ? 100 - selected.x.get()
-                            : 100 - selected.y.get()
-                    selected[field].set(Math.round(clamp(value, minimum, Math.max(minimum, max))))
-                  }}
-                />
-              </label>
-            ))}
+            {(["x", "y", "width", "height"] as const).map((field) => {
+              const minimum = field === "width" || field === "height" ? 4 : 0
+              const max =
+                field === "x"
+                  ? 100 - selected.width.get()
+                  : field === "y"
+                    ? 100 - selected.height.get()
+                    : field === "width"
+                      ? 100 - selected.x.get()
+                      : 100 - selected.y.get()
+              return (
+                <label key={field}>
+                  {{ x: "Links", y: "Oben", width: "Breite", height: "Höhe" }[field]} (%)
+                  <input
+                    type="number"
+                    min={minimum}
+                    max={max}
+                    value={selected[field].get()}
+                    onChange={(event) => {
+                      const value = Number(event.currentTarget.value)
+                      if (!Number.isFinite(value)) return
+                      selected[field].set(Math.round(clamp(value, minimum, Math.max(minimum, max))))
+                    }}
+                  />
+                </label>
+              )
+            })}
           </div>
           <fieldset>
             <legend>Richtige Antworten</legend>
@@ -489,28 +483,7 @@ function Learner({
     onChange(next)
     setPicked(undefined)
   }
-  function unplaceFromPool(event: DragEvent) {
-    event.preventDefault()
-    try {
-      const payload: unknown = JSON.parse(event.dataTransfer.getData(dragType))
-      if (
-        typeof payload === "object" &&
-        payload !== null &&
-        "exerciseId" in payload &&
-        "chipId" in payload &&
-        payload.exerciseId === unit.id &&
-        typeof payload.chipId === "string"
-      )
-        place(payload.chipId)
-    } catch {
-      /* Ignore unrelated drops. */
-    }
-  }
-  function startDrag(event: DragEvent, chipId: string) {
-    event.dataTransfer.setData(dragType, JSON.stringify({ exerciseId: unit.id, chipId }))
-    event.dataTransfer.effectAllowed = "move"
-  }
-  function receive(event: DragEvent, zoneId: string) {
+  function receive(event: DragEvent, zoneId?: string) {
     event.preventDefault()
     try {
       const payload: unknown = JSON.parse(event.dataTransfer.getData(dragType))
@@ -526,6 +499,10 @@ function Learner({
     } catch {
       /* Ignore unrelated drops. */
     }
+  }
+  function startDrag(event: DragEvent, chipId: string) {
+    event.dataTransfer.setData(dragType, JSON.stringify({ exerciseId: unit.id, chipId }))
+    event.dataTransfer.effectAllowed = "move"
   }
   return (
     <section aria-labelledby={title} className={styles.exercise}>
@@ -609,7 +586,7 @@ function Learner({
               }
             : undefined
         }
-        onDrop={onChange ? unplaceFromPool : undefined}
+        onDrop={onChange ? (event) => receive(event) : undefined}
       >
         {chips.map((chip) => (
           <button

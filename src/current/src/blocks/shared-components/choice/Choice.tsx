@@ -163,6 +163,13 @@ export function ChoiceAuthoring({
           {options.map((option, index) => {
             const id = option.id.get()
             const correct = option.correct.get()
+            const CorrectIcon = single
+              ? correct
+                ? CircleCheck
+                : Circle
+              : correct
+                ? SquareCheck
+                : Square
             return (
               <li className={styles.row} key={id}>
                 <div className={styles.answerField}>
@@ -206,17 +213,7 @@ export function ChoiceAuthoring({
                         else option.correct.set(event.currentTarget.checked)
                       }}
                     />
-                    {single ? (
-                      correct ? (
-                        <CircleCheck aria-hidden="true" />
-                      ) : (
-                        <Circle aria-hidden="true" />
-                      )
-                    ) : correct ? (
-                      <SquareCheck aria-hidden="true" />
-                    ) : (
-                      <Square aria-hidden="true" />
-                    )}
+                    <CorrectIcon aria-hidden="true" />
                     {correct ? "Richtig" : "Falsch"}
                   </label>
                 </div>

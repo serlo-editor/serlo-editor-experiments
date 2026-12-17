@@ -69,7 +69,8 @@ function syncScroll(first: HTMLElement, second: HTMLElement) {
     const targetIndex = active === 0 ? 1 : 0
     const source = panes[active]
     const target = panes[targetIndex]
-    const next = mapScrollPosition(source.scrollTop, measure(source, target), maxScroll(target))
+    const targetMax = maxScroll(target)
+    const next = mapScrollPosition(source.scrollTop, measure(source, target, targetMax), targetMax)
     if (Math.abs(next - target.scrollTop) > 0.5) {
       expected[targetIndex] = next
       target.scrollTop = next
@@ -97,9 +98,8 @@ function syncScroll(first: HTMLElement, second: HTMLElement) {
   }
 }
 
-function measure(source: HTMLElement, target: HTMLElement): AnchorPair[] {
+function measure(source: HTMLElement, target: HTMLElement, targetMax: number): AnchorPair[] {
   const sourceMax = maxScroll(source)
-  const targetMax = maxScroll(target)
   const targetById = new Map<string, Element>()
   for (const element of target.querySelectorAll("[data-id]")) {
     const id = element.getAttribute("data-id")

@@ -18,14 +18,19 @@ export function youtubeVideoId(src: string): string | undefined {
   try {
     const url = new URL(src)
     const host = url.hostname.toLowerCase().replace(/^www\./, "")
-    const id =
-      host === "youtu.be"
-        ? url.pathname.slice(1)
-        : host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com"
-          ? url.pathname === "/watch"
-            ? url.searchParams.get("v")
-            : url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1]
-          : undefined
+    let id: string | null | undefined
+    if (host === "youtu.be") {
+      id = url.pathname.slice(1)
+    } else if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
+      id =
+        url.pathname === "/watch"
+          ? url.searchParams.get("v")
+          : url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1]
+    }
     return id && /^[\w-]{11}$/.test(id) ? id : undefined
   } catch {
     return undefined

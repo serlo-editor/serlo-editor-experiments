@@ -23,7 +23,8 @@
 }
 .field input,
 .coordinates input,
-.row input {
+.row input,
+.panelHeader input {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -132,11 +133,6 @@
 }
 .panelHeader input {
   flex: 1;
-  min-width: 0;
-  padding: 0.55rem;
-  border: 1px solid #d4d4d4;
-  border-radius: 0.5rem;
-  font: inherit;
 }
 .zoneNumber {
   display: grid;
@@ -197,7 +193,8 @@
 }
 .target[data-visible="true"] {
   background: rgb(255 255 255 / 35%);
-  border: 2px dashed white;
+  border-style: dashed;
+  border-color: white;
 }
 .target[data-targetable="true"] {
   cursor: pointer;
@@ -205,12 +202,14 @@
 }
 .target[data-result="Richtig"] {
   background: rgb(134 239 172 / 35%);
-  border: 2px solid #4ade80;
+  border-style: solid;
+  border-color: #4ade80;
 }
 .target[data-result="Falsch"],
 .target[data-result="Fehlt"] {
   background: rgb(253 186 116 / 35%);
-  border: 2px solid #fb923c;
+  border-style: solid;
+  border-color: #fb923c;
 }
 .targetButton {
   position: absolute;

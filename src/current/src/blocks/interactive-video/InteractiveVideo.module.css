@@ -20,7 +20,6 @@
   font-size: 0.875rem;
 }
 .timeLabel {
-  align-self: center;
   font-size: 0.875rem;
 }
 .author input:not([type="checkbox"]),
@@ -270,9 +269,6 @@
   gap: 0.4rem;
   align-items: center;
   border-radius: 2rem;
-}
-.sheetBody {
-  overscroll-behavior: contain;
 }
 .check {
   position: sticky;

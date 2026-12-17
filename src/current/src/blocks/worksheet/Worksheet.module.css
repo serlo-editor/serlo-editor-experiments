@@ -35,16 +35,12 @@
   padding: 1.25rem;
   border: 1px dashed var(--color-border);
   border-radius: 12px;
+  text-align: center;
 }
 
 .empty,
 .emptyAuthoring {
   margin: 0;
-}
-
-.emptyAuthoring {
-  text-align: center;
-  border-style: dashed;
 }
 
 .actions,

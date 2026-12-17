@@ -21,14 +21,13 @@ export function RichTextWithGaps({
 
   useLayoutEffect(() => {
     const content = elementFromNode(hideGapSolutions(doc, gaps))
-    const slots = Array.from(content.querySelectorAll<HTMLElement>("[data-gap-id]")).flatMap(
-      (element) => {
-        const id = element.dataset.gapId
-        if (id === undefined) return []
-        element.replaceChildren()
-        return [{ id, element }]
-      },
-    )
+    const slots: { id: string; element: HTMLElement }[] = []
+    for (const element of content.querySelectorAll<HTMLElement>("[data-gap-id]")) {
+      const id = element.dataset.gapId
+      if (id === undefined) continue
+      element.replaceChildren()
+      slots.push({ id, element })
+    }
     host.current?.replaceChildren(...content.childNodes)
     setSlots(slots)
   }, [doc, gaps])

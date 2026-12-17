@@ -317,21 +317,24 @@ function Timeline({
 }) {
   return (
     <div className={styles.timeline} role="group" aria-label="Aufgaben auf der Zeitleiste">
-      {marks.map((mark) => (
-        <button
-          key={mark.child.id}
-          type="button"
-          style={{
-            left: `${duration > 0 ? Math.min(100, (mark.time.get() / duration) * 100) : 0}%`,
-          }}
-          aria-label={`${mark.title.get() || "Aufgabe"} bei ${formatTime(mark.time.get())}${completed?.has(mark.child.id) ? ", abgeschlossen" : ""}`}
-          data-required={mark.required.get() || undefined}
-          data-completed={completed?.has(mark.child.id) || undefined}
-          aria-pressed={activeId === mark.child.id}
-          onClick={() => onSelect(mark)}
-          title={mark.title.get() || "Aufgabe"}
-        />
-      ))}
+      {marks.map((mark) => {
+        const time = mark.time.get()
+        const title = mark.title.get() || "Aufgabe"
+        const isCompleted = completed?.has(mark.child.id)
+        return (
+          <button
+            key={mark.child.id}
+            type="button"
+            style={{ left: `${duration > 0 ? Math.min(100, (time / duration) * 100) : 0}%` }}
+            aria-label={`${title} bei ${formatTime(time)}${isCompleted ? ", abgeschlossen" : ""}`}
+            data-required={mark.required.get() || undefined}
+            data-completed={isCompleted || undefined}
+            aria-pressed={activeId === mark.child.id}
+            onClick={() => onSelect(mark)}
+            title={title}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -633,7 +636,7 @@ function Sheet({
             {action}
           </button>
         </header>
-        <div className={styles.sheetBody}>{children}</div>
+        <div>{children}</div>
       </div>
     </div>
   )
