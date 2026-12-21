@@ -1,31 +1,46 @@
 .field {
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
-}
-.field:focus-within {
-  border-color: var(--color-accent);
+  position: relative;
 }
 .toolbar {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  bottom: calc(100% + 3px);
   display: flex;
-  padding: 4px 8px;
-  min-height: 36px;
-  border-bottom: 1px solid transparent;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 12px rgb(34 29 60 / 13%);
   visibility: hidden;
 }
 .field:focus-within .toolbar {
   visibility: visible;
-  border-color: var(--color-border);
 }
 .toolbar button {
   border-color: transparent;
   padding: 4px 7px;
 }
 .mount > [role="textbox"] {
-  min-height: 3rem;
-  padding: 0 12px 12px;
-  outline: none;
+  position: relative;
+  cursor: text;
+  min-height: 1.5em;
+  padding: 2px 6px;
+  margin-inline: -6px;
+  border-radius: 5px;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mount > [role="textbox"]:focus {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 0;
+  background: var(--color-accent-subtle);
+}
+.field[data-empty] .mount > [role="textbox"]::before {
+  position: absolute;
+  pointer-events: none;
+  content: attr(aria-placeholder);
+  color: var(--muted);
 }
 .mount p {
   margin: 0 0 0.45em;

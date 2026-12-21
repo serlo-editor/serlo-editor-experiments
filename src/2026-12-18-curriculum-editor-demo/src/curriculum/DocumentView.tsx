@@ -1,15 +1,7 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  ListTree,
-  Plus,
-  Trash2,
-} from "lucide-react"
+import { ChevronDown, ChevronRight, Plus } from "lucide-react"
 import { useState, type ReactNode } from "react"
 
+import { Actions, Dialog } from "./Controls.tsx"
 import type { CurriculumDocument, AreaNode, CompetencyNode } from "./document.ts"
 import { AreaMetadata, CompetencyMetadata, type Commit } from "./Metadata.tsx"
 import type { ID } from "./model.ts"
@@ -30,15 +22,13 @@ export function Outline({
   doc: CurriculumDocument
   selected: ID
   select: (id: ID) => void
-  add: () => void
+  add: (() => void) | undefined
   expanded: ReadonlySet<ID>
   toggle: (id: ID) => void
 }) {
   return (
-    <nav className={styles.outline} aria-label="Gliederung">
-      <h2>
-        <ListTree size={18} aria-hidden="true" /> Gliederung
-      </h2>
+    <nav id="outline" className={styles.outline} aria-label="Gliederung">
+      <h2>Gliederung</h2>
       <button
         type="button"
         className={styles.outlineLink}
@@ -47,11 +37,12 @@ export function Outline({
       >
         Grundlegende Kompetenzen
       </button>
-      <h3>Fachlehrplan</h3>
       {renderItems(doc.learningAreas)}
-      <button type="button" className={styles.add} onClick={add}>
-        <Plus size={16} aria-hidden="true" /> Lernbereich
-      </button>
+      {add && (
+        <button type="button" className={styles.add} onClick={add}>
+          <Plus size={16} aria-hidden="true" /> Lernbereich
+        </button>
+      )}
     </nav>
   )
 
@@ -74,18 +65,22 @@ export function Outline({
                     aria-expanded={open}
                     onClick={() => toggle(node.id)}
                   >
-                    {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    {open ? (
+                      <ChevronDown size={16} aria-hidden="true" />
+                    ) : (
+                      <ChevronRight size={16} aria-hidden="true" />
+                    )}
                   </button>
                 ) : (
                   <span className={styles.outlineSpacer} />
                 )}
                 <button
                   type="button"
-                  className={styles.outlineLink}
+                  className={`${styles.outlineLink} ${styles.numbered}`}
                   aria-current={selected === node.id ? "location" : undefined}
                   onClick={() => select(node.id)}
                 >
-                  <span>{node.code}</span> {title}
+                  <span>{node.code.split(" ")[1]}</span> {title}
                 </button>
               </div>
               {open && renderItems(node.learningAreas)}
@@ -97,156 +92,85 @@ export function Outline({
   }
 }
 
+interface EditorProps {
+  doc: CurriculumDocument
+  change: Commit
+  active: ID | undefined
+  focusCompetency: ID | undefined
+  activate: (id: ID) => void
+}
+
 export function AreaEditor({
-  doc,
   node,
-  change,
   select,
   addArea,
   focusTitle,
-}: {
-  doc: CurriculumDocument
+  ...props
+}: EditorProps & {
   node: AreaNode
-  change: Commit
   select: (id: ID) => void
   addArea: (parentId: ID) => void
   focusTitle: boolean
 }) {
-  const [confirm, setConfirm] = useState(false)
+  const { doc, change } = props
   const title = node.value.title.get()
-  const siblings = doc.siblingsOf(node.id)
-  const index = siblings.indexOf(node.id)
   const parentId = doc.parentOf(node.id)
+  const parent = doc.areas.get(parentId)
   const hours = node.value.estimatedLessons.get()
-  const sum = node.learningAreas.reduce(
-    (total, child) => total + (child.value.estimatedLessons.get() ?? 0),
-    0,
-  )
-  const measured = node.learningAreas.filter(
-    (child) => child.value.estimatedLessons.get() !== null,
-  ).length
   return (
     <article className={styles.document}>
-      <div className={styles.eyebrow}>Lernbereich · {node.code}</div>
-      <h2 aria-label={`${node.code} ${title}`}>
-        <textarea
-          rows={1}
-          className={styles.titleInput}
-          aria-label="Titel des Lernbereichs"
-          placeholder="Lernbereich ohne Titel"
-          value={title}
-          autoFocus={focusTitle}
-          onChange={(event) => node.value.title.set(event.target.value.replace(/\n/g, " "))}
-        />
-      </h2>
-      <div className={styles.areaControls}>
-        <label className={styles.hours}>
-          Unterrichtsstunden{" "}
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={hours ?? ""}
-            onChange={(event) => {
-              const { value, valueAsNumber, validity } = event.target
-              if (validity.badInput) return
-              if (value === "") node.value.estimatedLessons.set(null)
-              else if (Number.isSafeInteger(valueAsNumber) && valueAsNumber >= 0)
-                node.value.estimatedLessons.set(valueAsNumber)
-            }}
+      <p className={styles.identifier}>
+        {parent && (
+          <>
+            <button type="button" className={styles.inlineLink} onClick={() => select(parent.id)}>
+              {parent.value.title.get() || parent.code}
+            </button>{" "}
+            /{" "}
+          </>
+        )}
+        {node.code}
+      </p>
+      <div className={styles.areaHeader}>
+        <h2 aria-label={`${node.code} ${title}`}>
+          <textarea
+            rows={1}
+            className={styles.titleInput}
+            aria-label="Titel des Lernbereichs"
+            placeholder="Lernbereich ohne Titel"
+            value={title}
+            autoFocus={focusTitle}
+            onChange={(event) => node.value.title.set(event.target.value.replace(/\n/g, " "))}
           />
-        </label>
-        <div className={styles.actions} role="group" aria-label="Lernbereich anordnen">
-          <IconButton
-            title="Lernbereich nach oben"
-            disabled={index < 1}
-            run={() => change(() => doc.moveArea(node.id, -1))}
-          >
-            <ArrowUp size={16} />
-          </IconButton>
-          <IconButton
-            title="Lernbereich nach unten"
-            disabled={index >= siblings.length - 1}
-            run={() => change(() => doc.moveArea(node.id, 1))}
-          >
-            <ArrowDown size={16} />
-          </IconButton>
-          <label className={styles.parent}>
-            Einordnen unter{" "}
-            <select
-              value={parentId}
+        </h2>
+        <div className={styles.actions}>
+          <label className={styles.hours}>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              aria-label="Unterrichtsstunden"
+              value={hours ?? ""}
               onChange={(event) => {
-                change(() => doc.reparent(node.id, event.target.value))
-                select(node.id)
+                const { value, valueAsNumber, validity } = event.target
+                if (validity.badInput) return
+                if (value === "") node.value.estimatedLessons.set(null)
+                else if (Number.isSafeInteger(valueAsNumber) && valueAsNumber >= 0)
+                  node.value.estimatedLessons.set(valueAsNumber)
               }}
-            >
-              <option value={fundamental}>Fachlehrplan (oberste Ebene)</option>
-              {doc
-                .orderedAreas()
-                .filter(({ id }) => doc.canReparent(node.id, id))
-                .map(({ id, code, value }) => (
-                  <option key={id} value={id}>
-                    {code} {value.title.get()}
-                  </option>
-                ))}
-            </select>
+            />{" "}
+            Std.
           </label>
-          <IconButton title="Lernbereich löschen" run={() => setConfirm(true)}>
-            <Trash2 size={16} />
-          </IconButton>
+          <AreaActions node={node} doc={doc} change={change} select={select} addArea={addArea} />
         </div>
       </div>
-      {confirm && (
-        <div className={styles.notice} role="group" aria-label="Löschen bestätigen">
-          <p>Lernbereich samt Unterlernbereichen und Kompetenzen löschen?</p>
-          <button
-            type="button"
-            onClick={() => {
-              change(() => doc.removeArea(node.id))
-              select(parentId)
-            }}
-          >
-            Löschen
-          </button>{" "}
-          <button type="button" onClick={() => setConfirm(false)}>
-            Abbrechen
-          </button>
-        </div>
-      )}
-      {node.learningAreas.length > 0 && (
-        <p className={styles.muted} role="status">
-          Summe der Unterlernbereiche: {sum} Std.
-          {measured < node.learningAreas.length ? " (nicht alle Zeitrichtwerte eingetragen)" : ""}
-          {hours !== null && sum !== hours ? ` · Abweichung zum Zeitrichtwert (${hours} Std.)` : ""}
-        </p>
-      )}
+      {node.learningAreas.length > 0 && <ChildAreas node={node} select={select} change={change} />}
       <CompetencyList
         title="Kompetenzerwartungen"
         parentId={node.id}
         items={node.competencies}
         intro="Die Schülerinnen und Schüler …"
-        doc={doc}
-        change={change}
+        {...props}
       />
-      <section className={styles.subsection} aria-label="Unterlernbereiche">
-        {node.learningAreas.length > 0 && (
-          <>
-            <h3>Unterlernbereiche</h3>
-            <ul>
-              {node.learningAreas.map(({ id, code, value }) => (
-                <li key={id}>
-                  <button type="button" className={styles.inlineLink} onClick={() => select(id)}>
-                    {code} {value.title.get() || "Lernbereich ohne Titel"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <button type="button" className={styles.add} onClick={() => addArea(node.id)}>
-          <Plus size={16} aria-hidden="true" /> Unterlernbereich
-        </button>
-      </section>
       <div className={styles.subsection}>
         <AreaMetadata value={node.value} change={change} />
       </div>
@@ -254,19 +178,183 @@ export function AreaEditor({
   )
 }
 
-export function FundamentalEditor({ doc, change }: { doc: CurriculumDocument; change: Commit }) {
+export function FundamentalEditor(props: EditorProps) {
   return (
     <article className={styles.document}>
-      <div className={styles.eyebrow}>Jahrgangsstufenprofil</div>
       <h2>Grundlegende Kompetenzen</h2>
       <CompetencyList
         title="Grundlegende Kompetenzen"
         parentId={fundamental}
-        items={doc.fundamentalCompetencies}
-        doc={doc}
-        change={change}
+        items={props.doc.fundamentalCompetencies}
+        {...props}
       />
     </article>
+  )
+}
+
+function AreaActions({
+  node,
+  doc,
+  change,
+  select,
+  addArea,
+}: Pick<EditorProps, "doc" | "change"> & {
+  node: AreaNode
+  select: (id: ID) => void
+  addArea: (parentId: ID) => void
+}) {
+  const [dialog, setDialog] = useState<"move" | "delete">()
+  const parentId = doc.parentOf(node.id)
+  const [destination, setDestination] = useState(parentId)
+  const siblings = doc.siblingsOf(node.id)
+  const index = siblings.indexOf(node.id)
+  const close = () => setDialog(undefined)
+  return (
+    <>
+      <Actions label={`Aktionen für Lernbereich ${node.code}`}>
+        <button type="button" onClick={() => addArea(node.id)}>
+          Unterlernbereich hinzufügen
+        </button>
+        <button
+          type="button"
+          disabled={index < 1}
+          onClick={() => change(() => doc.moveArea(node.id, -1))}
+        >
+          Nach oben
+        </button>
+        <button
+          type="button"
+          disabled={index >= siblings.length - 1}
+          onClick={() => change(() => doc.moveArea(node.id, 1))}
+        >
+          Nach unten
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDestination(parentId)
+            setDialog("move")
+          }}
+        >
+          Verschieben …
+        </button>
+        <button type="button" onClick={() => setDialog("delete")}>
+          Löschen …
+        </button>
+      </Actions>
+      {dialog === "move" && (
+        <Dialog title="Lernbereich verschieben" close={close}>
+          <p>Der Inhalt und die Zuordnungen bleiben erhalten.</p>
+          <form
+            className={styles.dialogForm}
+            onSubmit={(event) => {
+              event.preventDefault()
+              change(() => doc.reparent(node.id, destination))
+              select(node.id)
+              close()
+            }}
+          >
+            <label>
+              Neuer Ort{" "}
+              <select value={destination} onChange={(event) => setDestination(event.target.value)}>
+                <option value={fundamental}>Fachlehrplan (oberste Ebene)</option>
+                {doc
+                  .orderedAreas()
+                  .filter(({ id }) => doc.canReparent(node.id, id))
+                  .map(({ id, code, value }) => (
+                    <option key={id} value={id}>
+                      {code} {value.title.get()}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <div className={styles.actions}>
+              <button type="button" onClick={close}>
+                Abbrechen
+              </button>
+              <button
+                type="submit"
+                disabled={destination === parentId || !doc.canReparent(node.id, destination)}
+              >
+                Verschieben
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {dialog === "delete" && (
+        <Dialog title="Lernbereich löschen?" close={close}>
+          <p>
+            Auch enthaltene Kompetenzen und Unterlernbereiche werden gelöscht. Du kannst das Löschen
+            rückgängig machen.
+          </p>
+          <div className={`${styles.actions} ${styles.dialogForm}`}>
+            <button type="button" onClick={close}>
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                change(() => doc.removeArea(node.id))
+                select(parentId)
+              }}
+            >
+              Löschen
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function ChildAreas({
+  node,
+  select,
+  change,
+}: {
+  node: AreaNode
+  select: (id: ID) => void
+  change: Commit
+}) {
+  const children = node.learningAreas.map(({ id, code, value }) => ({
+    id,
+    code,
+    title: value.title.get(),
+    hours: value.estimatedLessons.get(),
+  }))
+  const complete = children.every(({ hours }) => hours !== null)
+  const hours = node.value.estimatedLessons.get()
+  const sum = children.reduce((total, child) => total + (child.hours ?? 0), 0)
+  const difference = hours === null ? 0 : hours - sum
+  return (
+    <section className={styles.subsection} aria-label="Unterlernbereiche">
+      <h3>Unterlernbereiche</h3>
+      <ul className={styles.childAreas}>
+        {children.map((child) => (
+          <li key={child.id}>
+            <button type="button" className={styles.inlineLink} onClick={() => select(child.id)}>
+              {child.code} {child.title || "Lernbereich ohne Titel"}
+            </button>
+            <span>{child.hours === null ? "offen" : `${child.hours} Std.`}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.childTotal} role="status">
+        {complete ? "Summe" : "Zwischensumme (Zeitrichtwerte fehlen)"} <strong>{sum} Std.</strong>
+      </p>
+      {complete && difference !== 0 && (
+        <div className={styles.notice}>
+          <p role="status">
+            ⚠ {Math.abs(difference)} Std.{" "}
+            {difference > 0 ? "noch nicht zugeordnet." : "über dem Zeitrichtwert."}
+          </p>
+          <button type="button" onClick={() => change(() => node.value.estimatedLessons.set(sum))}>
+            Zeitrichtwert auf {sum} Std. anpassen
+          </button>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -277,101 +365,75 @@ function CompetencyList({
   intro,
   doc,
   change,
-}: {
-  items: CompetencyNode[]
-  parentId: ID
-  title: string
-  intro?: string
-  doc: CurriculumDocument
-  change: Commit
-}) {
+  active,
+  focusCompetency,
+  activate,
+}: EditorProps & { items: CompetencyNode[]; parentId: ID; title: string; intro?: string }) {
   const [focus, setFocus] = useState<ID>()
-  const add = (copy?: CompetencyNode) => change(() => setFocus(doc.addCompetency(parentId, copy)))
+  const add = (copy?: CompetencyNode) => {
+    const id = change(() => doc.addCompetency(parentId, copy))
+    setFocus(id)
+    activate(id)
+  }
   const singular = parentId === fundamental ? "Grundlegende Kompetenz" : "Kompetenzerwartung"
   return (
     <section className={styles.subsection} aria-label={title}>
       {intro && (
         <>
           <h3>{title}</h3>
-          {items.length > 0 && <p className={styles.muted}>{intro}</p>}
+          {items.length > 0 && <p className={styles.intro}>{intro}</p>}
         </>
       )}
       {items.length > 0 && (
-        <ol className={styles.competencies}>
+        <ul className={styles.competencies}>
           {items.map((item, index) => (
-            <li key={item.id} className={styles.competency}>
-              <div className={styles.competencyBar}>
-                <span>
-                  {singular} {index + 1}
-                </span>
-                <div
-                  className={styles.actions}
-                  role="group"
-                  aria-label={`Aktionen für ${singular} ${index + 1}`}
-                >
-                  <IconButton
-                    title="Kompetenz nach oben"
-                    disabled={index === 0}
-                    run={() => change(() => doc.moveCompetency(item.id, -1))}
-                  >
-                    <ArrowUp size={15} />
-                  </IconButton>
-                  <IconButton
-                    title="Kompetenz nach unten"
-                    disabled={index === items.length - 1}
-                    run={() => change(() => doc.moveCompetency(item.id, 1))}
-                  >
-                    <ArrowDown size={15} />
-                  </IconButton>
-                  <IconButton title="Kompetenz duplizieren" run={() => add(item)}>
-                    <Copy size={15} />
-                  </IconButton>
-                  <IconButton
-                    title="Kompetenz löschen"
-                    run={() => change(() => doc.removeCompetency(item.id))}
-                  >
-                    <Trash2 size={15} />
-                  </IconButton>
-                </div>
-              </div>
+            <li
+              key={item.id}
+              id={`competency-${item.id}`}
+              className={styles.competency}
+              data-active={active === item.id || undefined}
+              onFocus={() => {
+                if (focus !== item.id) setFocus(undefined)
+                activate(item.id)
+              }}
+            >
               <RichTextField
                 value={item.value.description}
                 label={`${singular} ${index + 1}: Beschreibung`}
-                focus={focus === item.id}
+                focus={focus === item.id || focusCompetency === item.id}
               />
-              <CompetencyMetadata value={item.value} change={change} />
+              <div className={styles.competencyBar}>
+                <CompetencyMetadata value={item.value} change={change} />
+                <Actions label={`Aktionen für ${singular} ${index + 1}`}>
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => change(() => doc.moveCompetency(item.id, -1))}
+                  >
+                    Nach oben
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === items.length - 1}
+                    onClick={() => change(() => doc.moveCompetency(item.id, 1))}
+                  >
+                    Nach unten
+                  </button>
+                  <button type="button" onClick={() => add(item)}>
+                    Duplizieren
+                  </button>
+                  <button type="button" onClick={() => change(() => doc.removeCompetency(item.id))}>
+                    Löschen
+                  </button>
+                </Actions>
+              </div>
             </li>
           ))}
-        </ol>
+        </ul>
       )}
       <button type="button" className={styles.add} onClick={() => add()}>
-        <Plus size={16} aria-hidden="true" /> {singular} hinzufügen
+        <Plus size={16} aria-hidden="true" /> Kompetenz hinzufügen
       </button>
     </section>
-  )
-}
-
-function IconButton({
-  title,
-  run,
-  disabled,
-  children,
-}: {
-  title: string
-  run: () => void
-  disabled?: boolean
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.iconButton}
-      title={title}
-      aria-label={title}
-      disabled={disabled}
-      onClick={run}
-    >
-      {children}
-    </button>
   )
 }

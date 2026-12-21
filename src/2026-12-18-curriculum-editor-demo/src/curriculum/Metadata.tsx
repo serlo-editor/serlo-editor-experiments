@@ -1,311 +1,307 @@
-import { Tags } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { FileText, Link2, Plus } from "lucide-react"
+import { useRef, useState } from "react"
 
 import {
   contentDomains,
   educationalGoals,
-  grades,
-  materialFlags,
-  materialTypes,
   processCompetencies,
   references,
   resources,
-  schoolTypes,
   subjects,
 } from "./catalog.ts"
+import { Dialog } from "./Controls.tsx"
 import {
   updateSelection,
   type Selection,
   type StoredArea,
   type StoredCompetency,
 } from "./document.ts"
-import type {
-  Competency,
-  CurriculumReference,
-  ID,
-  Metadata,
-  Resource,
-  Vocabulary,
-} from "./model.ts"
-import { Chip, matches, ReferencePicker, VocabularyPicker } from "./Pickers.tsx"
+import type { Competency, ID, Metadata, Vocabulary } from "./model.ts"
 
 import styles from "./Metadata.module.css"
 
-const areaVocabularies = [{ field: "educationalGoalIds", vocabulary: educationalGoals }] as const
-const competencyVocabularies = [
-  { field: "processCompetencyIds", vocabulary: processCompetencies },
-  { field: "contentDomainIds", vocabulary: contentDomains },
-  ...areaVocabularies,
+const compactLabels = new Map([
+  ["formal", "Symbole & Formeln"],
+  ["represent", "Darstellungen"],
+  ["patterns", "Muster und Strukturen"],
+])
+const vocabularyGroups = [
+  { field: "processCompetencyIds", vocabulary: processCompetencies, name: "Prozesskompetenzen" },
+  { field: "contentDomainIds", vocabulary: contentDomains, name: "Gegenstandsbereiche" },
+  { field: "educationalGoalIds", vocabulary: educationalGoals, name: "Bildungsziele" },
+] as const
+const referenceEntries = references.map((item) => ({
+  id: item.id,
+  label: item.title,
+  context: `${label(subjects, item.subjectId)} · Jahrgangsstufe ${item.grade}`,
+  ...(item.url ? { url: item.url } : {}),
+}))
+const materialEntries = resources.map((item) => ({ id: item.id, label: item.title }))
+const linkGroups = [
+  {
+    field: "crossReferenceIds",
+    name: "Querverweise",
+    entries: referenceEntries,
+    Icon: Link2,
+    searchable: true,
+  },
+  { field: "resourceIds", name: "Materialien", entries: materialEntries, Icon: FileText },
 ] as const
 
+type Entry = { id: ID; label: string; context?: string; url?: string }
+type Group = {
+  name: string
+  title?: string
+  entries: readonly Entry[]
+  value: Selection
+  Icon?: typeof Link2
+  searchable?: boolean
+  secondary?: boolean
+}
+export type Commit = <T>(write: () => T) => T
+
 export function AreaMetadata({ value, change }: { value: StoredArea; change: Commit }) {
-  const missing = new Set([
-    ...value.crossReferenceIds.keys().filter((id) => !references.some((item) => item.id === id)),
-    ...value.educationalGoalIds
-      .keys()
-      .filter((id) => !educationalGoals.entries.some((item) => item.id === id)),
-    ...value.resourceIds.keys().filter((id) => !resources.some((item) => item.id === id)),
-  ])
+  const groups = groupsFor(value)
+  const count = groups.reduce((sum, group) => sum + group.value.keys().length, 0)
   return (
-    <div className={styles.groups}>
-      {missing.size > 0 && (
-        <div className={styles.chips}>
-          {[...missing].map((id) => (
-            <Missing key={id} id={id} />
-          ))}
-        </div>
-      )}
-      <Disclosure title="Querverweise" count={value.crossReferenceIds.keys().length}>
-        <ReferenceFields value={value.crossReferenceIds} change={change} />
-      </Disclosure>
-      <Disclosure
-        title="Übergreifende Bildungsziele"
-        count={value.educationalGoalIds.keys().length}
-      >
-        <VocabularyField
-          vocabulary={educationalGoals}
-          value={value.educationalGoalIds}
-          change={change}
-        />
-      </Disclosure>
-      <Disclosure title="Servicematerialien" count={value.resourceIds.keys().length}>
-        <ResourceFields value={value.resourceIds} change={change} />
-      </Disclosure>
-    </div>
-  )
-}
-
-export function CompetencyMetadata({ value, change }: { value: StoredCompetency; change: Commit }) {
-  return (
-    <>
-      <div className={styles.chips} aria-label="Zuordnungen">
-        {competencyVocabularies.map(({ field, vocabulary }) => (
-          <Labels key={field} ids={value[field].keys()} entries={vocabulary.entries} />
-        ))}
-        <Labels ids={value.crossReferenceIds.keys()} entries={referenceLabels} />
-        <Labels ids={value.resourceIds.keys()} entries={resourceLabels} />
-      </div>
-      <Disclosure title="Metadaten bearbeiten" icon={<Tags size={16} aria-hidden="true" />}>
-        <div className={styles.groups}>
-          {competencyVocabularies.map(({ field, vocabulary }) => (
-            <VocabularyField
-              key={field}
-              vocabulary={vocabulary}
-              value={value[field]}
-              change={change}
-            />
-          ))}
-          <ReferenceFields value={value.crossReferenceIds} change={change} />
-          <ResourceFields value={value.resourceIds} change={change} />
-        </div>
-      </Disclosure>
-    </>
-  )
-}
-
-export function PreviewMetadata({ data }: { data: Metadata | Competency }) {
-  const vocabularies =
-    "description" in data
-      ? competencyVocabularies.map(({ field, vocabulary }) => ({ ids: data[field], vocabulary }))
-      : areaVocabularies.map(({ field, vocabulary }) => ({ ids: data[field], vocabulary }))
-  const assigned = vocabularies.filter(({ ids }) => ids.length)
-  if (!assigned.length && !data.crossReferenceIds.length && !data.resourceIds.length) return null
-  return (
-    <Disclosure title="Zuordnungen und Materialien">
-      <div className={styles.groups}>
-        {assigned.map(({ ids, vocabulary }) => (
-          <div key={vocabulary.id}>
-            <strong>{vocabulary.label}</strong>
-            <div className={styles.chips}>
-              <Labels ids={ids} entries={vocabulary.entries} />
-            </div>
-          </div>
-        ))}
-        {data.crossReferenceIds.length > 0 && (
-          <div>
-            <strong>Querverweise</strong>
-            <ul>
-              {data.crossReferenceIds.map((id) => {
-                const item = references.find((entry) => entry.id === id)
-                return (
-                  <li key={id}>
-                    {item ? (
-                      <>
-                        {item.url ? <a href={item.url}>{item.title}</a> : item.title} ·{" "}
-                        {referenceContext(item)}
-                      </>
-                    ) : (
-                      <Missing id={id} />
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )}
-        {data.resourceIds.length > 0 && (
-          <div>
-            <strong>Servicematerialien</strong>
-            <ul>
-              {data.resourceIds.map((id) => {
-                const item = resources.find((entry) => entry.id === id)
-                return (
-                  <li key={id}>
-                    {item ? (
-                      <>
-                        {item.title} · {resourceContext(item)}
-                        {item.description && <div>{item.description}</div>}
-                        {item.attachments.map(({ title, url }) => (
-                          <div key={url}>
-                            <a href={url}>{title}</a>
-                          </div>
-                        ))}
-                      </>
-                    ) : (
-                      <Missing id={id} />
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )}
-      </div>
-    </Disclosure>
-  )
-}
-
-export type Commit = (write: () => void) => void
-
-function Disclosure({
-  title,
-  icon,
-  count,
-  children,
-}: {
-  title: string
-  icon?: ReactNode
-  count?: number
-  children: ReactNode
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <details className={styles.disclosure} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>
-        {icon}
-        {title}
-        {count ? <span className={styles.count}>{count}</span> : null}
-      </summary>
-      {open && <div className={styles.body}>{children}</div>}
+    <details className={styles.area}>
+      <summary>Verweise und Materialien{count > 0 && ` (${count})`}</summary>
+      <Assignments groups={groups} change={change} maxChips={Infinity} />
     </details>
   )
 }
 
-function VocabularyField({
-  value,
-  vocabulary,
+export function CompetencyMetadata({ value, change }: { value: StoredCompetency; change: Commit }) {
+  return <Assignments groups={groupsFor(value)} change={change} maxChips={3} />
+}
+
+export function PreviewMetadata({ data }: { data: Metadata | Competency }) {
+  const groups = [
+    ...vocabularyGroups.map(({ field, vocabulary }) => ({
+      ids: field === "educationalGoalIds" ? data[field] : "description" in data ? data[field] : [],
+      entries: vocabulary.entries,
+      Icon: undefined,
+    })),
+    ...linkGroups.map(({ field, entries, Icon }) => ({ ids: data[field], entries, Icon })),
+  ]
+  if (!groups.some(({ ids }) => ids.length)) return null
+  return (
+    <ul className={`${styles.chips} ${styles.preview}`} aria-label="Zuordnungen und Verknüpfungen">
+      {groups.flatMap(({ ids, entries, Icon }, groupIndex) =>
+        ids.map((id) => {
+          const entry: Entry | undefined = entries.find((item) => item.id === id)
+          const text = entry?.label ?? `⚠ Eintrag nicht verfügbar: ${id}`
+          return (
+            <li key={`${groupIndex}-${id}`} className={styles.chip}>
+              {Icon && <Icon size={14} aria-hidden="true" />}
+              {entry?.url ? (
+                <a href={entry.url}>{text}</a>
+              ) : (
+                <span title={text}>{compactLabel(id, text)}</span>
+              )}
+            </li>
+          )
+        }),
+      )}
+    </ul>
+  )
+}
+
+function Assignments({
+  groups,
   change,
+  maxChips,
 }: {
-  value: Selection
-  vocabulary: Vocabulary
+  groups: Group[]
   change: Commit
+  maxChips: number
 }) {
-  return (
-    <VocabularyPicker
-      vocabulary={vocabulary}
-      {...selectionProps(value, change)}
-      multiple
-      searchable={vocabulary.entries.length > 8}
-    />
-  )
-}
-
-function ReferenceFields({ value, change }: { value: Selection; change: Commit }) {
-  return (
-    <ReferencePicker
-      label="Querverweise"
-      {...selectionProps(value, change)}
-      filters={referenceFilters}
-      search={searchReferences}
-      resolve={resolveReferences}
-      describe={referenceContext}
-    />
-  )
-}
-
-function ResourceFields({ value, change }: { value: Selection; change: Commit }) {
-  return (
-    <ReferencePicker
-      label="Servicematerialien"
-      {...selectionProps(value, change)}
-      filters={resourceFilters}
-      search={searchResources}
-      resolve={resolveResources}
-      describe={(item) => `${resourceContext(item)} · ${item.description ?? "Mock"}`}
-    />
-  )
-}
-
-function selectionProps(store: Selection, change: Commit) {
-  const value = store.keys().sort()
-  return { value, onChange: (next: ID[]) => change(() => updateSelection(store, value, next)) }
-}
-
-function Labels({ ids, entries }: { ids: ID[]; entries: { id: ID; label: string }[] }) {
-  return ids.map((id) => {
-    const entry = entries.find((item) => item.id === id)
-    return entry ? <Chip key={id}>{entry.label}</Chip> : <Missing key={id} id={id} />
+  const [picker, setPicker] = useState<{ category?: string }>()
+  const add = useRef<HTMLButtonElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  const active = groups.find(({ name }) => name === picker?.category)
+  const secondary = groups.filter((group) => group.secondary)
+  const assigned = groups.flatMap((group) => {
+    const ids = group.value.keys()
+    return [
+      ...group.entries
+        .filter(({ id }) => ids.includes(id))
+        .map((entry) => ({ group, id: entry.id, entry })),
+      ...ids
+        .filter((id) => !group.entries.some((entry) => entry.id === id))
+        .map((id) => ({ group, id, entry: undefined })),
+    ]
   })
+  // Keep the domain visible even if a competency has several process assignments.
+  const domain = assigned.findIndex(({ group }) => group.name === "Gegenstandsbereiche")
+  const shown =
+    domain >= maxChips
+      ? [...assigned.slice(0, maxChips - 1), ...assigned.slice(domain, domain + 1)]
+      : assigned.slice(0, maxChips)
+  const remaining = assigned.length - shown.length
+
+  function close() {
+    setPicker(undefined)
+    if (!opener.current?.isConnected) requestAnimationFrame(() => add.current?.focus())
+  }
+  return (
+    <div className={styles.chips} role="group" aria-label="Zuordnungen">
+      {shown.map(({ group, id, entry }) => {
+        const text = entry?.label ?? `⚠ Eintrag nicht verfügbar: ${id}`
+        return (
+          <button
+            type="button"
+            className={styles.chip}
+            key={`${group.name}-${id}`}
+            title={text}
+            aria-label={`${text} · ${group.name} bearbeiten`}
+            aria-haspopup="dialog"
+            aria-expanded={
+              picker !== undefined && opener.current?.dataset.assignment === `${group.name}-${id}`
+            }
+            data-assignment={`${group.name}-${id}`}
+            onClick={(event) => {
+              opener.current = event.currentTarget
+              setPicker({ category: group.name })
+            }}
+          >
+            {group.Icon && <group.Icon size={14} aria-hidden="true" />} {compactLabel(id, text)}
+          </button>
+        )
+      })}
+      <button
+        ref={add}
+        type="button"
+        className={styles.add}
+        aria-label="Zuordnung hinzufügen"
+        aria-haspopup="dialog"
+        aria-expanded={picker !== undefined && opener.current === add.current}
+        onClick={(event) => {
+          opener.current = event.currentTarget
+          setPicker({})
+        }}
+      >
+        <Plus size={15} aria-hidden="true" /> Zuordnung
+        {remaining > 0 && <span className={styles.count}>+{remaining}</span>}
+      </button>
+      {picker && (
+        <Dialog title={active?.title ?? active?.name ?? "Zuordnungen bearbeiten"} close={close}>
+          <div className={styles.categories} role="group" aria-label="Kategorie">
+            {groups.filter((group) => !group.secondary).map(categoryButton)}
+          </div>
+          {secondary.length > 0 && (
+            <details className={styles.secondary} open={active?.secondary || undefined}>
+              <summary>Weitere Kategorien</summary>
+              <div className={styles.categories}>{secondary.map(categoryButton)}</div>
+            </details>
+          )}
+          {active && <Options key={active.name} group={active} change={change} />}
+          <div className={styles.footer}>
+            <button type="button" onClick={close}>
+              Fertig
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+
+  function categoryButton({ name, Icon }: Group) {
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-pressed={picker?.category === name}
+        onClick={() => setPicker({ category: name })}
+      >
+        {Icon && <Icon size={15} aria-hidden="true" />}
+        {name}
+      </button>
+    )
+  }
 }
 
-function Missing({ id }: { id: ID }) {
-  return <Chip missing>Fehlender Eintrag: {id}</Chip>
-}
-
-const referenceLabels = references.map(({ id, title }) => ({ id, label: title }))
-const resourceLabels = resources.map(({ id, title }) => ({ id, label: title }))
-const referenceFilters = [schoolTypes, grades, subjects]
-const resourceFilters = [materialTypes, materialFlags]
-
-function searchReferences(query: string, filter: Record<string, unknown>) {
-  return Promise.resolve(
-    references.filter(
-      (item) =>
-        (!filter.subjectId || filter.subjectId === item.subjectId) &&
-        (!filter.schoolTypeId || filter.schoolTypeId === item.schoolTypeId) &&
-        (!filter.grade || filter.grade === String(item.grade)) &&
-        matches(query, item.title, referenceContext(item)),
-    ),
+function Options({ group, change }: { group: Group; change: Commit }) {
+  const [query, setQuery] = useState("")
+  const ids = group.value.keys()
+  const needle = query.trim().toLocaleLowerCase("de")
+  const shown = group.entries.filter(({ label, context }) =>
+    `${label} ${context ?? ""}`.toLocaleLowerCase("de").includes(needle),
+  )
+  const missing = ids.filter((id) => !group.entries.some((entry) => entry.id === id))
+  const update = (id: ID) =>
+    change(() =>
+      updateSelection(
+        group.value,
+        ids,
+        ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id],
+      ),
+    )
+  return (
+    <fieldset className={styles.options}>
+      <legend>{group.name}</legend>
+      {group.searchable && (
+        <input
+          type="search"
+          className={styles.search}
+          aria-label={`${group.name} durchsuchen`}
+          placeholder="Lehrplan durchsuchen …"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
+      <div className={group.Icon ? styles.links : styles.choices}>
+        {shown.map(({ id, label, context }) => (
+          <label key={id} className={styles.option}>
+            <input type="checkbox" checked={ids.includes(id)} onChange={() => update(id)} />
+            <span>
+              {label}
+              {context && <small>{context}</small>}
+            </span>
+          </label>
+        ))}
+        {!shown.length && <p role="status">Keine Treffer.</p>}
+      </div>
+      {missing.map((id) => (
+        <div key={id} className={styles.missing}>
+          ⚠ Eintrag nicht verfügbar: {id}{" "}
+          <button type="button" onClick={() => update(id)}>
+            Zuordnung entfernen
+          </button>
+        </div>
+      ))}
+    </fieldset>
   )
 }
 
-function searchResources(query: string, filter: Record<string, unknown>) {
-  return Promise.resolve(
-    resources.filter(
-      (item) =>
-        (!filter.typeId || filter.typeId === item.typeId) &&
-        (!filter.flagId || item.flagIds.some((id) => id === filter.flagId)) &&
-        matches(query, item.title, item.description, resourceContext(item)),
-    ),
-  )
-}
-
-function resolveReferences(ids: ID[]) {
-  return Promise.resolve(references.filter(({ id }) => ids.includes(id)))
-}
-function resolveResources(ids: ID[]) {
-  return Promise.resolve(resources.filter(({ id }) => ids.includes(id)))
-}
-
-function referenceContext(item: CurriculumReference) {
-  return `${item.code} · ${label(subjects, item.subjectId)} · ${label(schoolTypes, item.schoolTypeId)} · Jahrgang ${item.grade} · Mock`
-}
-
-function resourceContext(item: Resource) {
+function groupsFor(value: StoredArea | StoredCompetency): Group[] {
+  const competency = "description" in value
   return [
-    label(materialTypes, item.typeId),
-    ...item.flagIds.map((id) => label(materialFlags, id)),
-  ].join(" · ")
+    ...vocabularyGroups.flatMap(({ field, vocabulary, name }) => {
+      const selection =
+        field === "educationalGoalIds" ? value[field] : competency ? value[field] : undefined
+      return selection
+        ? [
+            {
+              name,
+              title: vocabulary.label,
+              entries: vocabulary.entries,
+              value: selection,
+              secondary: competency && field === "educationalGoalIds",
+            },
+          ]
+        : []
+    }),
+    ...linkGroups.map(({ field, ...group }) => ({
+      ...group,
+      value: value[field],
+      secondary: competency && field === "resourceIds",
+    })),
+  ]
+}
+
+export function compactLabel(id: ID, label: string) {
+  return compactLabels.get(id) ?? label
 }
 
 export function label(vocabulary: Vocabulary, id: ID) {

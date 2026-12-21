@@ -25,6 +25,7 @@ export function RichTextField({
     editor.mount(element)
     editor.view.dom.setAttribute("role", "textbox")
     editor.view.dom.setAttribute("aria-multiline", "true")
+    editor.view.dom.setAttribute("aria-placeholder", "Kompetenz formulieren …")
     return () => editor.unmount()
   }, [editor])
   useLayoutEffect(() => {
@@ -41,7 +42,8 @@ export function RichTextField({
     view.focus()
   }
   return (
-    <div className={styles.field}>
+    <div className={styles.field} data-empty={!editor.state.doc.textContent || undefined}>
+      <div className={styles.mount} ref={mount} />
       <div className={styles.toolbar} role="group" aria-label="Textformatierung">
         <button
           type="button"
@@ -62,7 +64,6 @@ export function RichTextField({
           <Italic size={16} aria-hidden="true" />
         </button>
       </div>
-      <div className={styles.mount} ref={mount} />
     </div>
   )
 }

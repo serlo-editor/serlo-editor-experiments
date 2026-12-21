@@ -257,7 +257,7 @@ function flattenAreas(items: AreaNode[]): AreaNode[] {
   return items.flatMap((item) => [item, ...flattenAreas(item.learningAreas)])
 }
 
-function exportArea({ id, value, learningAreas, competencies }: AreaNode): LearningArea {
+export function exportArea({ id, value, learningAreas, competencies }: AreaNode): LearningArea {
   const estimatedLessons = value.estimatedLessons.get()
   return {
     id,
@@ -269,7 +269,7 @@ function exportArea({ id, value, learningAreas, competencies }: AreaNode): Learn
   }
 }
 
-function exportCompetency({ id, value }: CompetencyNode): Competency {
+export function exportCompetency({ id, value }: CompetencyNode): Competency {
   return {
     id,
     description: value.description.snapshot(),

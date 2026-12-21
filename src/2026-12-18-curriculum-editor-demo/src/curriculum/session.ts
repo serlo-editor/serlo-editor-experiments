@@ -29,9 +29,10 @@ export interface Room {
 export async function openRoom(
   host: string | undefined,
   signal: AbortSignal,
+  collaborative = false,
 ): Promise<Room | undefined> {
   if (signal.aborted) return
-  if (host && navigator.onLine) {
+  if (collaborative && host && navigator.onLine) {
     const doc = new Y.Doc()
     const provider = new YProvider(host, roomId, doc, {
       party: "document",
@@ -64,9 +65,11 @@ export async function openRoom(
   if (signal.aborted) return
   return {
     session: openSession(
-      typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(roomId),
+      collaborative && typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel(roomId)
+        : undefined,
     ),
-    getStatus: () => (host ? "offline" : "local"),
+    getStatus: () => (collaborative && host ? "offline" : "local"),
     subscribeStatus: () => () => {},
   }
 }
