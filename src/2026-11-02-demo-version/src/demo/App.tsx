@@ -82,6 +82,23 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <button
+          type="button"
+          className="app__reset-content"
+          onClick={() => {
+            if (
+              !window.confirm(
+                "Standardinhalt wiederherstellen? Änderungen an dieser Aufgabe gehen für alle verloren.",
+              )
+            )
+              return
+            session.document.reset()
+            focus(null)
+            resetPreview((version) => version + 1)
+          }}
+        >
+          Aufgabe zurücksetzen
+        </button>
       </header>
 
       <FocusedUnit value={focusedUnit}>

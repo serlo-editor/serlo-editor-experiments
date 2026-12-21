@@ -65,6 +65,19 @@
   background: #8f9ad6;
 }
 
+.app__reset-content {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+  color: #404040;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+
+.app__reset-content:hover {
+  background: #f5f5f5;
+}
+
 .app__workspace {
   display: grid;
   flex: 1;

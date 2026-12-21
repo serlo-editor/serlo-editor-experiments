@@ -104,7 +104,7 @@ export class FlatNodeStore implements FlatNodeStoreContract {
   }
 
   readonly root: FlatNodeStoreContract["root"] = {
-    getOrCreate: (create) => this.transact((write) => this.rootRef ?? write.root.save(create())),
+    getOrCreate: (create) => this.rootRef ?? this.transact((write) => write.root.save(create())),
   }
 
   getRevision(): number {
