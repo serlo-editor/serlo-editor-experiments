@@ -1,7 +1,7 @@
 import { createSession, type EditorSession } from "../editor"
 import type { RootSnapshot } from "../editor/content"
 import type { SyncBackend } from "../sync"
-import { demoRoomId, type ExerciseType, exerciseTypes } from "./initial-content"
+import { type ExerciseType, exerciseTypes } from "./initial-content"
 
 /** Distinguishes peers of different tabs in remote cursors. */
 const names = [
@@ -44,7 +44,7 @@ export async function openDemoSessions(
   const results = await Promise.allSettled(
     exerciseTypes.map(async ({ id, content }): Promise<[ExerciseType, DemoSession]> => [
       id,
-      await openDemoSession(backend, demoRoomId(id), content()),
+      await openDemoSession(backend, `editor-demo:demo:${id}`, content),
     ]),
   )
   const opened = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []))

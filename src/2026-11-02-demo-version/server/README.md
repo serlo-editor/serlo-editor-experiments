@@ -1,10 +1,8 @@
 # Sync server (Cloudflare Workers + y-partyserver)
 
-Small Cloudflare Worker that syncs the editor's Yjs documents. Each exercise type has its own
-Durable Object room. About 15 minutes after the last content edit, a Durable Object alarm restores
-the room's default exercise and saves it, even when nobody is connected. Connected editors receive
-the reset through normal sync. Presence updates do not extend the deadline.
-The frontend connects via `src/sync/partyserver.ts`.
+Small Cloudflare Worker that syncs the editor's Yjs documents. Each room (one per exercise type)
+is its own Durable Object, which keeps the document in Durable Object storage while nobody is
+connected. The frontend connects to it via `src/sync/partyserver.ts`.
 
 The frontend only uses the server when `PUBLIC_SYNC_HOST` is set at build time. Without it, or when
 the server can't be reached within 8 seconds, it falls back to syncing the tabs of one browser via
@@ -67,9 +65,9 @@ PUBLIC_SYNC_HOST=localhost:8787
 
 ## Updating the worker
 
-Run `bun run server:deploy` again after changing `server/` or the default demo content. Rooms saved
-by the old worker get their first reset deadline when they next wake. If you rename the `Document`
-class, add a new migration in `wrangler.jsonc` instead of editing the existing `v1` entry.
+Run `bun run server:deploy` again after changing `server/`. Content stays in the Durable Objects'
+storage. If you rename the `Document` class, add a new migration in `wrangler.jsonc` instead of
+editing the existing `v1` entry.
 
 ## Limits and caveats
 
