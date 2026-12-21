@@ -2,7 +2,6 @@ import {
   type AnySchema,
   count,
   object,
-  openRoot,
   record,
   taggedObject,
   type SnapshotOf,
@@ -77,7 +76,7 @@ export class Editor<
   AnswersSchema extends AnySchema = GeneralSection,
   FeedbacksSchema extends AnySchema = GeneralSection,
 > {
-  readonly content: StoredValueOf<ContentSchema>
+  readonly resetContent: () => void
   readonly answers: StoredValueOf<AnswersSchema>
   readonly feedbacks: StoredValueOf<FeedbacksSchema>
   readonly attempts: StoredValueOf<typeof attemptsSchema>
@@ -86,6 +85,7 @@ export class Editor<
    * Finish preparation and validation before calling: writes are not rolled back on error.
    */
   readonly batch: (write: () => void) => void
+  private readonly readContent: () => StoredValueOf<ContentSchema>
   private readonly ownedStore: FlatDocumentStore | undefined
   private currentMode: EditorMode
   private revision = 0
@@ -105,18 +105,27 @@ export class Editor<
         feedbacks: {},
         attempts: {},
       }
-      const root = openRoot(
-        store,
-        object({
-          content: schema,
-          answers: answersSchema,
-          feedbacks: feedbacksSchema,
-          attempts: attemptsSchema,
-        }),
-        initialSnapshot,
+      const rootSchema = object({
+        content: schema,
+        answers: answersSchema,
+        feedbacks: feedbacksSchema,
+        attempts: attemptsSchema,
+      })
+      const ref = store.root.getOrCreate(() =>
+        rootSchema.create(store, structuredClone(initialSnapshot)),
       )
+      const root = rootSchema.bind(store, ref)
       return {
         root,
+        resetContent: () =>
+          store.transact((write) => {
+            // Replace the entire content subtree, so concurrent resets cannot mix records.
+            write.map.set(
+              ref,
+              "content",
+              schema.create(store, structuredClone(initialSnapshot.content)),
+            )
+          }),
         batch: (write: () => void) => store.transact(() => write()),
         subscribe: () => store.subscribe(() => this.publish()),
       }
@@ -129,13 +138,18 @@ export class Editor<
       this.ownedStore = new FlatDocumentStore()
       opened = open(this.ownedStore)
     }
-    this.content = opened.root.content
+    this.readContent = () => opened.root.content
+    this.resetContent = opened.resetContent
     // Without explicit section schemas, EditorOptions requires the default empty sections.
     this.answers = opened.root.answers as StoredValueOf<AnswersSchema>
     this.feedbacks = opened.root.feedbacks as StoredValueOf<FeedbacksSchema>
     this.attempts = opened.root.attempts
     this.batch = opened.batch
     this.unsubscribe = opened.subscribe()
+  }
+
+  get content(): StoredValueOf<ContentSchema> {
+    return this.readContent()
   }
 
   snapshot(): DocumentSnapshot<ContentSchema, AnswersSchema, FeedbacksSchema> {

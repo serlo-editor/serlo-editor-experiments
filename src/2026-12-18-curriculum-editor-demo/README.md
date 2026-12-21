@@ -4,16 +4,16 @@
 bun run --cwd src/2026-12-18-curriculum-editor-demo dev
 ```
 
-Open <http://localhost:3000>. The demo starts at **M7 4 – Kenngrößen von Daten**
-without connecting to a sync server. Edits are temporary and isolated to the tab.
-Use **Weitere Aktionen → Demo zurücksetzen** for a fresh demo, or download JSON there
-to keep a copy.
+Open <http://localhost:3000>. The demo starts at **M7 4 – Kenngrößen von Daten**.
+Use **Weitere Aktionen → Lehrplan zurücksetzen …** to restore the sample content
+for everyone in the session, or download JSON there to keep a copy first.
+The reset can be undone.
 
-### Optional collaboration
+### Collaboration
 
-Open <http://localhost:3000/?collab=local> in each tab to share edits through
-`BroadcastChannel`. Without `?collab`, even a configured sync server is ignored.
-Reset is only available in the isolated demo, not in collaborative sessions.
+Collaboration is automatic. Without a sync server, edits are shared between tabs
+on the same origin through `BroadcastChannel` and are lost when all tabs close.
+Add `?collab=local` to force tab-only sync even when a server is configured.
 
 To collaborate across browsers, set `PUBLIC_SYNC_HOST` to the host (without `https://`) of the
 [November demo’s Cloudflare Worker](../2026-11-02-demo-version/server/README.md).
@@ -25,7 +25,7 @@ bun run --cwd src/2026-11-02-demo-version server:dev
 PUBLIC_SYNC_HOST=localhost:8787 bun run --cwd src/2026-12-18-curriculum-editor-demo dev
 ```
 
-Open <http://localhost:3000/?collab> to connect to the configured server.
+Open <http://localhost:3000> to connect to the configured server.
 The static `build` command also reads `PUBLIC_SYNC_HOST` and writes to `dist/`.
 The GitHub Pages workflow already passes the repository variable of that name.
 The curriculum uses its own room (`serlo:mathematik-7:v1`); the Worker saves the

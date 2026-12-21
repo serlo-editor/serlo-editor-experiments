@@ -51,6 +51,29 @@ test("answer edits leave content and feedback intact", () => {
   editor.dispose()
 })
 
+test("reset restores initial content without changing the other sections", () => {
+  const editor = new Editor({
+    schema: string(),
+    answersSchema: record(string()),
+    feedbacksSchema: record(string()),
+    initialSnapshot: { content: "Question", answers: {}, feedbacks: {}, attempts: {} },
+  })
+  editor.content.set("Revised question")
+  editor.answers.set("task", "Response")
+  editor.feedbacks.set("task", "Feedback")
+  editor.attempts.set("task", 1)
+
+  editor.resetContent()
+
+  expect(editor.snapshot()).toEqual({
+    content: "Question",
+    answers: { task: "Response" },
+    feedbacks: { task: "Feedback" },
+    attempts: { task: 1 },
+  })
+  editor.dispose()
+})
+
 test("a batch of attempt writes notifies once with both values readable", () => {
   const editor = new Editor({ schema: string() })
   const observed: ReturnType<typeof editor.attempts.snapshot>[] = []

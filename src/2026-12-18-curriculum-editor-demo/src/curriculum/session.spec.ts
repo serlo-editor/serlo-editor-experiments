@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 
 import { CurriculumDocument, updateSelection } from "./document.ts"
-import { openSession } from "./session.ts"
+import { openRoom, openSession } from "./session.ts"
 
 test("simultaneous peers merge conflicting moves and independent metadata; undo stays local", async () => {
   const room = crypto.randomUUID()
@@ -34,6 +34,31 @@ test("simultaneous peers merge conflicting moves and independent metadata; undo 
   } finally {
     first.close()
     second.close()
+  }
+})
+
+test("default local rooms share a content reset and its undo", async () => {
+  const signal = new AbortController().signal
+  const first = (await openRoom(undefined, signal))?.session
+  const second = (await openRoom(undefined, signal))?.session
+  try {
+    if (!first || !second) throw new Error("Missing local session")
+    const doc = (session: typeof first) => new CurriculumDocument(session.editor)
+    const initial = doc(first).snapshot()
+    const added = second.change(() => doc(second).addArea("daten"))
+    await waitFor(() => doc(first).areas.has(added))
+
+    first.change(first.editor.resetContent)
+    await waitFor(() => !doc(second).areas.has(added))
+    expect(doc(first).snapshot()).toEqual(initial)
+    expect(doc(second).snapshot()).toEqual(initial)
+
+    first.history.undo()
+    await waitFor(() => doc(second).areas.has(added))
+    expect(doc(first).snapshot()).toEqual(doc(second).snapshot())
+  } finally {
+    first?.close()
+    second?.close()
   }
 })
 
