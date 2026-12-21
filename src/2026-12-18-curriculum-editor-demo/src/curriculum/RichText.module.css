@@ -1,0 +1,52 @@
+.field {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.field:focus-within {
+  border-color: var(--color-accent);
+}
+.toolbar {
+  display: flex;
+  padding: 4px 8px;
+  min-height: 36px;
+  border-bottom: 1px solid transparent;
+  visibility: hidden;
+}
+.field:focus-within .toolbar {
+  visibility: visible;
+  border-color: var(--color-border);
+}
+.toolbar button {
+  border-color: transparent;
+  padding: 4px 7px;
+}
+.mount > [role="textbox"] {
+  min-height: 3rem;
+  padding: 0 12px 12px;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.mount p {
+  margin: 0 0 0.45em;
+}
+.mount p:last-child {
+  margin-bottom: 0;
+}
+.mount :global(.ProseMirror-yjs-cursor) {
+  position: relative;
+  border-inline: 1px solid;
+  margin-inline: -1px;
+  overflow-wrap: normal;
+}
+.mount :global(.ProseMirror-yjs-cursor) > div {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  left: -1px;
+  border-radius: 4px 4px 4px 0;
+  padding: 1px 5px;
+  font-size: 0.75rem;
+  color: white;
+  white-space: nowrap;
+}

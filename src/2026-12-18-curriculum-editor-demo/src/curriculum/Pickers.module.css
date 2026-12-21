@@ -1,0 +1,93 @@
+.picker {
+  min-width: 0;
+  padding: 12px;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.picker legend {
+  padding-inline: 5px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.options {
+  max-block-size: 15rem;
+  overflow: auto;
+  margin-block-start: 6px;
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.option:hover {
+  background: var(--color-accent-subtle);
+}
+.option input {
+  flex: none;
+  margin-block-start: 0.35em;
+}
+.option small {
+  display: block;
+  color: var(--muted);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 8px;
+}
+.search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+}
+.filters,
+.selected {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin-block: 6px;
+}
+.filters label {
+  display: grid;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+.filters select {
+  min-inline-size: 0;
+  max-inline-size: min(100%, 16rem);
+}
+
+.chip,
+.missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-accent-subtle);
+  color: #384994;
+  font-size: 0.78rem;
+}
+.missing {
+  background: #fbf0e8;
+  color: #84350e;
+}
+.chip button,
+.missing button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+}

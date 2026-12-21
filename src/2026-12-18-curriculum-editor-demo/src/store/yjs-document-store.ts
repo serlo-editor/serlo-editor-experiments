@@ -23,6 +23,7 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
   private readonly richTextPrefix: string
   private readonly doc: Y.Doc
   private readonly awareness: Awareness
+  private readonly createRichTextId: () => RichTextId
   private readonly editors = new Map<RichTextId, RichTextEditor>()
   private readonly changes = new ChangeTracker()
   private readonly onAfterTransaction = (transaction: Y.Transaction) => {
@@ -30,11 +31,18 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
   }
 
   /** storeName identifies one logical store; shared Y.Doc still shares sync and access policy. */
-  constructor(args: { awareness: Awareness; doc: Y.Doc; storeName: string }) {
+  constructor(args: {
+    awareness: Awareness
+    doc: Y.Doc
+    storeName: string
+    /** Optional deterministic ID source for building a shared seed in an isolated document. */
+    createRichTextId?: () => RichTextId
+  }) {
     this.rootName = `${args.storeName}:root`
     this.richTextPrefix = `${args.storeName}:rich-text:`
     this.doc = args.doc
     this.awareness = args.awareness
+    this.createRichTextId = args.createRichTextId ?? (() => `rich-text:${crypto.randomUUID()}`)
 
     // Store follows document lifetime; track local and remote changes without subscribers.
     this.doc.on("afterTransaction", this.onAfterTransaction)
@@ -67,9 +75,11 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
       // Validate against the combined schema before writing anything to Yjs.
       const editor = createRichTextEditor(options)
       editor.state.doc.check()
-      const id: RichTextId = `rich-text:${crypto.randomUUID()}`
+      const id = this.createRichTextId()
+      const name = this.fragmentName(id)
+      if (this.doc.share.has(name)) throw new Error(`Duplicate rich-text ID: ${id}.`)
       this.transact(() => {
-        prosemirrorToYXmlFragment(editor.state.doc, this.doc.getXmlFragment(this.fragmentName(id)))
+        prosemirrorToYXmlFragment(editor.state.doc, this.doc.getXmlFragment(name))
       })
       return id
     },

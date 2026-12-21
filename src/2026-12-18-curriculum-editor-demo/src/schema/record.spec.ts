@@ -39,10 +39,12 @@ describeWithStores("record schemas", (getStore) => {
     const answers = openRoot(getStore(), record(string()), {})
 
     answers.set(key, "Revised")
+    expect(answers.keys()).toEqual([key])
     expect(answers.get(key)?.get()).toBe("Revised")
     expect(answers.snapshot()).toEqual({ [key]: "Revised" })
 
     answers.remove(key)
+    expect(answers.keys()).toEqual([])
     expect(answers.snapshot()).toEqual({})
   })
 })

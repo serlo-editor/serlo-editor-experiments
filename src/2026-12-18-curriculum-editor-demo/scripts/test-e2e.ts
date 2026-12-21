@@ -1,14 +1,14 @@
 import { connect } from "node:net"
 
 async function runE2eTests() {
-  const tests = [...new Bun.Glob("src/**/*.stories.e2e.ts").scanSync(".")]
-  if (tests.length === 0) throw new Error("No gallery E2E tests found")
+  const tests = [...new Bun.Glob("src/**/*.e2e.ts").scanSync(".")]
+  if (tests.length === 0) throw new Error("No E2E tests found")
 
   let server: Bun.Subprocess | undefined
   try {
     if (!(await isPortTaken())) {
-      server = Bun.spawn(["bun", "run", "gallery"], { stdout: "ignore", stderr: "inherit" })
-      await waitForGallery()
+      server = Bun.spawn(["bun", "scripts/dev.ts"], { stdout: "ignore", stderr: "inherit" })
+      await waitForDemo()
     }
 
     return await Bun.spawn(
@@ -31,16 +31,16 @@ async function isPortTaken() {
   })
 }
 
-async function waitForGallery() {
+async function waitForDemo() {
   for (let attempt = 0; attempt < 50; attempt++) {
     try {
       if ((await fetch("http://localhost:3000/")).ok) return
     } catch {
-      // Wait for Bun's gallery server.
+      // Wait for the demo server.
     }
     await Bun.sleep(100)
   }
-  throw new Error("Gallery server did not start")
+  throw new Error("Demo server did not start")
 }
 
 process.exitCode = await runE2eTests()
