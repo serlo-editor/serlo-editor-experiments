@@ -1,0 +1,61 @@
+.trigger {
+  width: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.popover,
+.dialog {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--color-surface);
+  box-shadow: 0 8px 30px rgb(34 29 60 / 16%);
+  padding: 8px;
+}
+.popover {
+  margin: 4px 0;
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  max-width: calc(100vw - 20px);
+}
+.popover button {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  border: 0;
+  padding-inline: 12px;
+}
+.dialog {
+  padding: 18px;
+  width: min(34rem, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: rgb(34 29 60 / 22%);
+}
+.heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.heading h2 {
+  font-size: 1.2rem;
+}
+.heading button {
+  flex: none;
+}
+@media (max-width: 560px) {
+  .dialog {
+    margin-block: auto 8px;
+  }
+}

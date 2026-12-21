@@ -1,0 +1,119 @@
+.chips,
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.875rem;
+}
+.chip,
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  text-align: start;
+  background: #f1f0f4;
+}
+.add {
+  background: transparent;
+  color: var(--color-primary-hover);
+}
+.count {
+  color: var(--muted);
+  background: #f1f0f4;
+  border-radius: 5px;
+  padding-inline: 5px;
+}
+.area {
+  border-block-start: 1px solid var(--color-border);
+  padding-top: 12px;
+  color: var(--muted);
+}
+.area summary {
+  cursor: pointer;
+  width: fit-content;
+  min-height: 28px;
+}
+.area[open] > .chips {
+  margin-top: 8px;
+}
+.preview {
+  list-style: none;
+  padding: 0;
+  margin-block: 4px 0;
+}
+.categories button[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-primary-hover);
+  border-color: var(--color-accent);
+}
+.secondary {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.secondary summary {
+  width: fit-content;
+  min-height: 28px;
+  cursor: pointer;
+}
+.options {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 5px 0 0;
+  border: 0;
+}
+.options legend {
+  font-weight: 700;
+}
+.choices,
+.links {
+  display: grid;
+  gap: 4px;
+}
+.choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  font-size: 0.92rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.option:is(:hover, :has(input:checked)) {
+  background: var(--color-accent-subtle);
+}
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+}
+.option input:focus-visible {
+  outline: none;
+}
+.option small {
+  display: block;
+  color: var(--muted);
+}
+.search {
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 8px;
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.missing {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
