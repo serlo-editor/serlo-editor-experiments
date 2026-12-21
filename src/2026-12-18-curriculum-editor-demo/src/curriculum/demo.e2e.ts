@@ -146,7 +146,7 @@ test(
 )
 
 test(
-  "reset restores the original area, content and undo history without affecting another tab",
+  "tabs share edits by default and reset restores the sample for both",
   testOptions,
   async () => {
     await using view = await openDemo()
@@ -157,63 +157,47 @@ test(
     await waitFor(view, `Boolean(${peer}?.querySelector(${JSON.stringify(editor)}))`)
     await clickInView(view, editor)
     await view.press("Home")
-    await view.type("Nur hier: ")
-    await clickButton(view, "Matrix", nav)
-    await waitForText(view, "table", "Nur hier:")
-    expect(
-      await view.evaluate(
-        `${peer}.querySelector(${JSON.stringify(editor)}).textContent.includes('Nur hier:')`,
-      ),
-    ).toBe(false)
+    await view.type("Gemeinsam: ")
+    await waitFor(
+      view,
+      `${peer}?.querySelector(${JSON.stringify(editor)})?.textContent.includes('Gemeinsam:')`,
+    )
+    await clickInView(view, '[aria-label="Aktionen für Lernbereich M7 4"]')
+    await clickButton(view, "Unterlernbereich hinzufügen", ":popover-open")
+    await view.evaluate(
+      `${peer}.querySelector(${JSON.stringify(outline)}) || ${peer}.querySelector('button[aria-label="Gliederung"]').click()`,
+    )
+    const disclosure = `${peer}?.querySelector('[aria-label="Unterlernbereiche: Kenngrößen von Daten"]')`
+    await waitFor(view, `Boolean(${disclosure})`)
+    await view.evaluate(`${disclosure}.click()`)
+    await waitFor(
+      view,
+      `${peer}.querySelector(${JSON.stringify(outline)}).textContent.includes('4.1 Neuer Lernbereich')`,
+    )
+
     await clickInView(view, overflow)
-    await clickButton(view, "Demo zurücksetzen", ":popover-open")
-    await waitForText(view, editor, "bestimmen Minimum")
-    expect(
-      await view.evaluate(
-        `document.querySelector(${JSON.stringify(editor)}).textContent.startsWith('bestimmen Minimum')`,
-      ),
-    ).toBe(true)
-    await expectElement(view, '[aria-label="Rückgängig"]:disabled')
-    await expectElement(view, `${outline} [aria-current="location"]`)
-    expect(await view.evaluate("scrollY")).toBe(0)
+    await clickButton(view, "Lehrplan zurücksetzen …", ":popover-open")
+    await clickButton(view, "Abbrechen", "dialog[open]")
+    await expectNoElement(view, "dialog[open]")
+    expect(await view.evaluate(`Boolean(${disclosure})`)).toBe(true)
+    await clickInView(view, overflow)
+    await clickButton(view, "Lehrplan zurücksetzen …", ":popover-open")
+    await clickButton(view, "Zurücksetzen", "dialog[open]")
+    await waitFor(view, `!${disclosure}`)
+    await waitFor(
+      view,
+      `${peer}.querySelector(${JSON.stringify(editor)})?.textContent.startsWith('bestimmen Minimum')`,
+    )
   },
 )
 
-test("opted-in tabs receive rich-text and structural updates", testOptions, async () => {
-  await using view = await openDemo("?collab=local")
-  await view.evaluate(
-    `(() => { const frame = document.createElement('iframe'); frame.src = '/?collab=local'; frame.hidden = true; document.body.append(frame) })()`,
-  )
-  const peer = "document.querySelector('iframe').contentDocument"
-  await waitFor(view, `Boolean(${peer}?.querySelector(${JSON.stringify(editor)}))`)
-  await clickInView(view, editor)
-  await view.press("Home")
-  await view.type("Gemeinsam: ")
-  await waitFor(
-    view,
-    `${peer}?.querySelector(${JSON.stringify(editor)})?.textContent.includes('Gemeinsam:')`,
-  )
-  await clickInView(view, '[aria-label="Aktionen für Lernbereich M7 4"]')
-  await clickButton(view, "Unterlernbereich hinzufügen", ":popover-open")
-  await view.evaluate(
-    `${peer}.querySelector(${JSON.stringify(outline)}) || ${peer}.querySelector('button[aria-label="Gliederung"]').click()`,
-  )
-  const disclosure = `${peer}?.querySelector('[aria-label="Unterlernbereiche: Kenngrößen von Daten"]')`
-  await waitFor(view, `Boolean(${disclosure})`)
-  await view.evaluate(`${disclosure}.click()`)
-  await waitFor(
-    view,
-    `${peer}.querySelector(${JSON.stringify(outline)}).textContent.includes('4.1 Neuer Lernbereich')`,
-  )
-})
-
-async function openDemo(query = "") {
+async function openDemo() {
   const view = new Bun.WebView({
     backend: { type: "chrome", argv: ["--no-sandbox", "--disable-dev-shm-usage"] },
     headless: true,
   })
   try {
-    await view.navigate(`http://localhost:3000/${query}`)
+    await view.navigate("http://localhost:3000/")
     await waitFor(view, `Boolean(document.querySelector(${JSON.stringify(editor)}))`)
     return view
   } catch (error) {

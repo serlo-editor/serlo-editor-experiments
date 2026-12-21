@@ -143,9 +143,8 @@ export class YjsNodeStore implements YjsNodeStoreContract {
 
   readonly root: YjsNodeStoreContract["root"] = {
     getOrCreate: (create) =>
-      this.transact(
-        (write) => this.doc.getMap<YjsNodeRef>("root").get("root") ?? write.root.save(create()),
-      ),
+      this.doc.getMap<YjsNodeRef>("root").get("root") ??
+      this.transact((write) => write.root.save(create())),
   }
 
   getRevision(): number {

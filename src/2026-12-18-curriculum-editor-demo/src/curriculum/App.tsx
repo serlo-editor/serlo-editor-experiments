@@ -36,40 +36,18 @@ type Location = {
 const narrowScreen = "(max-width: 760px)"
 
 export function App({ syncHost }: { syncHost: string | undefined }) {
-  const [generation, setGeneration] = useState(0)
-  const collaboration = new URLSearchParams(window.location.search).get("collab")
-  return (
-    <Demo
-      key={generation}
-      syncHost={collaboration === "local" ? undefined : syncHost}
-      collaborative={collaboration !== null}
-      reset={() => setGeneration((prev) => prev + 1)}
-    />
-  )
-}
-
-function Demo({
-  syncHost,
-  collaborative,
-  reset,
-}: {
-  syncHost: string | undefined
-  collaborative: boolean
-  reset: () => void
-}) {
   const [room, setRoom] = useState<Room | "error">()
   useEffect(() => {
+    const localOnly = new URLSearchParams(window.location.search).get("collab") === "local"
     const controller = new AbortController()
     let closeRoom: (() => void) | undefined
-    void openRoom(syncHost, controller.signal, collaborative).then(
+    void openRoom(localOnly ? undefined : syncHost, controller.signal).then(
       (next) => {
         if (!next) return
         const { session } = next
         if (controller.signal.aborted) return session.close()
-        if (collaborative) {
-          window.addEventListener("pagehide", session.leave)
-          window.addEventListener("pageshow", session.rejoin)
-        }
+        window.addEventListener("pagehide", session.leave)
+        window.addEventListener("pageshow", session.rejoin)
         closeRoom = () => {
           window.removeEventListener("pagehide", session.leave)
           window.removeEventListener("pageshow", session.rejoin)
@@ -85,9 +63,8 @@ function Demo({
       controller.abort()
       closeRoom?.()
     }
-  }, [syncHost, collaborative])
-  if (room && room !== "error")
-    return <Workspace room={room} collaborative={collaborative} reset={reset} />
+  }, [syncHost])
+  if (room && room !== "error") return <Workspace room={room} />
   return (
     <main className={`${theme.theme} ${styles.workspace}`} aria-busy={!room}>
       {room === "error"
@@ -97,15 +74,7 @@ function Demo({
   )
 }
 
-function Workspace({
-  room,
-  collaborative,
-  reset,
-}: {
-  room: Room
-  collaborative: boolean
-  reset: () => void
-}) {
+function Workspace({ room }: { room: Room }) {
   const { editor, history, change } = room.session
   const revision = useSyncExternalStore(editor.subscribe, editor.getRevision)
   const doc = useMemo(() => new CurriculumDocument(editor), [editor, revision])
@@ -113,7 +82,7 @@ function Workspace({
   const [location, setLocation] = useState<Location>({ area: "daten" })
   const [expanded, setExpanded] = useState<ReadonlySet<ID>>(() => new Set())
   const [outlineOverride, setOutlineOverride] = useState<boolean>()
-  const [info, setInfo] = useState(false)
+  const [dialog, setDialog] = useState<"info" | "reset">()
   const [preview, setPreview] = useState({ all: false, assignments: false })
   const matrix = useRef({ all: false, category: "process", top: 0, left: 0 })
   const outlineToggle = useRef<HTMLButtonElement>(null)
@@ -246,7 +215,7 @@ function Workspace({
             aria-haspopup="dialog"
             aria-label="Beispieldaten und Quellen"
             title="Beispieldaten und Quellen"
-            onClick={() => setInfo(true)}
+            onClick={() => setDialog("info")}
           >
             <span>Beispieldaten</span>
             <Info size={16} aria-hidden="true" />
@@ -292,30 +261,42 @@ function Workspace({
             <button type="button" onClick={() => downloadJson(doc.snapshot())}>
               JSON herunterladen
             </button>
-            <button type="button" onClick={() => setInfo(true)}>
+            <button type="button" onClick={() => setDialog("info")}>
               Beispieldaten und Quellen
             </button>
-            {!collaborative && (
-              <button type="button" onClick={reset}>
-                Demo zurücksetzen
-              </button>
-            )}
+            <button type="button" onClick={() => setDialog("reset")}>
+              Lehrplan zurücksetzen …
+            </button>
           </Actions>
         </div>
       </header>
-      {info && (
-        <Dialog title="Beispieldaten und Quellen" close={() => setInfo(false)}>
+      {dialog === "reset" && (
+        <Dialog title="Lehrplan zurücksetzen" close={() => setDialog(undefined)}>
+          <p>Die Beispieldaten werden für alle in dieser Sitzung wiederhergestellt.</p>
+          <div className={`${styles.actions} ${styles.dialogForm}`}>
+            <button type="button" onClick={() => setDialog(undefined)}>
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                change(editor.resetContent)
+                setDialog(undefined)
+              }}
+            >
+              Zurücksetzen
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {dialog === "info" && (
+        <Dialog title="Beispieldaten und Quellen" close={() => setDialog(undefined)}>
           <p>
             <a href={sourceUrl}>LehrplanPLUS</a> dient als Vorlage für Gliederung und
             Zeitrichtwerte. Kompetenztexte, Zuordnungen, Verweise und Materialien sind
             Beispieldaten, keine amtlichen Inhalte.
           </p>
-          <p className={styles.dialogForm}>
-            {collaborative
-              ? "In dieser Ansicht können Änderungen mit anderen geteilt werden."
-              : "Änderungen bleiben in diesem Tab und werden nicht gespeichert. Beim Neuladen oder Zurücksetzen erscheint wieder der ursprüngliche Lehrplan."}
-          </p>
-          {collaborative && <CollaborationStatus room={room} />}
+          <CollaborationStatus room={room} />
         </Dialog>
       )}
       <div className={withOutline && outlineOpen ? styles.layout : undefined}>
