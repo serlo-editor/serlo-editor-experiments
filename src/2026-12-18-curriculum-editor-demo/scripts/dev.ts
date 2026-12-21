@@ -11,6 +11,9 @@ const server = Bun.serve({
         entrypoints: ["./src/index.html"],
         publicPath: "./",
         sourcemap: "inline",
+        define: {
+          "process.env.PUBLIC_SYNC_HOST": JSON.stringify(process.env.PUBLIC_SYNC_HOST ?? ""),
+        },
       })
       assets = new Map(outputs.map((asset) => [`/${asset.path.split("/").at(-1)}`, asset]))
     }

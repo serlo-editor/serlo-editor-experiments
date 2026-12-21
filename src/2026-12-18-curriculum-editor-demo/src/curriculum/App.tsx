@@ -14,7 +14,7 @@ import { AreaEditor, FundamentalEditor, fundamental, Outline } from "./DocumentV
 import { label } from "./Metadata.tsx"
 import type { ID } from "./model.ts"
 import { JsonView, Matrix, Preview } from "./OtherViews.tsx"
-import { openLocalRoom, type Session } from "./session.ts"
+import { openRoom, type Room } from "./session.ts"
 
 import styles from "./Workspace.module.css"
 import theme from "@editor/editor/SerloEditor.module.css"
@@ -26,30 +26,55 @@ const views = [
   { id: "json", label: "JSON", Icon: Braces },
 ] as const
 
-export function App() {
-  const [session, setSession] = useState<Session>()
+const statusLabels = {
+  local: "Lokal",
+  offline: "Nur lokal",
+  online: "Online",
+  reconnecting: "Verbindung unterbrochen",
+}
+
+export function App({ syncHost }: { syncHost: string | undefined }) {
+  const [room, setRoom] = useState<Room | "error">()
   useEffect(() => {
-    const next = openLocalRoom()
-    setSession(next)
-    window.addEventListener("pagehide", next.leave)
-    window.addEventListener("pageshow", next.rejoin)
+    const controller = new AbortController()
+    let closeRoom: (() => void) | undefined
+    void openRoom(syncHost, controller.signal).then(
+      (next) => {
+        if (!next) return
+        const { session } = next
+        if (controller.signal.aborted) return session.close()
+        window.addEventListener("pagehide", session.leave)
+        window.addEventListener("pageshow", session.rejoin)
+        closeRoom = () => {
+          window.removeEventListener("pagehide", session.leave)
+          window.removeEventListener("pageshow", session.rejoin)
+          session.close()
+        }
+        setRoom(next)
+      },
+      () => {
+        if (!controller.signal.aborted) setRoom("error")
+      },
+    )
     return () => {
-      window.removeEventListener("pagehide", next.leave)
-      window.removeEventListener("pageshow", next.rejoin)
-      next.close()
+      controller.abort()
+      closeRoom?.()
     }
-  }, [])
-  return session ? (
-    <Workspace session={session} />
-  ) : (
-    <main className={`${theme.theme} ${styles.workspace}`} aria-busy="true">
-      Lehrplan wird geladen …
+  }, [syncHost])
+  if (room && room !== "error") return <Workspace room={room} />
+  return (
+    <main className={`${theme.theme} ${styles.workspace}`} aria-busy={!room}>
+      {room === "error"
+        ? "Der Lehrplan konnte nicht geladen werden. Bitte lade die Seite neu."
+        : "Lehrplan wird geladen …"}
     </main>
   )
 }
 
-function Workspace({ session }: { session: Session }) {
-  const { editor, history, awareness, change } = session
+function Workspace({ room }: { room: Room }) {
+  const { editor, history, awareness, change } = room.session
+  const status = useSyncExternalStore(room.subscribeStatus, room.getStatus)
+  const local = status === "local" || status === "offline"
   const revision = useSyncExternalStore(editor.subscribe, editor.getRevision)
   const doc = useMemo(() => new CurriculumDocument(editor), [editor, revision])
   const watchPresence = useCallback(
@@ -60,6 +85,7 @@ function Workspace({ session }: { session: Session }) {
     [awareness],
   )
   const participants = useSyncExternalStore(watchPresence, () => awareness.getStates().size)
+  const [singular, plural] = local ? ["Tab", "Tabs"] : ["Person", "Personen"]
   const [view, setView] = useState<(typeof views)[number]["id"]>("document")
   const [selected, setSelected] = useState<ID>("daten")
   const [focusTitle, setFocusTitle] = useState<ID>()
@@ -107,11 +133,15 @@ function Workspace({ session }: { session: Session }) {
         <div className={styles.actions}>
           <span
             className={styles.presence}
-            title="Lokale Zusammenarbeit in Tabs dieses Browsers"
             role="status"
+            title={
+              status === "offline"
+                ? "Der Server ist nicht erreichbar. Änderungen bleiben lokal."
+                : undefined
+            }
           >
-            <Users size={16} aria-hidden="true" /> {participants}{" "}
-            {participants === 1 ? "Tab" : "Tabs"}
+            <Users size={16} aria-hidden="true" />
+            {statusLabels[status]} · {participants} {participants === 1 ? singular : plural}
           </span>
           <button
             type="button"

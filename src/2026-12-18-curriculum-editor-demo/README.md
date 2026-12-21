@@ -4,11 +4,31 @@
 bun run --cwd src/2026-12-18-curriculum-editor-demo dev
 ```
 
-Open <http://localhost:3000>. Open the same URL in another tab to try live
-collaboration, including shared rich text and presence. Tabs on the same origin
-share a Yjs document through `BroadcastChannel`; there is no remote server or
-persistence. Export JSON before closing the last tab if you need to keep a copy.
-The static `build` command produces the same demo in `dist/`.
+Open <http://localhost:3000>. By default, tabs on the same origin share rich text,
+structure, and presence through `BroadcastChannel`. Local sessions aren't persisted;
+export JSON before closing the last tab to keep a copy.
+
+### Collaborate across browsers
+
+Set `PUBLIC_SYNC_HOST` to the host (without `https://`) of the
+[November demo’s Cloudflare Worker](../2026-11-02-demo-version/server/README.md).
+For local development, start the Worker, then run:
+
+```sh
+bun run --cwd src/2026-11-02-demo-version server:dev
+# In a separate terminal:
+PUBLIC_SYNC_HOST=localhost:8787 bun run --cwd src/2026-12-18-curriculum-editor-demo dev
+```
+
+The static `build` command also reads `PUBLIC_SYNC_HOST` and writes to `dist/`.
+The GitHub Pages workflow already passes the repository variable of that name.
+The curriculum uses its own room (`serlo:mathematik-7:v1`); the Worker saves the
+shared document, but not presence. Anyone who can reach the Worker can edit the
+room, so use it only for public demo data.
+
+If the first sync fails or takes over eight seconds, the page opens a local
+session instead. Those edits aren't sent to the server. If an already synced
+connection drops, the page keeps the current document and tries to reconnect.
 
 The official outline and lesson counts come from `SPEC.md`, which cites
 [LehrplanPLUS][source]. Competency wording, metadata assignments, cross-references

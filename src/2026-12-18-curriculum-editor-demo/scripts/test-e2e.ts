@@ -7,7 +7,11 @@ async function runE2eTests() {
   let server: Bun.Subprocess | undefined
   try {
     if (!(await isPortTaken())) {
-      server = Bun.spawn(["bun", "scripts/dev.ts"], { stdout: "ignore", stderr: "inherit" })
+      server = Bun.spawn(["bun", "scripts/dev.ts"], {
+        env: { ...process.env, PUBLIC_SYNC_HOST: "" },
+        stdout: "ignore",
+        stderr: "inherit",
+      })
       await waitForDemo()
     }
 

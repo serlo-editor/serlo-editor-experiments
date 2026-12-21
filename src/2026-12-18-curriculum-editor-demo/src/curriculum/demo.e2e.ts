@@ -53,7 +53,7 @@ test(
     await view.evaluate(
       `(() => { const frame = document.createElement('iframe'); frame.src = '/'; frame.hidden = true; document.body.append(frame) })()`,
     )
-    await waitForText(view, '[role="status"]', "2 Tabs")
+    await waitForText(view, '[role="status"]', "Lokal · 2 Tabs")
     await clickInView(view, editor)
     await view.press("Home")
     await view.type("Gemeinsam: ")
@@ -116,6 +116,7 @@ async function openDemo() {
   })
   try {
     await view.navigate("http://localhost:3000/")
+    await waitForText(view, 'header [role="status"]', "Lokal ·")
     await waitFor(view, `Boolean(document.querySelector(${JSON.stringify(editor)}))`)
     return view
   } catch (error) {

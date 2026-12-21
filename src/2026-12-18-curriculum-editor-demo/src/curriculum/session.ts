@@ -1,4 +1,5 @@
 import { YjsDocumentStore } from "@editor/store"
+import YProvider from "y-partyserver/provider"
 import { ySyncPluginKey } from "y-prosemirror"
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
@@ -8,7 +9,8 @@ import { initialCurriculum } from "./initial-curriculum.ts"
 
 const storeName = "curriculum"
 // Change the room version whenever the seed or its storage format changes.
-const channelName = "serlo:mathematik-7:v1"
+const roomId = "serlo:mathematik-7:v1"
+const syncTimeoutMs = 8000
 const remote = Symbol("broadcast-channel")
 const colors = ["#5364c8", "#0b766c", "#a24920", "#a13679", "#1764a0"]
 
@@ -16,20 +18,67 @@ type Message =
   | { type: "request"; vector: Uint8Array }
   | { type: "document" | "presence"; update: Uint8Array }
 
+type RoomStatus = "local" | "offline" | "online" | "reconnecting"
+
+export interface Room {
+  session: ReturnType<typeof openSession>
+  getStatus(): RoomStatus
+  subscribeStatus(listener: () => void): () => void
+}
+
+export async function openRoom(
+  host: string | undefined,
+  signal: AbortSignal,
+): Promise<Room | undefined> {
+  if (signal.aborted) return
+  if (host && navigator.onLine) {
+    const doc = new Y.Doc()
+    const provider = new YProvider(host, roomId, doc, {
+      party: "document",
+      disableBc: true,
+      connect: false,
+    })
+    const synced = await waitForSync(
+      provider,
+      AbortSignal.any([signal, AbortSignal.timeout(syncTimeoutMs)]),
+    )
+    if (synced && !signal.aborted) {
+      try {
+        return {
+          session: bindSession(doc, provider.awareness, () => provider.destroy()),
+          getStatus: () => (provider.synced ? "online" : "reconnecting"),
+          subscribeStatus(listener) {
+            provider.on("synced", listener)
+            return () => provider.off("synced", listener)
+          },
+        }
+      } catch (error) {
+        provider.destroy()
+        doc.destroy()
+        throw error
+      }
+    }
+    provider.destroy()
+    doc.destroy()
+  }
+  if (signal.aborted) return
+  return {
+    session: openSession(
+      typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(roomId),
+    ),
+    getStatus: () => (host ? "offline" : "local"),
+    subscribeStatus: () => () => {},
+  }
+}
+
 export function openSession(channel?: BroadcastChannel) {
   const doc = new Y.Doc()
-  Y.applyUpdate(doc, sharedSeed())
   const awareness = new Awareness(doc)
-  const store = new YjsDocumentStore({ doc, awareness, storeName })
-  const editor = openCurriculum(store, initialCurriculum)
-  const history = new Y.UndoManager(doc, { trackedOrigins: new Set([store, ySyncPluginKey]) })
-  const user = {
-    name: `Tab ${String(doc.clientID).slice(-4)}`,
-    color: colors[doc.clientID % colors.length] ?? "#5364c8",
-  }
-  awareness.setLocalStateField("user", user)
-
   let closed = false
+  const session = bindSession(doc, awareness, () => {
+    closed = true
+    channel?.close()
+  })
   const send = (message: Message) => {
     if (!closed) channel?.postMessage(message)
   }
@@ -64,7 +113,46 @@ export function openSession(channel?: BroadcastChannel) {
     send({ type: "request", vector: Y.encodeStateVector(doc) })
     sendPresence()
   }
+  return session
 
+  function sendPresence() {
+    send({ type: "presence", update: encodeAwarenessUpdate(awareness, [doc.clientID]) })
+  }
+}
+
+function waitForSync(provider: YProvider, signal: AbortSignal) {
+  return new Promise<boolean>((resolve) => {
+    if (signal.aborted) return resolve(false)
+    function finish(synced: boolean) {
+      provider.off("synced", onSync)
+      signal.removeEventListener("abort", onAbort)
+      resolve(synced)
+    }
+    function onSync(synced: boolean) {
+      if (synced) finish(true)
+    }
+    function onAbort() {
+      finish(false)
+    }
+    provider.on("synced", onSync)
+    signal.addEventListener("abort", onAbort)
+    void provider.connect().catch(onAbort)
+  })
+}
+
+function bindSession(doc: Y.Doc, awareness: Awareness, closeTransport: () => void) {
+  // The byte-identical seed is safe even if two peers open an empty room together.
+  Y.applyUpdate(doc, sharedSeed())
+  const store = new YjsDocumentStore({ doc, awareness, storeName })
+  const editor = openCurriculum(store, initialCurriculum)
+  const history = new Y.UndoManager(doc, { trackedOrigins: new Set([store, ySyncPluginKey]) })
+  const user = {
+    name: `Tab ${String(doc.clientID).slice(-4)}`,
+    color: colors[doc.clientID % colors.length] ?? "#5364c8",
+  }
+  awareness.setLocalStateField("user", user)
+
+  let closed = false
   return {
     editor,
     awareness,
@@ -83,26 +171,13 @@ export function openSession(channel?: BroadcastChannel) {
       if (closed) return
       awareness.setLocalState(null)
       closed = true
-      channel?.close()
+      closeTransport()
       history.destroy()
       editor.dispose()
       store.dispose()
-      awareness.destroy()
       doc.destroy()
     },
   }
-
-  function sendPresence() {
-    send({ type: "presence", update: encodeAwarenessUpdate(awareness, [doc.clientID]) })
-  }
-}
-
-export type Session = ReturnType<typeof openSession>
-
-export function openLocalRoom() {
-  return openSession(
-    typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(channelName),
-  )
 }
 
 let seed: Uint8Array | undefined
