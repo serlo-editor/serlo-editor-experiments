@@ -15,7 +15,7 @@ export const exerciseTypes = [
   {
     id: "single-choice",
     label: "Single Choice",
-    content: [
+    content: () => [
       SingleChoice.createUnit({
         task: paragraph("Welche Beere heißt auch Bärentraube?"),
         options: [
@@ -29,7 +29,7 @@ export const exerciseTypes = [
   {
     id: "multiple-choice",
     label: "Multiple Choice",
-    content: [
+    content: () => [
       MultipleChoice.createUnit({
         task: paragraph("Welche Zahlen sind gerade?"),
         options: [
@@ -43,7 +43,7 @@ export const exerciseTypes = [
   {
     id: "text-input",
     label: "Texteingabe",
-    content: [
+    content: () => [
       TextInput.createUnit({
         task: paragraph("Wie heißt die Blaubeere noch?"),
         answers: [inline("Heidelbeere"), inline("Bickbeere")],
@@ -53,7 +53,7 @@ export const exerciseTypes = [
   {
     id: "fill-in-the-blank",
     label: "Lückentext",
-    content: [
+    content: () => [
       FillInTheBlank.createUnit({
         content: paragraph("Die Hauptstadt von Frankreich ist ", gap("Paris"), "."),
       }),
@@ -62,7 +62,7 @@ export const exerciseTypes = [
   {
     id: "drag-and-drop-blanks",
     label: "Lückentext (Drag & Drop)",
-    content: [
+    content: () => [
       DragAndDropBlanks.createUnit({
         content: paragraph(
           "Im Korb liegen ",
@@ -80,7 +80,7 @@ export const exerciseTypes = [
   {
     id: "image-drag-and-drop",
     label: "Drag & Drop Bild",
-    content: [
+    content: () => [
       ImageDragAndDrop.createUnit({
         task: paragraph("Wie heißen diese vier Planeten?"),
         image:
@@ -99,12 +99,14 @@ export const exerciseTypes = [
   {
     id: "free-text",
     label: "Freitext",
-    content: [FreeText.createUnit({ task: paragraph("Wie war dein Tag heute?"), minLength: 50 })],
+    content: () => [
+      FreeText.createUnit({ task: paragraph("Wie war dein Tag heute?"), minLength: 50 }),
+    ],
   },
   {
     id: "interactive-video",
     label: "Interaktives Video",
-    content: [
+    content: () => [
       InteractiveVideo.createUnit({
         src: "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
         marks: [
@@ -136,9 +138,13 @@ export const exerciseTypes = [
       }),
     ],
   },
-] as const satisfies readonly { id: string; label: string; content: RootSnapshot }[]
+] as const satisfies readonly { id: string; label: string; content: () => RootSnapshot }[]
 
 export type ExerciseType = (typeof exerciseTypes)[number]["id"]
+
+export function demoRoomId(type: ExerciseType): string {
+  return `editor-demo:demo:${type}`
+}
 
 function inline(text: string): RichTextJSON {
   return { type: "doc", content: [{ type: "inlineBlock", content: [{ type: "text", text }] }] }
