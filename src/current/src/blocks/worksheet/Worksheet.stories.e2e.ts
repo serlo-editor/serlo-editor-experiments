@@ -2,6 +2,7 @@ import { expect } from "bun:test"
 
 import { EditorMode } from "@editor/editor"
 import {
+  clickInView,
   expectElement,
   expectNoElement,
   isBelow,
@@ -75,6 +76,23 @@ testStory(
     await waitForText(view, `${status}:focus`, "Keine weiteren Überprüfungen möglich.")
     await expectElement(view, `${option}:disabled`)
     await expectNoElement(view, action)
+  },
+)
+
+testStory(
+  `${story}/MixedChoices`,
+  "exercises keep independent responses and feedback",
+  async (view) => {
+    const addition = `${content} [data-id=addition]`
+
+    await clickInView(view, `${exercise} label:first-of-type`)
+    await clickInView(view, `${exercise} label:last-of-type`)
+    await clickInView(view, `${addition} label:first-of-type`)
+    await clickInView(view, `${content} footer button`)
+
+    await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
+    await expectElement(view, `${addition} label[data-result=Falsch] input:checked:disabled`)
+    await expectElement(view, `${exercise} input:checked:disabled`)
   },
 )
 

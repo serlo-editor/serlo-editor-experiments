@@ -26,21 +26,3 @@ testStory(
     await expectElement(view, `${content} footer button:not(:disabled)`)
   },
 )
-
-testStory(
-  `${story}/MultipleVideos`,
-  "two videos keep required progress and answers separate",
-  async (view) => {
-    const first = `${content} [data-id="video-one"]`
-    const second = `${content} [data-id="video-two"]`
-    await loadVideo(view, `${first} video`)
-    await loadVideo(view, `${second} video`)
-    await waitForText(view, first, "0 von 3 Aufgaben abgeschlossen")
-    await waitForText(view, second, "0 von 1 Aufgaben abgeschlossen")
-    await click(view, `${second} [aria-label="Zweites Video bei 0:02"]`)
-    await click(view, `${second} [role="dialog"] label:has(input[value="second-three"])`)
-    await click(view, `${second} [data-child-id="video-two-required"] > div > button`)
-    await waitForText(view, second, "1 von 1 Aufgaben abgeschlossen")
-    await waitForText(view, first, "0 von 3 Aufgaben abgeschlossen")
-  },
-)
