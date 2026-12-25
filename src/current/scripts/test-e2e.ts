@@ -1,6 +1,11 @@
 import { connect } from "node:net"
 
 async function runE2eTests() {
+  const args = Bun.argv.slice(2)
+  if (args.length > 1 || (args.length === 1 && !args[0]?.trim())) {
+    throw new Error("Usage: bun run test:e2e [story-id]")
+  }
+  const [storyId] = args
   const tests = [...new Bun.Glob("src/**/*.stories.e2e.ts").scanSync(".")]
   if (tests.length === 0) throw new Error("No gallery E2E tests found")
 
@@ -12,7 +17,13 @@ async function runE2eTests() {
     }
 
     return await Bun.spawn(
-      ["bun", "test", ...tests.map((test) => `./${test}`), "--only-failures"],
+      [
+        "bun",
+        "test",
+        ...tests.map((test) => `./${test}`),
+        "--only-failures",
+        ...(storyId ? ["--test-name-pattern", `^${RegExp.escape(`[${storyId}] `)}`] : []),
+      ],
       { stdin: "inherit", stdout: "inherit", stderr: "inherit" },
     ).exited
   } finally {

@@ -8,7 +8,7 @@ export function testStory(
   run: (view: Bun.WebView) => Promise<void>,
 ) {
   // Allow both the story and its async content to report their own wait failures.
-  test(name, { timeout: 15_000 }, async () => {
+  test(`[${storyId}] ${name}`, { timeout: 15_000 }, async () => {
     await using view = new Bun.WebView({
       backend: { type: "chrome", argv: ["--no-sandbox", "--disable-dev-shm-usage"] },
       headless: true,
