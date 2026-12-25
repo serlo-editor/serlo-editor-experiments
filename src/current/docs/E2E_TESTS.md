@@ -20,9 +20,9 @@ Use `bun:test` and [`@editor/test-utils/gallery-e2e`](../src/test-utils/gallery-
 
 For UI changes, see the [browser review checklist](DESIGN.md#browser-review).
 
-## Run on this workstation
+## Run browser tests
 
-The runner uses this workstation’s cached Playwright Chrome headless shell when present. Set `BUN_CHROME_PATH` to override it. If neither is available, Bun discovers Chrome as usual.
+[Bun discovers installed Chrome-family browsers and checks the Playwright cache](https://bun.com/docs/runtime/webview#finding-the-chrome-executable). If it picks the wrong browser, export `BUN_CHROME_PATH` with the absolute path to a working executable. To run `test:e2e` without exporting it in your shell, set `BUN_CHROME_PATH=/absolute/path/to/chrome` in the gitignored `src/current/.env.local`.
 
 **All browser tests:**
 
@@ -46,7 +46,7 @@ bun run --cwd src/current test:e2e blocks/free-text/FreeText/Answering blocks/wo
 
 The run fails if no tests match any supplied filter. If at least one filter matches, other filters without matching tests are not reported.
 
-**One file:** Start the gallery separately on port 3000. Direct `bun test` skips server and Chrome setup; set `BUN_CHROME_PATH` to the browser binary if needed.
+**One file:** Start the gallery separately on port 3000. If you need a browser override, export `BUN_CHROME_PATH` in your shell; direct `bun test` does not load `.env.local`.
 
 ```sh
 cd src/current
