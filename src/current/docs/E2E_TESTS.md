@@ -42,7 +42,13 @@ The runner discovers `src/**/*.stories.e2e.ts`, starts the gallery if port 3000 
 bun run --cwd src/current test:e2e blocks/worksheet/Worksheet/Mixed
 ```
 
-An unknown story ID, or a story without E2E tests, fails with no matching tests.
+Pass multiple story IDs to run tests for any of them:
+
+```sh
+bun run --cwd src/current test:e2e blocks/free-text/FreeText/Answering blocks/worksheet/Worksheet/Mixed
+```
+
+The run fails if no tests match any supplied ID. If at least one ID matches, other IDs without matching tests are not reported.
 
 **One file:** Start the gallery separately on port 3000. Direct `bun test` skips server setup.
 
