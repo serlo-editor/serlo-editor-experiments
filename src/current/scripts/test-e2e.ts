@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs"
 import { connect } from "node:net"
+import { homedir } from "node:os"
+import { join } from "node:path"
 
 async function runE2eTests() {
   const storyIds = Bun.argv.slice(2)
@@ -28,7 +31,7 @@ async function runE2eTests() {
             ]
           : []),
       ],
-      { stdin: "inherit", stdout: "inherit", stderr: "inherit" },
+      { env: browserEnv(), stdin: "inherit", stdout: "inherit", stderr: "inherit" },
     ).exited
   } finally {
     server?.kill()
@@ -41,6 +44,18 @@ function storyPattern(id: string) {
       ? `[${character.toLowerCase()}${character.toUpperCase()}]`
       : RegExp.escape(character),
   ).join("")
+}
+
+function browserEnv() {
+  if (process.env.BUN_CHROME_PATH) return process.env
+
+  const headlessShell = join(
+    homedir(),
+    ".cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell",
+  )
+  return existsSync(headlessShell)
+    ? { ...process.env, BUN_CHROME_PATH: headlessShell }
+    : process.env
 }
 
 async function isPortTaken() {

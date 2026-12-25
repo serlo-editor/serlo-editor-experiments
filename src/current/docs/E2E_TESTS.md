@@ -22,11 +22,7 @@ For UI changes, see the [browser review checklist](DESIGN.md#browser-review).
 
 ## Run on this workstation
 
-From the repository root, set the Chrome binary in the shell that will run the tests:
-
-```sh
-export BUN_CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell"
-```
+The runner uses this workstation’s cached Playwright Chrome headless shell when present. Set `BUN_CHROME_PATH` to override it. If neither is available, Bun discovers Chrome as usual.
 
 **All browser tests:**
 
@@ -50,7 +46,7 @@ bun run --cwd src/current test:e2e blocks/free-text/FreeText/Answering blocks/wo
 
 The run fails if no tests match any supplied filter. If at least one filter matches, other filters without matching tests are not reported.
 
-**One file:** Start the gallery separately on port 3000. Direct `bun test` skips server setup.
+**One file:** Start the gallery separately on port 3000. Direct `bun test` skips server and Chrome setup; set `BUN_CHROME_PATH` to the browser binary if needed.
 
 ```sh
 cd src/current
