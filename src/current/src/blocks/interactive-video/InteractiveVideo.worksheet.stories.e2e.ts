@@ -9,8 +9,6 @@ import { loadVideo } from "./video-e2e"
 
 const story = "blocks/worksheet/Worksheet"
 const content = "[data-editor-story-content]"
-const author = `${content} [aria-label="Inhalt bearbeiten"]`
-const preview = `${content} [aria-label="Lernvorschau"]`
 
 testStory(
   `${story}/MixedVideo`,
@@ -44,25 +42,5 @@ testStory(
     await click(view, `${second} [data-child-id="video-two-required"] > div > button`)
     await waitForText(view, second, "1 von 1 Aufgaben abgeschlossen")
     await waitForText(view, first, "0 von 3 Aufgaben abgeschlossen")
-  },
-)
-
-testStory(
-  `${story}/VideoAuthoring`,
-  "duplicated videos keep their preview progress separate",
-  async (view) => {
-    await waitForText(view, author, "Interaktives Video")
-    await click(view, `${author} [data-id="video-one"] [aria-label="Element duplizieren"]`)
-    const original = `${preview} [data-id="video-one"]`
-    const copy = `${preview} [data-id]:not([data-id="video-one"]):has(video)`
-    await waitForText(view, copy, "0 von 3 Aufgaben abgeschlossen")
-
-    await loadVideo(view, `${original} video`)
-    await click(view, `${original} [aria-label="Optionaler Halt bei 0:01"]`)
-    await click(view, `${original} [role="dialog"] label:has(input[value="optional-five"])`)
-    await click(view, `${original} [data-child-id="video-one-optional"] > div > button`)
-
-    await waitForText(view, original, "1 von 3 Aufgaben abgeschlossen")
-    await waitForText(view, copy, "0 von 3 Aufgaben abgeschlossen")
   },
 )

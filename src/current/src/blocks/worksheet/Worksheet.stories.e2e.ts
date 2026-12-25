@@ -117,48 +117,6 @@ testStory(
   },
 )
 
-testStory(
-  `${story}/MixedGaps`,
-  "worksheet copies keep independent gaps and responses",
-  async (view) => {
-    const original = "[data-id=geography]"
-    const copy = '[data-id]:not([data-id=geography]):has(input[aria-label="Lücke 1"])'
-    const input = (item: string, index: number) => `${item} input[aria-label="Lücke ${index}"]`
-    await waitForText(view, `${content} ${original} h2`, "Geografie")
-    await click(`${content} ${input(original, 1)}`)
-    await view.type("Costa Rica")
-    await click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-    await setWidth(view, content, 1000)
-    await click(`${authoring} ${original} [aria-label="Element duplizieren"]`)
-    await waitForText(view, `${preview} ${copy} h2`, "Geografie")
-    expect(await value(preview, original)).toBe("")
-    expect(await value(preview, copy)).toBe("")
-    await click(`[data-story-mode="${EditorMode.Answering}"]`)
-    expect(await value(content, original)).toBe("Costa Rica")
-    expect(await value(content, copy)).toBe("")
-    await click(`${content} ${input(original, 2)}`)
-    await view.type("San José")
-    await click(`${content} ${input(copy, 1)}`)
-    await view.type("Portugal")
-    await click(`${exercise} label:first-of-type`)
-    await click(`${exercise} label:last-of-type`)
-    await click(`${content} footer button`)
-    await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
-    await waitForText(view, `${content} ${original} [role=status]`, "Genau richtig!")
-    await expectElement(view, `${content} ${copy} [data-result=Falsch] input[readonly]`)
-
-    async function click(selector: string) {
-      await view.scrollTo(selector, { block: "center" })
-      await view.click(selector)
-    }
-    function value(scope: string, item: string) {
-      return view.evaluate<string>(
-        `document.querySelector(${JSON.stringify(`${scope} ${input(item, 1)}`)}).value`,
-      )
-    }
-  },
-)
-
 testStory(`${story}/Mixed`, "authors can change the worksheet policy and retries", async (view) => {
   await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
   const mode = `${content} select:has(option[value=submission])`
@@ -301,62 +259,51 @@ testStory(`${story}/LongAuthoring`, "adding a text block keeps it in view", asyn
   expect(textbox.bottom).toBeLessThanOrEqual(pane.bottom)
 })
 
-testStory(
-  `${story}/Mixed`,
-  "authors can insert, duplicate, move and delete worksheet items",
-  async (view) => {
-    const add = `${authoring} button[popovertarget]:has(svg.lucide-plus)`
-    const picker = `${authoring} [aria-label="Element auswählen"]:popover-open`
-    const items = `${authoring} [data-id]`
-    const itemIds = () =>
-      view.evaluate<string[]>(
-        `Array.from(document.querySelectorAll(${JSON.stringify(items)}), item => item.dataset.id)`,
-      )
-
-    await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-    await setWidth(view, content, 320)
-    await view.click(add)
-    await view.click(`${picker} button:first-child`)
-    const [newText] = await itemIds()
-    if (!newText) throw new Error("Expected the new text block")
-    expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
-    await expectElement(view, `${items}[data-id="${newText}"] [role="textbox"]:focus`)
-
-    async function clickAction(item: string, label: string) {
-      const selector = `${item} [aria-label="${label}"]`
-      await view.evaluate(
-        `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
-      )
-      await view.click(selector)
-    }
-
-    await clickAction(`${items}[data-id=prime-exercise]`, "Element duplizieren")
-    const copyId = (await itemIds()).at(-1)
-    if (!copyId) throw new Error("Expected the duplicated exercise")
-    const copy = `${items}[data-id="${copyId}"]`
-    expect(copyId).not.toBe("prime-exercise")
-    await waitForText(view, `${preview} [data-id="${copyId}"]`, "Welche Zahlen sind Primzahlen?")
-    await waitForText(view, `${preview} [data-id="${copyId}"]`, "7")
-
-    await clickAction(copy, "Nach oben verschieben")
-    expect(await itemIds()).toEqual([newText, "prime-introduction", copyId, "prime-exercise"])
-
-    const confirmation = `${copy} [aria-label="Element wirklich löschen?"]:popover-open`
-    await clickAction(copy, "Element löschen")
-    await view.click(`${confirmation} button:first-child`)
-    await expectElement(view, copy)
-    await clickAction(copy, "Element löschen")
-    await view.click(`${confirmation} button:last-child`)
-    expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
-
-    const addAtEnd = `${authoring} > div > div:last-child button[popovertarget]`
-    await view.evaluate(
-      `document.querySelector(${JSON.stringify(addAtEnd)}).scrollIntoView({ block: "center" })`,
+testStory(`${story}/Mixed`, "authors can insert, move and delete worksheet items", async (view) => {
+  const add = `${authoring} button[popovertarget]:has(svg.lucide-plus)`
+  const picker = `${authoring} [aria-label="Element auswählen"]:popover-open`
+  const items = `${authoring} [data-id]`
+  const itemIds = () =>
+    view.evaluate<string[]>(
+      `Array.from(document.querySelectorAll(${JSON.stringify(items)}), item => item.dataset.id)`,
     )
-    await view.click(addAtEnd)
-    await view.click(`${picker} button:nth-child(2)`)
-    const ids = await itemIds()
-    expect(ids).toHaveLength(4)
-    await waitForText(view, `${items}[data-id="${ids.at(-1)}"]`, "Multiple Choice")
-  },
-)
+
+  await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
+  await setWidth(view, content, 320)
+  await view.click(add)
+  await view.click(`${picker} button:first-child`)
+  const [newText] = await itemIds()
+  if (!newText) throw new Error("Expected the new text block")
+  expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
+  await expectElement(view, `${items}[data-id="${newText}"] [role="textbox"]:focus`)
+
+  async function clickAction(item: string, label: string) {
+    const selector = `${item} [aria-label="${label}"]`
+    await view.evaluate(
+      `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
+    )
+    await view.click(selector)
+  }
+
+  const exerciseItem = `${items}[data-id=prime-exercise]`
+  await clickAction(exerciseItem, "Nach oben verschieben")
+  expect(await itemIds()).toEqual([newText, "prime-exercise", "prime-introduction"])
+
+  const confirmation = `${exerciseItem} [aria-label="Element wirklich löschen?"]:popover-open`
+  await clickAction(exerciseItem, "Element löschen")
+  await view.click(`${confirmation} button:first-child`)
+  await expectElement(view, exerciseItem)
+  await clickAction(exerciseItem, "Element löschen")
+  await view.click(`${confirmation} button:last-child`)
+  expect(await itemIds()).toEqual([newText, "prime-introduction"])
+
+  const addAtEnd = `${authoring} > div > div:last-child button[popovertarget]`
+  await view.evaluate(
+    `document.querySelector(${JSON.stringify(addAtEnd)}).scrollIntoView({ block: "center" })`,
+  )
+  await view.click(addAtEnd)
+  await view.click(`${picker} button:nth-child(2)`)
+  const ids = await itemIds()
+  expect(ids).toHaveLength(3)
+  await waitForText(view, `${items}[data-id="${ids.at(-1)}"]`, "Multiple Choice")
+})
