@@ -24,7 +24,7 @@ async function runE2eTests() {
         ...(storyIds.length > 0
           ? [
               "--test-name-pattern",
-              `^(?:${storyIds.map((id) => RegExp.escape(`[${id}] `)).join("|")})`,
+              `^\\[[^\\]]*(?:${storyIds.map(storyPattern).join("|")})[^\\]]*\\] `,
             ]
           : []),
       ],
@@ -33,6 +33,14 @@ async function runE2eTests() {
   } finally {
     server?.kill()
   }
+}
+
+function storyPattern(id: string) {
+  return Array.from(id, (character) =>
+    /[a-z]/i.test(character)
+      ? `[${character.toLowerCase()}${character.toUpperCase()}]`
+      : RegExp.escape(character),
+  ).join("")
 }
 
 async function isPortTaken() {

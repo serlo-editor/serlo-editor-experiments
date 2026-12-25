@@ -36,19 +36,19 @@ bun run --cwd src/current test:e2e
 
 The runner discovers `src/**/*.stories.e2e.ts`, starts the gallery if port 3000 is free, waits for it to respond and stops only the server it started. If the port is occupied, make sure it serves the intended gallery. Do not run independent suites against the same fixed port.
 
-**One story:** Use the full story ID. The runner manages the gallery server as above and runs all tests for that story, wherever they are located.
+**Filter by story:** Supply any substring of the story ID. ASCII letters match case-insensitively. The runner manages the gallery server as above and runs all tests for matching stories, wherever they are located.
 
 ```sh
-bun run --cwd src/current test:e2e blocks/worksheet/Worksheet/Mixed
+bun run --cwd src/current test:e2e single
 ```
 
-Pass multiple story IDs to run tests for any of them:
+This matches all stories with `single` in their ID, including those under `single-choice`. Use a longer substring to narrow the selection. Pass multiple filters to run tests matching any of them:
 
 ```sh
 bun run --cwd src/current test:e2e blocks/free-text/FreeText/Answering blocks/worksheet/Worksheet/Mixed
 ```
 
-The run fails if no tests match any supplied ID. If at least one ID matches, other IDs without matching tests are not reported.
+The run fails if no tests match any supplied filter. If at least one filter matches, other filters without matching tests are not reported.
 
 **One file:** Start the gallery separately on port 3000. Direct `bun test` skips server setup.
 
