@@ -5,7 +5,7 @@ import { createEditorStory } from "@editor/test-utils/editor-story"
 import { SingleElement } from "../single-element/SingleElement.tsx"
 import { TextInput } from "./TextInput.tsx"
 
-export const element = {
+const element = {
   id: "capital-answer",
   type: "text-input",
   task: {
