@@ -19,18 +19,26 @@ export function isRichTextId(value: unknown): value is RichTextId {
 
 export interface DocumentStore<Refs extends NodeRefs = NodeRefs> {
   // TODO: Idea: Distinguish "create" between initialization and subsequent writes.
-  readonly cell: { create(value: JSONValue): Refs["cell"]; get(ref: Refs["cell"]): JSONValue }
+  readonly cell: {
+    create(value: JSONValue): Refs["cell"]
+    get(ref: Refs["cell"]): JSONValue
+    set(ref: Refs["cell"], value: JSONValue): void
+  }
   readonly array: {
     create(items: readonly Refs[NodeKind][]): Refs["array"]
     get(ref: Refs["array"]): readonly Refs[NodeKind][]
+    insert(ref: Refs["array"], index: number, item: Refs[NodeKind]): void
+    remove(ref: Refs["array"], index: number): void
   }
   readonly map: {
     create(fields: Readonly<Record<string, Refs[NodeKind]>>): Refs["map"]
     get(ref: Refs["map"]): Readonly<Record<string, Refs[NodeKind]>>
     getField(ref: Refs["map"], field: string): Refs[NodeKind] | undefined
+    set(ref: Refs["map"], field: string, item: Refs[NodeKind]): void
+    remove(ref: Refs["map"], field: string): void
   }
   readonly root: {
-    /** Runs the initializer only when no root exists; writable stores use a transaction. */
+    /** Runs the initializer only when no root exists. */
     // TODO: This is only used in openRoot() to initialize the root. Consider
     // inlining it into openRoot() and removing it from the public API.
     getOrCreate(create: () => Refs[NodeKind]): Refs[NodeKind]
@@ -52,24 +60,10 @@ export interface DocumentStore<Refs extends NodeRefs = NodeRefs> {
   /** Notifies after changes become readable, coalescing nested structural transactions. */
   subscribe(listener: () => void): () => void
   /**
-   * Writer is valid only during this synchronous callback, including nested transactions.
+   * Groups synchronous writes into one notification. Writes are immediately readable.
    * Errors propagate, but transaction changes are not rolled back.
    */
-  // TODO: Because of this function a YjsStore is not assignable to a DocumentStore which complicates the implementation => Find a solution to avoid this problem.
-  transact<Result>(callback: (write: NodeWriter<Refs>) => Result): Result
+  transact<Result>(callback: () => Result): Result
   /** Idempotently releases store-owned editors and listeners, not caller-owned resources. */
   dispose(): void
-}
-
-export interface NodeWriter<Refs extends NodeRefs = NodeRefs> {
-  readonly cell: { set(ref: Refs["cell"], value: JSONValue): void }
-  readonly array: {
-    remove(ref: Refs["array"], index: number): void
-    insert(ref: Refs["array"], index: number, item: Refs[NodeKind]): void
-  }
-  readonly map: {
-    set(ref: Refs["map"], field: string, item: Refs[NodeKind]): void
-    remove(ref: Refs["map"], field: string): void
-  }
-  readonly root: { save(ref: Refs[NodeKind]): Refs[NodeKind] }
 }

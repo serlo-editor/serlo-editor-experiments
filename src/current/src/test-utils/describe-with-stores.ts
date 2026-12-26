@@ -6,8 +6,7 @@ import * as Y from "yjs"
 
 export function describeWithStores(
   name: string,
-  // Shared behavioral tests erase backend-specific reference types, never mixing stores.
-  callback: (getStore: () => DocumentStore<any>) => void,
+  callback: (getStore: () => DocumentStore) => void,
 ): void {
   describe(name, () => {
     describe("FlatDocumentStore", () => {

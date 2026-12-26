@@ -55,7 +55,7 @@ function primitive<Value extends Primitive>(
         snapshot: read,
         set(value) {
           check(value)
-          store.transact((write) => write.cell.set(ref, value))
+          store.transact(() => store.cell.set(ref, value))
         },
       }
     },

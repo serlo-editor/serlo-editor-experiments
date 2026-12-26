@@ -38,12 +38,12 @@ export const arrangementPolicy: Schema<Policy, StoredPolicy, "map"> = {
     return {
       snapshot: () => variants.bind(store, ref).snapshot(),
       set(policy) {
-        store.transact((write) => {
+        store.transact(() => {
           const retryRef =
             policy.type === "practice" ? retries.create(store, policy.retries) : undefined
-          write.map.set(ref, "type", store.cell.create(policy.type))
-          if (retryRef === undefined) write.map.remove(ref, "retries")
-          else write.map.set(ref, "retries", retryRef)
+          store.map.set(ref, "type", store.cell.create(policy.type))
+          if (retryRef === undefined) store.map.remove(ref, "retries")
+          else store.map.set(ref, "retries", retryRef)
         })
       },
     }

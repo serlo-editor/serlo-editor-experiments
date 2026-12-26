@@ -6,9 +6,8 @@ import { prosemirrorToYXmlFragment, yXmlFragmentToProseMirrorRootNode } from "y-
 import * as Y from "yjs"
 
 import { createEditorSpecificAwareness } from "./editor-scoped-awareness.ts"
-import { withWriter } from "./guarded-writer.ts"
 import { ChangeTracker } from "./revision-tracker.ts"
-import type { NodeKind, DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
+import type { NodeKind, DocumentStore, Ref, RichTextId } from "./types.ts"
 
 type YArray = Y.Array<YjsNodeRef>
 type YMap = Y.Map<YjsNodeRef>
@@ -49,17 +48,26 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
       }
       return value
     },
+    set: (ref, value) => {
+      if (!Object.is(ref.get("value"), value)) ref.set("value", value)
+    },
   }
 
   readonly array: YjsDocumentStoreContract["array"] = {
     create: (items) => Y.Array.from([...items]) as YjsNodeRefs["array"],
     get: (ref) => ref.toArray(),
+    insert: (ref, index, item) => ref.insert(index, [item]),
+    remove: (ref, index) => ref.delete(index, 1),
   }
 
   readonly map: YjsDocumentStoreContract["map"] = {
     create: (fields) => new Y.Map<YjsNodeRef>(Object.entries(fields)) as YjsNodeRefs["map"],
     get: (ref) => Object.fromEntries(ref.entries()),
     getField: (ref, field) => ref.get(field),
+    set: (ref, field, item) => {
+      if (ref.get(field) !== item) ref.set(field, item)
+    },
+    remove: (ref, field) => ref.delete(field),
   }
 
   readonly editor: YjsDocumentStoreContract["editor"] = {
@@ -101,11 +109,15 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
   }
 
   readonly root: YjsDocumentStoreContract["root"] = {
-    getOrCreate: (create) =>
-      this.transact(
-        (write) =>
-          this.doc.getMap<YjsNodeRef>(this.rootName).get("value") ?? write.root.save(create()),
-      ),
+    getOrCreate: (create) => {
+      const root = this.doc.getMap<YjsNodeRef>(this.rootName)
+      const existing = root.get("value")
+      if (existing !== undefined) return existing
+
+      const ref = create()
+      if (root.get("value") !== ref) root.set("value", ref)
+      return ref
+    },
   }
 
   getRevision(): number {
@@ -123,35 +135,8 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
     this.changes.dispose()
   }
 
-  transact<T>(callback: (write: NodeWriter<YjsNodeRefs>) => T): T {
-    return this.doc.transact(() => withWriter(this.writer, callback), this)
-  }
-
-  private readonly writer: NodeWriter<YjsNodeRefs> = {
-    cell: {
-      set: (ref, value) => {
-        if (!Object.is(ref.get("value"), value)) ref.set("value", value)
-      },
-    },
-    array: {
-      remove: (ref, index) => ref.delete(index, 1),
-      insert: (ref, index, item) => ref.insert(index, [item]),
-    },
-    map: {
-      set: (ref, field, item) => {
-        if (ref.get(field) !== item) ref.set(field, item)
-      },
-      remove: (ref, field) => {
-        ref.delete(field)
-      },
-    },
-    root: {
-      save: (ref) => {
-        const root = this.doc.getMap<YjsNodeRef>(this.rootName)
-        if (root.get("value") !== ref) root.set("value", ref)
-        return ref
-      },
-    },
+  transact<T>(callback: () => T): T {
+    return this.doc.transact(() => callback())
   }
 
   private fragmentName(id: RichTextId): string {

@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 
 import { Editor, type EditorOptions } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
-import type { NodeRefs } from "@editor/store"
 
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { Worksheet } from "../worksheet/Worksheet.tsx"
@@ -77,7 +76,6 @@ test("an invalid retry count leaves the authored policy unchanged", () => {
 function open(
   initialSnapshot: EditorOptions<
     typeof Worksheet,
-    NodeRefs,
     typeof options.answersSchema,
     typeof options.feedbacksSchema
   >["initialSnapshot"],
