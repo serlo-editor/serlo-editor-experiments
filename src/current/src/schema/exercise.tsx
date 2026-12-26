@@ -44,6 +44,21 @@ type ResponseInspection<Result> =
   | { kind: "answeredWithoutEvaluation" }
   | { kind: "evaluable"; evaluate: () => Result }
 
+export type StoredExercise = StoredBlock<string, {}> & {
+  readonly definition: Pick<ReturnType<typeof exercise>, "inspect" | "supportsEvaluation">
+}
+
+export function isStoredExercise<Value extends StoredBlock<string, {}>>(
+  value: Value,
+): value is Value & StoredExercise {
+  return (
+    "inspect" in value.definition &&
+    typeof value.definition.inspect === "function" &&
+    "supportsEvaluation" in value.definition &&
+    typeof value.definition.supportsEvaluation === "boolean"
+  )
+}
+
 export function exercise<
   const UnitType extends string,
   UnitFields extends ObjectFields,

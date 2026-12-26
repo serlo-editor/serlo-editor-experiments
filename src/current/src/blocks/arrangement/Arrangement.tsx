@@ -1,9 +1,11 @@
 import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
 import {
   BlockView,
+  isStoredExercise,
   type BlockDefinition,
   type SnapshotOf,
   type StoredBlock,
+  type StoredExercise,
   type StoredValueOf,
 } from "@editor/schema"
 import {
@@ -46,7 +48,7 @@ export function Arrangement<Root extends BlockDefinition>({
 }) {
   const { mode } = useEditor()
   const hasInteractiveItems = items.some(
-    ({ definition, type }) => "inspect" in definition || type === "interactive-video",
+    (item) => isStoredExercise(item) || item.type === "interactive-video",
   )
   if (mode === EditorMode.EditingContent) {
     return (
@@ -65,7 +67,7 @@ export function Arrangement<Root extends BlockDefinition>({
   if (mode === EditorMode.Answering && hasInteractiveItems) {
     const value = policy.snapshot()
     if (value.type === "practice") {
-      const exercises = items.filter(({ definition }) => "inspect" in definition)
+      const exercises = items.filter(isStoredExercise)
       return <Practice items={items} exercises={exercises} retries={value.retries} />
     }
   }
@@ -109,7 +111,7 @@ function Practice({
   retries,
 }: {
   items: readonly StoredElement[]
-  exercises: readonly StoredElement[]
+  exercises: readonly (StoredElement & StoredExercise)[]
   retries: Parameters<typeof isExhausted>[1]
 }) {
   const editor = useEditor()
@@ -120,10 +122,7 @@ function Practice({
   for (const { id } of exercises) {
     if (isExhausted(editor.attempts.get(id)?.get() ?? 0, retries)) exhausted.add(id)
   }
-  const hasAutomaticExercises = exercises.some(
-    ({ definition }) =>
-      "supportsEvaluation" in definition && definition.supportsEvaluation === true,
-  )
+  const hasAutomaticExercises = exercises.some(({ definition }) => definition.supportsEvaluation)
 
   function act() {
     if (reviewing) {

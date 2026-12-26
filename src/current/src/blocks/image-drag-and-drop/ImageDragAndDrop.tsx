@@ -146,7 +146,7 @@ export const ImageDragAndDrop = exercise({
   },
 })
 
-type Unit = StoredValueOf<typeof ImageDragAndDrop>
+type Unit = Parameters<typeof ImageDragAndDrop.render>[0]["value"]
 type Rect = Pick<Zone, "x" | "y" | "width" | "height">
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 function zoneStyle(rect: Rect) {

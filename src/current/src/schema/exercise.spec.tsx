@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test"
+import { expect, expectTypeOf, test } from "bun:test"
 
 import { Editor, EditorContext, EditorMode } from "@editor/editor"
+import { describeWithStores } from "@editor/test-utils"
 import { useTestDom } from "@editor/test-utils/dom"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
@@ -8,11 +9,16 @@ import { renderToStaticMarkup } from "react-dom/server"
 
 import {
   BlockView,
+  array,
+  block,
   discriminatedUnion,
   exercise,
+  isStoredExercise,
+  openRoot,
   record,
   string,
   type SnapshotOf,
+  type StoredValueOf,
 } from "./index.ts"
 
 const question = exercise({
@@ -60,6 +66,29 @@ const teacherFeedback = { product: { type: "question", comment: "Reviewed" } } s
 >
 
 useTestDom()
+
+describeWithStores("stored exercise definitions", (getStore) => {
+  test("direct binding keeps the exercise definition", () => {
+    const value = openRoot(getStore(), question, product)
+
+    expect(value.definition).toBe(question)
+    expectTypeOf<StoredValueOf<typeof question>["definition"]>().toEqualTypeOf<typeof question>()
+  })
+})
+
+describeWithStores("isStoredExercise", (getStore) => {
+  test("identifies exercises among stored blocks", () => {
+    const text = block({ type: "text", fields: {}, render: () => null })
+    const schema = array(discriminatedUnion([question, openQuestion, text]))
+    const values = openRoot(getStore(), schema, [
+      product,
+      { id: "open", type: "open-question" },
+      { id: "text", type: "text" },
+    ])
+
+    expect(values.map(isStoredExercise)).toEqual([true, true, false])
+  })
+})
 
 test.each(Object.values(EditorMode))("rendering in %s does not create learner records", (mode) => {
   const { snapshot } = renderExercise(mode)

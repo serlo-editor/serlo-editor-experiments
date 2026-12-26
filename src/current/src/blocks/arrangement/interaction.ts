@@ -1,16 +1,12 @@
 import type { Editor } from "@editor/editor"
-import type { exercise, SnapshotOf, StoredBlock } from "@editor/schema"
+import { isStoredExercise, type SnapshotOf, type StoredBlock } from "@editor/schema"
 
 import type { arrangementPolicy } from "./policy.ts"
 
 type PracticePolicy = Extract<SnapshotOf<typeof arrangementPolicy>, { type: "practice" }>
 type BoundBlock = StoredBlock<string, {}>
-type InspectResponse = Pick<ReturnType<typeof exercise>, "inspect">
-type PracticeItem = BoundBlock & {
-  readonly definition: BoundBlock["definition"] & Partial<InspectResponse>
-}
 type PracticeCheck = {
-  items: readonly PracticeItem[]
+  items: readonly BoundBlock[]
   editor: Pick<Editor, "answers" | "attempts">
   retries: PracticePolicy["retries"]
 }
@@ -44,7 +40,7 @@ export function checkPractice(check: PracticeCheck & { editor: Pick<Editor, "bat
 
 function* eligibleResponses({ items, editor, retries }: PracticeCheck) {
   for (const item of items) {
-    if (!item.definition.inspect) continue
+    if (!isStoredExercise(item)) continue
     const count = editor.attempts.get(item.id)?.get() ?? 0
     if (isExhausted(count, retries)) continue
     const response = item.definition.inspect(item, editor)
