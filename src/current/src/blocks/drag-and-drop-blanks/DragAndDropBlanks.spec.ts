@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { Editor, EditorMode } from "@editor/editor"
-import { record } from "@editor/schema"
+import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 
 import { DragAndDropBlanks, placeChip } from "./DragAndDropBlanks.tsx"
 import { duplicateLabels } from "./story-fixture.ts"
@@ -18,7 +17,12 @@ const chips = [
 ]
 
 test("duplicate labels have independent chip identities and either matching text grades correctly", () => {
-  expect(inspect({ first: "distractor:distractor-duplicate", second: "gap:first" })).toEqual({
+  expect(
+    inspectExercise(DragAndDropBlanks, {
+      unit: duplicateLabels,
+      answer: { placements: { first: "distractor:distractor-duplicate", second: "gap:first" } },
+    }),
+  ).toEqual({
     kind: "evaluated",
     result: {
       correct: true,
@@ -31,8 +35,18 @@ test("duplicate labels have independent chip identities and either matching text
 })
 
 test("stale IDs cannot make a response eligible, and missing gaps fail checking", () => {
-  expect(inspect({ removed: "gap:first", first: "old-chip" })).toEqual({ kind: "noAnswer" })
-  expect(inspect({ first: "distractor:distractor-one", second: "removed" })).toEqual({
+  expect(
+    inspectExercise(DragAndDropBlanks, {
+      unit: duplicateLabels,
+      answer: { placements: { removed: "gap:first", first: "old-chip" } },
+    }),
+  ).toEqual({ kind: "noAnswer" })
+  expect(
+    inspectExercise(DragAndDropBlanks, {
+      unit: duplicateLabels,
+      answer: { placements: { first: "distractor:distractor-one", second: "removed" } },
+    }),
+  ).toEqual({
     kind: "evaluated",
     result: {
       correct: false,
@@ -50,26 +64,3 @@ test("placing a chip transfers it between gaps; empty selection returns it to th
   expect(moved).toEqual({ second: "gap:first" })
   expect(placeChip(gaps, chips, moved, "second", "")).toEqual({})
 })
-
-function inspect(placements: Readonly<Record<string, string>>) {
-  const editor = new Editor({
-    mode: EditorMode.Answering,
-    schema: DragAndDropBlanks,
-    answersSchema: record(DragAndDropBlanks.answer),
-    feedbacksSchema: record(DragAndDropBlanks.feedback),
-    initialSnapshot: {
-      content: duplicateLabels,
-      answers: { [duplicateLabels.id]: { type: "drag-and-drop-blanks", placements } },
-      feedbacks: {},
-      attempts: {},
-    },
-  })
-  try {
-    const response = DragAndDropBlanks.inspect(editor.content, editor)
-    return response.kind === "evaluable"
-      ? { kind: "evaluated", result: response.evaluate() }
-      : response
-  } finally {
-    editor.dispose()
-  }
-}
