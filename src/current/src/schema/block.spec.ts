@@ -26,6 +26,22 @@ describeWithStores("block schemas", (getStore) => {
     expect(value.question.get()).toBe("Which answer?")
     expect(value.snapshot()).toEqual(saved)
   })
+
+  test.each([
+    { field: "type", value: undefined },
+    { field: "type", value: 3 },
+    { field: "type", value: "other" },
+    { field: "id", value: undefined },
+    { field: "id", value: 3 },
+    { field: "id", value: "" },
+  ])("rejects malformed stored $field ($value) on direct binding", ({ field, value }) => {
+    const store = getStore()
+    const ref = store.root.getOrCreate(() => choice.create(store, choice.defaultValue()))
+    if (value === undefined) store.map.remove(ref, field)
+    else store.map.set(ref, field, store.cell.create(value))
+
+    expect(() => choice.bind(store, ref)).toThrow(TypeError)
+  })
 })
 
 test("new snapshots get distinct IDs and ignore caller-supplied identity and type", () => {

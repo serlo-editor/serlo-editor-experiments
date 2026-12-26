@@ -1,21 +1,19 @@
 import { isObject } from "@editor/utils"
 
-import { object, type ObjectSnapshot, type ObjectFields, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
-import type { Schema, SnapshotOf } from "./types.ts"
+import { mapSchema, type StoredMap } from "./map-schema.ts"
+import type { ObjectSnapshot, ObjectFields } from "./object.ts"
+import { fieldMapRecipe } from "./recipe.ts"
+import type { Schema } from "./types.ts"
 
-export type TaggedSnapshot<Type extends string, Fields extends ObjectFields> = {
-  readonly type: Type
-} & ObjectSnapshot<Fields>
+type Tag<Type extends string> = { readonly type: Type }
 
-// TODO: Can this type be simplified?
+export type TaggedSnapshot<Type extends string, Fields extends ObjectFields> = Tag<Type> &
+  ObjectSnapshot<Fields>
+
 export type StoredTaggedObject<
   Type extends string = string,
   Fields extends ObjectFields = {},
-> = Omit<StoredObject<Fields>, "snapshot"> & {
-  readonly type: Type
-  snapshot(): TaggedSnapshot<Type, Fields>
-}
+> = StoredMap<Fields, Tag<Type>>
 
 export interface TaggedObjectDefinition<
   Type extends string = string,
@@ -30,7 +28,7 @@ export function isTaggedObject<Type extends string, Fields extends ObjectFields>
   definition: TaggedObjectDefinition<Type, Fields>,
   value: StoredTaggedObject,
 ): value is StoredTaggedObject<Type, Fields> {
-  return isObject(value) && value.type === definition.type
+  return definition.is(value)
 }
 
 export function taggedObject<const Type extends string, Fields extends ObjectFields>({
@@ -40,25 +38,21 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
   type: Type
   fields: Fields & { type?: never; snapshot?: never }
 }): TaggedObjectDefinition<Type, Fields> {
-  if (type.length === 0) throw new TypeError("Expected object type.")
+  if (typeof type !== "string" || !type) throw new TypeError("Expected object type.")
 
-  const contentSchema = object(fields)
-  const storageSchema = object({ ...fields, type: string() })
-
+  const model = fieldMapRecipe(fields, ["snapshot", "type"])
   return {
+    ...mapSchema<Fields, Tag<Type>, {}>(fields, model.bind, {
+      defaults: () => ({ type }),
+      read: (get) => ({ type: expectTag(get("type"), type) }),
+    }),
     type,
-    is: (value): value is StoredTaggedObject<Type, Fields> => value.type === type,
-    defaultValue: () => ({ type, ...contentSchema.defaultValue() }),
-
-    create(store, snapshot) {
-      // TODO: Find a way to avoid this cast.
-      return storageSchema.create(store, snapshot as SnapshotOf<typeof storageSchema>)
-    },
-    bind(store, ref) {
-      const content = contentSchema.bind(store, ref)
-      // Capture before replacing snapshot, or the tagged method would recurse.
-      const snapshot = content.snapshot
-      return Object.assign(content, { type, snapshot: () => ({ type, ...snapshot() }) })
-    },
+    is: (value): value is StoredTaggedObject<Type, Fields> =>
+      isObject(value) && value.type === type,
   }
+}
+
+export function expectTag<Type extends string>(value: unknown, type: Type): Type {
+  if (value !== type) throw new TypeError(`Expected stored type: ${type}.`)
+  return type
 }

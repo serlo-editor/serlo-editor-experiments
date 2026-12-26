@@ -1,8 +1,9 @@
 import { useEditor, EditorMode, type Editor } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
-import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
+import { block, type BlockSnapshot, type BlockUnit, type StoredBlock } from "./block.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
+import type { RecipeMethods } from "./recipe.ts"
 import {
   isTaggedObject,
   taggedObject,
@@ -16,8 +17,9 @@ type ExerciseRenderProps<
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
   Result,
+  Methods extends RecipeMethods,
 > = {
-  unit: StoredBlock<UnitType, UnitFields>
+  unit: StoredBlock<UnitType, UnitFields> & Methods
   answer?: TaggedSnapshot<UnitType, AnswerFields> | undefined
   feedback?: StoredTaggedObject<UnitType, FeedbackFields> | undefined
   automaticFeedback?: Result | undefined
@@ -54,6 +56,7 @@ export function exercise<
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
   Result = never,
+  Methods extends RecipeMethods = {},
 >({
   unit,
   answer,
@@ -62,7 +65,7 @@ export function exercise<
   prepareEvaluation,
   render,
 }: {
-  unit: { type: UnitType; fields: UnitFields }
+  unit: BlockUnit<UnitType, UnitFields, Methods>
   answer: { fields: AnswerFields }
   feedback: { fields: FeedbackFields }
   hasAnswer: (
@@ -75,17 +78,23 @@ export function exercise<
     answer: TaggedSnapshot<UnitType, AnswerFields>,
   ) => (() => Result) | undefined
   render: (
-    props: ExerciseRenderProps<UnitType, UnitFields, AnswerFields, FeedbackFields, Result>,
+    props: ExerciseRenderProps<
+      UnitType,
+      UnitFields,
+      AnswerFields,
+      FeedbackFields,
+      Result,
+      NoInfer<Methods>
+    >,
   ) => ReactNode
 }) {
   const answerSchema = taggedObject({ ...answer, type: unit.type })
   const feedbackSchema = taggedObject({ ...feedback, type: unit.type })
-  const unitBlock = block({ ...unit, render: ExerciseView })
+  const unitBlock = block<UnitType, UnitFields, Methods>({ ...unit, render: ExerciseView })
   // Preserve the definition that block.bind() puts on every bound value.
   return Object.assign(unitBlock, {
     answer: answerSchema,
     feedback: feedbackSchema,
-    render: ExerciseView,
     supportsEvaluation: prepareEvaluation !== undefined,
     inspect,
   })
@@ -94,7 +103,7 @@ export function exercise<
     value,
     review = false,
   }: {
-    value: StoredBlock<UnitType, UnitFields>
+    value: StoredBlock<UnitType, UnitFields> & Methods
     /** Display the learner response read-only with any available automatic feedback. */
     review?: boolean
   }) {
@@ -137,7 +146,9 @@ export function exercise<
     return inspectResponse(value.snapshot(), readAnswer(answers, value.id))
   }
 
-  function isUnit(value: StoredBlock<string, {}>): value is StoredBlock<UnitType, UnitFields> {
+  function isUnit(
+    value: StoredBlock<string, {}>,
+  ): value is StoredBlock<UnitType, UnitFields> & Methods {
     return value.definition === unitBlock
   }
 

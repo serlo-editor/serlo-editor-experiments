@@ -1,5 +1,5 @@
 import { EditorMode } from "@editor/editor"
-import { array, exercise, string } from "@editor/schema"
+import { array, blockRecipe, exercise, string } from "@editor/schema"
 
 import {
   ChoiceAuthoring,
@@ -9,8 +9,17 @@ import {
   isVisible,
 } from "../shared-components/choice/Choice.tsx"
 
+const multipleChoiceUnit = blockRecipe("multiple-choice", ({ field }) => {
+  const task = field(choiceFields.task)
+  const options = field(choiceFields.options)
+  return {
+    fields: { task, options },
+    methods: { visibleOptions: () => options.read().snapshot().filter(isVisible) },
+  }
+})
+
 export const MultipleChoice = exercise({
-  unit: { type: "multiple-choice", fields: choiceFields },
+  unit: multipleChoiceUnit,
   answer: { fields: { selected: array(string(), { defaultLength: 0 }) } },
   feedback: { fields: { comment: choiceComment } },
   hasAnswer: ({ options }, { selected }) =>
@@ -33,7 +42,7 @@ export const MultipleChoice = exercise({
     if (mode === EditorMode.EditingContent)
       return <ChoiceAuthoring task={unit.task} options={unit.options} />
 
-    const options = unit.options.snapshot().filter(isVisible)
+    const options = unit.visibleOptions()
     const selected = options.filter(({ id }) => answer?.selected.includes(id)).map(({ id }) => id)
 
     return (

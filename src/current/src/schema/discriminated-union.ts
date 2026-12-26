@@ -1,3 +1,4 @@
+import { readMapCell } from "./map-schema.ts"
 import type { StoredTaggedObject, TaggedObjectDefinition } from "./tagged-object.ts"
 import type { Schema, SnapshotOf, StoredValueOf } from "./types.ts"
 
@@ -31,9 +32,8 @@ export function discriminatedUnion<
       return select(snapshot.type).create(store, snapshot)
     },
     bind(store, ref) {
-      const typeRef = store.map.getField(ref, "type")
-      const type = typeRef === undefined ? undefined : store.cell.get(typeRef)
-      if (typeof type !== "string") throw new TypeError("Expected child type.")
+      const type = readMapCell(store, ref, "type")
+      if (typeof type !== "string" || !type) throw new TypeError("Expected child type.")
       // TODO: try to avoid type cast here
       return select(type).bind(store, ref) as StoredValueOf<Definitions[number]>
     },

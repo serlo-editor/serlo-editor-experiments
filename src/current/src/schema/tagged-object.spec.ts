@@ -25,6 +25,18 @@ describeWithStores("tagged objects", (getStore) => {
     expect(value.snapshot()).toEqual({ type: "choice", response: "Updated" })
   })
 
+  test.each([undefined, 3, "toggle"])(
+    "rejects malformed stored type (%s) on direct binding",
+    (type) => {
+      const store = getStore()
+      const ref = store.root.getOrCreate(() => choice.create(store, choice.defaultValue()))
+      if (type === undefined) store.map.remove(ref, "type")
+      else store.map.set(ref, "type", store.cell.create(type))
+
+      expect(() => choice.bind(store, ref)).toThrow(TypeError)
+    },
+  )
+
   test.each([
     { api: "isTaggedObject", matches: isTaggedObject },
     {
