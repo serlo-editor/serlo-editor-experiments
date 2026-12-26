@@ -29,17 +29,17 @@ type Cluster =
   | "Tooling"
   | "Other"
 const clusters: Cluster[] = [
-  "Blocks",
   "Core",
+  "Blocks",
   "Production CSS",
-  "Non-prod CSS",
+  "Configuration",
   "Tests",
   "E2E-Tests",
-  "Stories",
   "Test support",
-  "Configuration",
-  "Documentation",
   "Tooling",
+  "Stories",
+  "Non-prod CSS",
+  "Documentation",
   "Other",
 ]
 type Stats = {
