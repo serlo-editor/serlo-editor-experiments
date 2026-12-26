@@ -1,5 +1,5 @@
 import { EditorMode } from "@editor/editor"
-import { array, exercise, richText, string, type StoredValueOf } from "@editor/schema"
+import { array, BlockModel, exercise, richText, string, type StoredValueOf } from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
@@ -24,8 +24,10 @@ function evaluateTextAnswer(value: string, accepted: readonly string[]): boolean
   return normalized !== "" && accepted.some((answer) => normalizeTextAnswer(answer) === normalized)
 }
 
+const TextInputUnit = BlockModel("text-input", { task: taskSchema, answers: answersSchema })
+
 export const TextInput = exercise({
-  unit: { type: "text-input", fields: { task: taskSchema, answers: answersSchema } },
+  unit: TextInputUnit,
   answer: { fields: { value: string() } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ answers }, { value }) =>

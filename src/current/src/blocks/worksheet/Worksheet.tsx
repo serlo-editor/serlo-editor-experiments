@@ -1,4 +1,10 @@
-import { block, BlockView, type SnapshotOf, type StoredValueOf } from "@editor/schema"
+import {
+  blockFromModel,
+  BlockModel,
+  BlockView,
+  type SnapshotOf,
+  type StoredValueOf,
+} from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
 import {
   Fragment,
@@ -28,10 +34,11 @@ import { worksheetItems } from "./items.ts"
 
 import styles from "./Worksheet.module.css"
 
-export const Worksheet = block({
-  type: "worksheet",
-  fields: { policy: arrangementPolicy, items: worksheetItems },
-  render: function WorksheetView({ value }): ReactNode {
+const WorksheetModel = BlockModel("worksheet", { policy: arrangementPolicy, items: worksheetItems })
+
+export const Worksheet = blockFromModel(
+  WorksheetModel,
+  function WorksheetView({ value }): ReactNode {
     const children = value.items.children()
     return (
       <div className={styles.worksheet}>
@@ -46,7 +53,7 @@ export const Worksheet = block({
       </div>
     )
   },
-})
+)
 
 function Authoring({
   items,

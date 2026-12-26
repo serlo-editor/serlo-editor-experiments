@@ -2,7 +2,12 @@ import type { DocumentStore, NodeRefs } from "@editor/store"
 import { isObject } from "@editor/utils"
 import type { ReactNode } from "react"
 
-import { BlockModel, validateBlockModel, type BlockModelClass } from "./block-model.ts"
+import {
+  BlockModel,
+  validateBlockModel,
+  type BlockModelAPI,
+  type BlockModelClass,
+} from "./block-model.ts"
 import { bindFields, createFields, defaultFields, readMapCell } from "./map-fields.ts"
 import type { ObjectFields, ObjectSnapshot, StoredFields } from "./object.ts"
 import { requireTag } from "./tagged-object.ts"
@@ -24,6 +29,8 @@ export type StoredBlock<
   snapshot(): BlockSnapshot<Type, Fields>
 }
 
+type BlockRenderProps<Value> = { value: Value; review?: boolean | undefined }
+
 export interface BlockDefinition<
   Type extends string = string,
   Fields extends ObjectFields = {},
@@ -41,7 +48,7 @@ export interface BlockDefinition<
   ): StoredBlock<Type, Fields, this> & API
   /** Builds a detached snapshot with fresh identity; create(store, snapshot) preserves IDs. */
   createSnapshot(fields: ObjectSnapshot<Fields>): BlockSnapshot<Type, Fields>
-  render(props: { value: StoredBlock<Type, Fields> & API; review?: boolean | undefined }): ReactNode
+  render(props: BlockRenderProps<StoredBlock<Type, Fields, this> & API>): ReactNode
 }
 
 /** Object schema with immutable identity, discriminator, and local renderer metadata. */
@@ -54,13 +61,15 @@ export function block<const Type extends string, Fields extends ObjectFields>({
   fields: Fields & { id?: never; type?: never; snapshot?: never }
   render: BlockDefinition<Type, Fields>["render"]
 }): BlockDefinition<Type, Fields> {
-  return blockFromModel(BlockModel<Type, Fields>(type, fields), render)
+  return blockFromModel<Type, Fields, {}>(BlockModel(type, fields), render)
 }
 
-export function blockFromModel<Type extends string, Fields extends ObjectFields, API>(
-  Model: BlockModelClass<Type, Fields, API>,
-  render: BlockDefinition<Type, Fields, API>["render"],
-): BlockDefinition<Type, Fields, API> {
+/** Adapt a live model class to a block schema and its stable renderer. */
+export function blockFromModel<Type extends string, Fields extends ObjectFields, Instance>(
+  Model: BlockModelClass<Type, Fields, Instance>,
+  render: BlockDefinition<Type, Fields, BlockModelAPI<Type, Fields, Instance>>["render"],
+): BlockDefinition<Type, Fields, BlockModelAPI<Type, Fields, Instance>> {
+  type API = BlockModelAPI<Type, Fields, Instance>
   validateBlockModel(Model)
   const { type, fields } = Model
   const definition: BlockDefinition<Type, Fields, API> = {

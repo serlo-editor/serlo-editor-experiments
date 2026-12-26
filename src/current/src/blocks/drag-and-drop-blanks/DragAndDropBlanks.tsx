@@ -1,6 +1,14 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
-import { array, exercise, object, record, string, type StoredValueOf } from "@editor/schema"
+import {
+  array,
+  BlockModel,
+  exercise,
+  object,
+  record,
+  string,
+  type StoredValueOf,
+} from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useMemo, useState, type DragEvent } from "react"
 
@@ -84,11 +92,13 @@ function evaluatePlacements(
   return { correct: [...results.values()].every((result) => result === "Richtig"), results }
 }
 
+const DragAndDropBlanksUnit = BlockModel("drag-and-drop-blanks", {
+  content: gapText,
+  distractors: distractorsSchema,
+})
+
 export const DragAndDropBlanks = exercise({
-  unit: {
-    type: "drag-and-drop-blanks",
-    fields: { content: gapText, distractors: distractorsSchema },
-  },
+  unit: DragAndDropBlanksUnit,
   answer: { fields: { placements: record(string()) } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ content, distractors }, { placements }) => {

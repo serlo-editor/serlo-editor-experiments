@@ -19,6 +19,11 @@ export interface BlockModelClass<Type extends string, Fields extends ObjectField
   new (binding: Binding<Type, Fields>): StoredBlock<Type, Fields> & API
 }
 
+export type BlockModelAPI<Type extends string, Fields extends ObjectFields, Instance> = Omit<
+  Instance,
+  keyof StoredBlock<Type, Fields>
+>
+
 /** Extend with methods or computed getters, not constructors or per-instance state. */
 export function BlockModel<const Type extends string, Fields extends ObjectFields>(
   type: Type,

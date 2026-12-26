@@ -1,7 +1,7 @@
 import { useEditor, EditorMode, type Editor } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
-import { BlockModel, type BlockModelClass } from "./block-model.ts"
+import { BlockModel, type BlockModelAPI, type BlockModelClass } from "./block-model.ts"
 import {
   blockFromModel,
   type BlockDefinition,
@@ -80,20 +80,24 @@ export interface ExerciseDefinition<
   extends BlockDefinition<Type, Fields, API>, ExerciseInspection<Result> {
   readonly answer: TaggedObjectDefinition<Type, AnswerFields>
   readonly feedback: TaggedObjectDefinition<Type, FeedbackFields>
-  render(props: ExerciseViewProps<StoredBlock<Type, Fields, this> & API>): ReactNode
 }
 
 type UnitDeclaration = { readonly type: string; readonly fields: ObjectFields }
-type UnitAPI<Unit extends UnitDeclaration> = Unit extends { readonly prototype: infer Instance }
-  ? Omit<Instance, keyof StoredBlock<Unit["type"], Unit["fields"]>>
-  : {}
+type UnitInstance<Unit> = Unit extends { readonly prototype: infer Instance } ? Instance : {}
 
 type DefinitionFor<
   Unit extends UnitDeclaration,
   Answer extends ObjectFields,
   Feedback extends ObjectFields,
   Result,
-> = ExerciseDefinition<Unit["type"], Unit["fields"], Answer, Feedback, Result, UnitAPI<Unit>>
+> = ExerciseDefinition<
+  Unit["type"],
+  Unit["fields"],
+  Answer,
+  Feedback,
+  Result,
+  BlockModelAPI<Unit["type"], Unit["fields"], UnitInstance<Unit>>
+>
 
 type LiveUnitFor<
   Unit extends UnitDeclaration,
@@ -145,9 +149,9 @@ export function exercise<
   const Model = typeof unit === "function" ? unit : BlockModel(type, fields)
   const answerSchema = taggedObject({ ...answer, type })
   const feedbackSchema = taggedObject({ ...feedback, type })
-  // The chosen constructor supplies UnitAPI; a declaration has no extra members.
-  const unitBlock = blockFromModel(
-    Model as BlockModelClass<UnitType, UnitFields, UnitAPI<Unit>>,
+  // A class declaration supplies its inferred instance; field-only declarations add no API.
+  const unitBlock = blockFromModel<UnitType, UnitFields, UnitInstance<Unit>>(
+    Model as BlockModelClass<UnitType, UnitFields, UnitInstance<Unit>>,
     ExerciseView,
   )
   const definition = Object.assign(unitBlock, {

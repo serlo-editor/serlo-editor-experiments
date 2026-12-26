@@ -1,5 +1,13 @@
 import { EditorMode } from "@editor/editor"
-import { count, exercise, richText, string, boolean, type StoredValueOf } from "@editor/schema"
+import {
+  BlockModel,
+  boolean,
+  count,
+  exercise,
+  richText,
+  string,
+  type StoredValueOf,
+} from "@editor/schema"
 import { CheckCheck } from "lucide-react"
 import { useId, useState } from "react"
 
@@ -23,8 +31,10 @@ export function canSubmitFreeText(value: string, minimum: number): boolean {
   return value.trim().length > 0 && remainingCharacters(value, minimum) === 0
 }
 
+const FreeTextUnit = BlockModel("free-text", { task: taskSchema, minLength: minimumSchema })
+
 export const FreeText = exercise({
-  unit: { type: "free-text", fields: { task: taskSchema, minLength: minimumSchema } },
+  unit: FreeTextUnit,
   answer: { fields: { value: string(), submitted: boolean() } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ minLength }, { value, submitted }) =>

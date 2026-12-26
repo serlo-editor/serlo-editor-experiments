@@ -1,5 +1,5 @@
 import { EditorMode } from "@editor/editor"
-import { exercise, string } from "@editor/schema"
+import { BlockModel, exercise, string } from "@editor/schema"
 
 import {
   ChoiceAuthoring,
@@ -9,8 +9,14 @@ import {
   isVisible,
 } from "../shared-components/choice/Choice.tsx"
 
+class SingleChoiceUnit extends BlockModel("single-choice", choiceFields) {
+  visibleOptions() {
+    return this.options.snapshot().filter(isVisible)
+  }
+}
+
 export const SingleChoice = exercise({
-  unit: { type: "single-choice", fields: choiceFields },
+  unit: SingleChoiceUnit,
   answer: { fields: { selected: string() } },
   feedback: { fields: { comment: choiceComment } },
   hasAnswer: ({ options }, { selected }) =>
@@ -36,7 +42,7 @@ export const SingleChoice = exercise({
       <ChoiceLearner
         single
         task={unit.task}
-        options={unit.options.snapshot().filter(isVisible)}
+        options={unit.visibleOptions()}
         selected={answer?.selected ? [answer.selected] : []}
         automaticFeedback={automaticFeedback}
         onSelect={setAnswer && ((selected) => setAnswer({ selected }))}

@@ -1,7 +1,8 @@
 import { EditorMode, useEditor, type Editor } from "@editor/editor"
 import {
   array,
-  block,
+  blockFromModel,
+  BlockModel,
   BlockView,
   boolean,
   count,
@@ -55,10 +56,6 @@ function formatTime(seconds: number): string {
   return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`
 }
 
-export function orderedMarks(marks: readonly MarkSnapshot[]): MarkSnapshot[] {
-  return [...marks].sort((a, b) => a.time - b.time || a.child.id.localeCompare(b.child.id))
-}
-
 /** A successful check, not an entered response, completes automatically graded exercises. */
 export function completedMarker(child: Child, editor: Editor): boolean {
   if (child.type === "free-text") return child.definition.inspect(child, editor).kind !== "noAnswer"
@@ -67,10 +64,20 @@ export function completedMarker(child: Child, editor: Editor): boolean {
   return response.kind === "evaluable" && response.evaluate().correct === true
 }
 
-export const InteractiveVideo = block({
-  type: "interactive-video",
-  fields: { src: string(), marks: marksSchema },
-  render: function InteractiveVideoView({ value }): ReactNode {
+class InteractiveVideoModel extends BlockModel("interactive-video", {
+  src: string(),
+  marks: marksSchema,
+}) {
+  orderedMarkers(marks: readonly Mark[] = this.marks.children()) {
+    return [...marks].sort(
+      (a, b) => a.time.get() - b.time.get() || a.child.id.localeCompare(b.child.id),
+    )
+  }
+}
+
+export const InteractiveVideo = blockFromModel(
+  InteractiveVideoModel,
+  function InteractiveVideoView({ value }): ReactNode {
     const editor = useEditor()
     return editor.mode === EditorMode.EditingContent ? (
       <Authoring value={value} />
@@ -78,7 +85,7 @@ export const InteractiveVideo = block({
       <Learner value={value} />
     )
   },
-})
+)
 
 type Video = StoredValueOf<typeof InteractiveVideo>
 const choices = [
@@ -101,9 +108,7 @@ function Authoring({ value }: { value: Video }) {
   const [kind, setKind] = useState(0)
   const [selectedId, setSelectedId] = useState<string>()
   const marks = value.marks.children()
-  const sorted = [...marks].sort(
-    (a, b) => a.time.get() - b.time.get() || a.child.id.localeCompare(b.child.id),
-  )
+  const sorted = value.orderedMarkers(marks)
   const selectedIndex = sorted.findIndex((mark) => mark.child.id === selectedId)
   const selected = sorted[selectedIndex]
   const timestamp = Math.floor(time)
@@ -365,13 +370,7 @@ function Learner({ value }: { value: Video }) {
       ),
   )
   const revision = editor.getRevision()
-  const marks = useMemo(
-    () =>
-      [...value.marks.children()].sort(
-        (a, b) => a.time.get() - b.time.get() || a.child.id.localeCompare(b.child.id),
-      ),
-    [value, revision],
-  )
+  const marks = useMemo(() => value.orderedMarkers(), [value, revision])
   const snapshots = useMemo(() => marks.map((mark) => mark.snapshot()), [marks])
   const completed = useMemo(
     () =>

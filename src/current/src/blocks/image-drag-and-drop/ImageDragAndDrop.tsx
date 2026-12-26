@@ -1,6 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import {
   array,
+  BlockModel,
   boolean,
   count,
   exercise,
@@ -110,17 +111,21 @@ function evaluateImagePlacements(
   }
 }
 
+class ImageDragAndDropUnit extends BlockModel("image-drag-and-drop", {
+  task: taskSchema,
+  image: string(),
+  zonesVisible: boolean(),
+  zones: zonesSchema,
+  distractors: distractorsSchema,
+}) {
+  learnerOptions() {
+    const zones = this.zones.snapshot()
+    return { zones, chips: chipsFor(zones, this.distractors.snapshot()) }
+  }
+}
+
 export const ImageDragAndDrop = exercise({
-  unit: {
-    type: "image-drag-and-drop",
-    fields: {
-      task: taskSchema,
-      image: string(),
-      zonesVisible: boolean(),
-      zones: zonesSchema,
-      distractors: distractorsSchema,
-    },
-  },
+  unit: ImageDragAndDropUnit,
   answer: { fields: { placements: record(string()) } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ zones, distractors }, { placements }) =>
@@ -467,8 +472,7 @@ function Learner({
 }) {
   const title = useId()
   const [picked, setPicked] = useState<string>()
-  const zones = unit.zones.snapshot()
-  const chips = chipsFor(zones, unit.distractors.snapshot())
+  const { zones, chips } = unit.learnerOptions()
   const valid = validImagePlacements(zones, chips, placements)
   function place(chipId: string, zoneId?: string) {
     if (

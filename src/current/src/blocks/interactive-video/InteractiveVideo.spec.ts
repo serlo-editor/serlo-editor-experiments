@@ -1,17 +1,14 @@
-import { expect, test } from "bun:test"
+import { expect, expectTypeOf, test } from "bun:test"
 
 import { Editor, EditorMode } from "@editor/editor"
+import { openRoot } from "@editor/schema"
 import { FlatDocumentStore } from "@editor/store"
+import { describeWithStores } from "@editor/test-utils"
 
 import { checkPractice } from "../arrangement/interaction.ts"
 import { arrangementAnswers, arrangementFeedbacks } from "../arrangement/responses.ts"
 import { SingleElement } from "../single-element/SingleElement.tsx"
-import {
-  blockingMarker,
-  completedMarker,
-  InteractiveVideo,
-  orderedMarks,
-} from "./InteractiveVideo.tsx"
+import { blockingMarker, completedMarker, InteractiveVideo } from "./InteractiveVideo.tsx"
 import { firstVideo, secondVideo } from "./story-fixture.ts"
 import { youtubeVideoId } from "./VideoPlayer.tsx"
 
@@ -36,13 +33,41 @@ function openVideo() {
   return { editor, children: element.marks.children().map((mark) => mark.child) }
 }
 
-test("ordered markers and earliest unfinished required marker gate seeks", () => {
+describeWithStores("the bound interactive video", (getStore) => {
+  test("orders current markers by time and ID without reordering saved data", () => {
+    const saved = { ...firstVideo, marks: [...firstVideo.marks].reverse() }
+    const video = openRoot(getStore(), InteractiveVideo, saved)
+
+    expectTypeOf(video.definition).toEqualTypeOf<typeof InteractiveVideo>()
+    expectTypeOf<
+      Parameters<typeof InteractiveVideo.render>[0]["value"]["definition"]
+    >().toEqualTypeOf<typeof InteractiveVideo>()
+    expect(video.definition).toBe(InteractiveVideo)
+    expect(video.orderedMarkers().map((mark) => mark.child.id)).toEqual([
+      "video-one-optional",
+      "video-one-required",
+      "video-one-free",
+    ])
+
+    const last = video.orderedMarkers().find((mark) => mark.child.id === "video-one-free")
+    if (!last) throw new Error("Missing free-text marker")
+    last.time.set(3)
+
+    expect(video.orderedMarkers().map((mark) => mark.child.id)).toEqual([
+      "video-one-optional",
+      "video-one-free",
+      "video-one-required",
+    ])
+    expect(video.snapshot().marks.map((mark) => mark.child.id)).toEqual([
+      "video-one-free",
+      "video-one-required",
+      "video-one-optional",
+    ])
+  })
+})
+
+test("earliest unfinished required marker gates seeks", () => {
   const marks = [...firstVideo.marks].reverse()
-  expect(orderedMarks(marks).map((mark) => mark.child.id)).toEqual([
-    "video-one-optional",
-    "video-one-required",
-    "video-one-free",
-  ])
   expect(blockingMarker(marks, new Set(), 3)).toBeUndefined()
   expect(blockingMarker(marks, new Set(), 4)?.child.id).toBe("video-one-required")
   expect(blockingMarker(marks, new Set(["video-one-required"]), 6)?.child.id).toBe("video-one-free")

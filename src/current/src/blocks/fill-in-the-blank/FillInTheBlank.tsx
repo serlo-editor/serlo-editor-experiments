@@ -1,6 +1,6 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
-import { exercise, record, string, type StoredValueOf } from "@editor/schema"
+import { BlockModel, exercise, record, string, type StoredValueOf } from "@editor/schema"
 import { useId, useMemo } from "react"
 
 import {
@@ -13,8 +13,10 @@ import { RichTextWithGaps } from "../shared-components/rich-text-field/RichTextW
 
 import styles from "./FillInTheBlank.module.css"
 
+const FillInTheBlankUnit = BlockModel("fill-in-the-blank", { content: gapText })
+
 export const FillInTheBlank = exercise({
-  unit: { type: "fill-in-the-blank", fields: { content: gapText } },
+  unit: FillInTheBlankUnit,
   answer: { fields: { values: record(string()) } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ content }, { values }) =>
