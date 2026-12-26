@@ -8,40 +8,20 @@
 
 import { mkdtemp, mkdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { basename, dirname, join, relative, resolve } from "node:path"
+import { dirname, join } from "node:path"
 
 import { $ } from "bun"
 
-const packageDir = resolve(import.meta.dirname, "..")
-const repoDir = resolve(packageDir, "../..")
-const packagePath = relative(repoDir, packageDir)
-type Cluster =
-  | "Blocks"
-  | "Core"
-  | "Production CSS"
-  | "Non-prod CSS"
-  | "Tests"
-  | "E2E-Tests"
-  | "Stories"
-  | "Test support"
-  | "Configuration"
-  | "Documentation"
-  | "Tooling"
-  | "Other"
-const clusters: Cluster[] = [
-  "Core",
-  "Blocks",
-  "Production CSS",
-  "Configuration",
-  "Tests",
-  "E2E-Tests",
-  "Test support",
-  "Tooling",
-  "Stories",
-  "Non-prod CSS",
-  "Documentation",
-  "Other",
-]
+import {
+  classify,
+  clusters,
+  includedPath,
+  repoDir,
+  reviewPathspecs,
+  splitNull,
+  type Cluster,
+} from "./review-files"
+
 type Stats = {
   files: number
   deltaFiles: number
@@ -54,7 +34,7 @@ type Change = { before?: string; after?: string }
 async function main() {
   const paths = splitNull(
     (
-      await $`git -C ${repoDir} ls-files --cached --others --exclude-standard -z -- ${packagePath} docs AGENTS.md README.md`.quiet()
+      await $`git -C ${repoDir} ls-files --cached --others --exclude-standard -z -- ${reviewPathspecs}`.quiet()
     ).stdout,
   ).filter(includedPath)
   const existing = await Promise.all(paths.map((path) => Bun.file(join(repoDir, path)).exists()))
@@ -62,7 +42,7 @@ async function main() {
   const changes = parseStatus(
     splitNull(
       (
-        await $`git -C ${repoDir} status --porcelain=v1 -z --untracked-files=all -- ${packagePath} docs AGENTS.md README.md`.quiet()
+        await $`git -C ${repoDir} status --porcelain=v1 -z --untracked-files=all -- ${reviewPathspecs}`.quiet()
       ).stdout,
     ),
   )
@@ -201,49 +181,6 @@ function formatDelta(value: number): string {
   return color ? `${color}${text}\x1b[39m` : text
 }
 
-function includedPath(path: string): boolean {
-  return (
-    path.startsWith(`${packagePath}/`) ||
-    path === "AGENTS.md" ||
-    path === "README.md" ||
-    (path.startsWith("docs/") && path.endsWith(".md"))
-  )
-}
-
-function classify(path: string): Cluster {
-  const local = relative(packageDir, join(repoDir, path))
-  const name = basename(local)
-  if (name.endsWith(".css"))
-    return local.startsWith("src/") &&
-      !name.includes(".stories.") &&
-      !local.startsWith("src/test-utils/")
-      ? "Production CSS"
-      : "Non-prod CSS"
-  if (local.startsWith("gallery/")) return "Tooling"
-  if (
-    path === "AGENTS.md" ||
-    path === "README.md" ||
-    local === "AGENTS.md" ||
-    local === "README.md" ||
-    ((path.startsWith("docs/") || local.startsWith("docs/")) && name.endsWith(".md"))
-  )
-    return "Documentation"
-  if (/\.spec\.tsx?$/.test(name)) return "Tests"
-  if (name.endsWith(".stories.e2e.ts")) return "E2E-Tests"
-  if (name.endsWith(".stories.tsx")) return "Stories"
-  if (local.startsWith("src/test-utils/")) return "Test support"
-  if (
-    name === "package.json" ||
-    /^tsconfig.*\.json$/.test(name) ||
-    /\.config\.[cm]?[jt]sx?$/.test(name)
-  )
-    return "Configuration"
-  if (local.startsWith("scripts/")) return "Tooling"
-  if (local.startsWith("src/blocks/")) return "Blocks"
-  if (local.startsWith("src/") && /\.tsx?$/.test(name)) return "Core"
-  return "Other"
-}
-
 function parseStatus(parts: string[]): Change[] {
   const changes: Change[] = []
   for (let i = 0; i < parts.length; i++) {
@@ -280,10 +217,6 @@ async function countLines(files: string[]): Promise<Map<string, number>> {
     }
   }
   return result
-}
-
-function splitNull(bytes: Uint8Array): string[] {
-  return new TextDecoder().decode(bytes).split("\0").filter(Boolean)
 }
 
 await main()

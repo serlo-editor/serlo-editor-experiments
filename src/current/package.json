@@ -16,7 +16,8 @@
     "fix": "bun scripts/fix.ts",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
-    "test": "bun test src --only-failures",
+    "review-diff": "bun scripts/review-diff.ts",
+    "test": "bun test src scripts --only-failures",
     "test:e2e": "bun scripts/test-e2e.ts"
   },
   "dependencies": {
