@@ -1,6 +1,5 @@
 import { Editor, EditorMode, SerloEditor, type EditorOptions } from "@editor/editor"
 import type { AnySchema, BlockDefinition } from "@editor/schema"
-import type { NodeRefs } from "@editor/store"
 import { useEffect, useState, useSyncExternalStore } from "react"
 
 import styles from "./editor-story.module.css"
@@ -16,7 +15,7 @@ export function createEditorStory<
   Schema extends BlockDefinition,
   Answers extends AnySchema,
   Feedbacks extends AnySchema,
->(options: EditorOptions<Schema, NodeRefs, Answers, Feedbacks>) {
+>(options: EditorOptions<Schema, Answers, Feedbacks>) {
   return function EditorStory() {
     const [editor, setEditor] = useState<Editor | null>(null)
 

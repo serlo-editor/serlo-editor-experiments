@@ -10,7 +10,7 @@ import {
   type TaggedObjectDefinition,
   type BlockDefinition,
 } from "@editor/schema"
-import { FlatDocumentStore, type DocumentStore, type NodeRefs } from "@editor/store"
+import { FlatDocumentStore, type DocumentStore } from "@editor/store"
 
 export enum EditorMode {
   EditingContent = "editing-content",
@@ -51,14 +51,13 @@ type SectionOptions<
 
 export type EditorOptions<
   ContentSchema extends AnySchema,
-  Refs extends NodeRefs = NodeRefs,
   AnswersSchema extends AnySchema = AnySchema,
   FeedbacksSchema extends AnySchema = AnySchema,
 > = {
   schema: ContentSchema
   mode?: EditorMode
   /** External stores remain owned by the caller. */
-  store?: DocumentStore<Refs>
+  store?: DocumentStore
 } & ([EmptySection, EmptySection] extends [AnswersSchema, FeedbacksSchema]
   ?
       | {
@@ -73,7 +72,6 @@ export type EditorOptions<
 /** Owns its default flat store; caller owns any supplied store. */
 export class Editor<
   ContentSchema extends AnySchema = BlockDefinition,
-  Refs extends NodeRefs = NodeRefs,
   AnswersSchema extends AnySchema = GeneralSection,
   FeedbacksSchema extends AnySchema = GeneralSection,
 > {
@@ -92,50 +90,41 @@ export class Editor<
   private readonly listeners = new Set<() => void>()
   private readonly unsubscribe: () => void
 
-  constructor(options: EditorOptions<ContentSchema, Refs, AnswersSchema, FeedbacksSchema>) {
+  constructor(options: EditorOptions<ContentSchema, AnswersSchema, FeedbacksSchema>) {
     const { schema, mode = EditorMode.EditingContent } = options
     this.currentMode = mode
 
-    const open = <StoreRefs extends NodeRefs>(store: DocumentStore<StoreRefs>) => {
-      const answersSchema = options.answersSchema ?? emptySection
-      const feedbacksSchema = options.feedbacksSchema ?? emptySection
-      const initialSnapshot = options.initialSnapshot ?? {
-        content: options.initialContent ?? schema.defaultValue(),
-        answers: {},
-        feedbacks: {},
-        attempts: {},
-      }
-      const root = openRoot(
-        store,
-        object({
-          content: schema,
-          answers: answersSchema,
-          feedbacks: feedbacksSchema,
-          attempts: attemptsSchema,
-        }),
-        initialSnapshot,
-      )
-      return {
-        root,
-        batch: (write: () => void) => store.transact(write),
-        subscribe: () => store.subscribe(() => this.publish()),
-      }
-    }
-    let opened: ReturnType<typeof open>
-    if (options.store) {
-      this.ownedStore = undefined
-      opened = open(options.store)
-    } else {
+    let store = options.store
+    if (store === undefined) {
       this.ownedStore = new FlatDocumentStore()
-      opened = open(this.ownedStore)
+      store = this.ownedStore
     }
-    this.content = opened.root.content
+
+    const answersSchema = options.answersSchema ?? emptySection
+    const feedbacksSchema = options.feedbacksSchema ?? emptySection
+    const initialSnapshot = options.initialSnapshot ?? {
+      content: options.initialContent ?? schema.defaultValue(),
+      answers: {},
+      feedbacks: {},
+      attempts: {},
+    }
+    const root = openRoot(
+      store,
+      object({
+        content: schema,
+        answers: answersSchema,
+        feedbacks: feedbacksSchema,
+        attempts: attemptsSchema,
+      }),
+      initialSnapshot,
+    )
+    this.content = root.content
     // Without explicit section schemas, EditorOptions requires the default empty sections.
-    this.answers = opened.root.answers as StoredValueOf<AnswersSchema>
-    this.feedbacks = opened.root.feedbacks as StoredValueOf<FeedbacksSchema>
-    this.attempts = opened.root.attempts
-    this.batch = opened.batch
-    this.unsubscribe = opened.subscribe()
+    this.answers = root.answers as StoredValueOf<AnswersSchema>
+    this.feedbacks = root.feedbacks as StoredValueOf<FeedbacksSchema>
+    this.attempts = root.attempts
+    this.batch = (write) => store.transact(write)
+    this.unsubscribe = store.subscribe(() => this.publish())
   }
 
   snapshot(): DocumentSnapshot<ContentSchema, AnswersSchema, FeedbacksSchema> {
