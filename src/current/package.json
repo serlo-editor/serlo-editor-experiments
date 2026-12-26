@@ -14,7 +14,7 @@
     "check:tsc": "tsc --noEmit",
     "file-stats": "bun scripts/file-stats.ts",
     "fix": "bun scripts/fix.ts",
-    "fix:delete-unused": "knip --exclude binaries,unlisted,dependencies --fix",
+    "fix:delete-unused": "knip --exclude binaries,unlisted,dependencies --fix --allow-remove-files",
     "fix:format": "oxfmt",
     "fix:lint": "oxlint --fix-dangerously --format=agent",
     "review-diff": "bun scripts/review-diff.ts",
