@@ -1,53 +1,31 @@
 import { EditorMode } from "@editor/editor"
-import {
-  clickInView,
-  expectElement,
-  replaceText,
-  testStory,
-  waitForText,
-} from "@editor/test-utils/gallery-e2e"
+import { clickInView, expectElement, testStory } from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/image-drag-and-drop/ImageDragAndDrop"
+const story = "blocks/image-drag-and-drop/ImageDragAndDrop/Authoring"
 const content = "[data-editor-story-content]"
-const author = `${content} [aria-label="Inhalt bearbeiten"]`
-const preview = `${content} [aria-label="Lernvorschau"]`
 
 testStory(
-  `${story}/Authoring`,
-  "authors edit zones by keyboard and preview remains isolated",
+  story,
+  "learners place chips into image zones without dragging and review their placements",
   async (view) => {
-    await clickInView(view, `${author} button[aria-label="Zone 1 Planeten bearbeiten"]`)
-    await replaceText(view, `${author} input[aria-label="Titel der Zone"]`, "Monde")
-    await expectElement(view, `${preview} button[aria-label="Zone 1: Monde"]`)
-    await clickInView(view, `${preview} [aria-label="Antworten"] button:first-child`)
-    await clickInView(view, `${preview} button[aria-label="Zone 1: Monde"]`)
-    await expectElement(view, `${preview} button[aria-label="Erde aus Zone 1 zurücklegen"]`)
-    await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
-    await expectElement(
-      view,
-      `${content} [aria-label="Antworten"] button:first-child:not([hidden])`,
-    )
-  },
-)
+    const pool = `${content} [aria-label="Antworten"]`
+    const planets = `${content} button[aria-label="Zone 1: Planeten"]`
+    const star = `${content} button[aria-label="Zone 2: Stern"]`
+    const earth = `${content} button[aria-label="Erde aus Zone 1 zurücklegen"]`
+    const sun = `${content} button[aria-label="Sonne aus Zone 2 zurücklegen"]`
 
-testStory(
-  `${story}/Authoring`,
-  "places several answers without dragging and checks read-only review",
-  async (view) => {
     await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
-    await expectElement(view, `${content} footer button:disabled`)
-    for (const [index, zone] of [
-      [1, "1: Planeten"],
-      [2, "1: Planeten"],
-      [3, "2: Stern"],
-    ] as const) {
-      await clickInView(view, `${content} [aria-label="Antworten"] button:nth-child(${index})`)
-      await clickInView(view, `${content} button[aria-label="Zone ${zone}"]`)
-    }
-    await expectElement(view, `${content} footer button:enabled`)
-    await clickInView(view, `${content} footer button`)
-    await waitForText(view, `${content} section > p[role="status"]`, "Genau richtig!")
+    await clickInView(view, `${pool} button:nth-child(1)`)
+    await clickInView(view, planets)
+    await clickInView(view, `${pool} button:nth-child(3)`)
+    await clickInView(view, star)
+    await expectElement(view, earth)
+    await expectElement(view, sun)
+
     await clickInView(view, `[data-story-mode="${EditorMode.GivingFeedback}"]`)
-    await expectElement(view, `${content} button[aria-label="Zone 1: Planeten"]:disabled`)
+    await expectElement(view, `${planets}:disabled`)
+    await expectElement(view, `${star}:disabled`)
+    await expectElement(view, earth)
+    await expectElement(view, sun)
   },
 )

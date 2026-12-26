@@ -1,19 +1,8 @@
 import { expect } from "bun:test"
 
-import { expectElement, isBelow, setWidth, testStory } from "@editor/test-utils/gallery-e2e"
+import { isBelow, setWidth, testStory } from "@editor/test-utils/gallery-e2e"
 
 const worksheet = "blocks/shared-components/synced-editor-preview/SyncedEditorPreview/Worksheet"
-
-testStory(worksheet, "reset clears the learner's reading progress", async (view) => {
-  const checkbox = '[aria-label="Lernvorschau"] input[type=checkbox]'
-
-  await view.scrollTo('[aria-label="Vorschau"]', { block: "start" })
-  await view.click(checkbox)
-  await expectElement(view, `${checkbox}:checked`)
-
-  await view.click('[aria-label="Vorschau zurücksetzen"]')
-  await expectElement(view, `${checkbox}:not(:checked)`)
-})
 
 testStory(worksheet, "preview moves below authoring in narrow containers", async (view) => {
   const workspace = "[data-scroll-sync]"

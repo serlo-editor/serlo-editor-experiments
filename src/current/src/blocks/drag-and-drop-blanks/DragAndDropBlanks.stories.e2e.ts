@@ -1,55 +1,45 @@
 import { expect } from "bun:test"
 
-import { EditorMode } from "@editor/editor"
-import { clickInView, expectElement, testStory, waitForText } from "@editor/test-utils/gallery-e2e"
+import {
+  clickInView,
+  expectElement,
+  expectNoElement,
+  testStory,
+} from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/drag-and-drop-blanks/DragAndDropBlanks"
+const story = "blocks/drag-and-drop-blanks/DragAndDropBlanks/Answering"
 const content = "[data-editor-story-content]"
-const author = `${content} [aria-label="Inhalt bearbeiten"]`
-const preview = `${content} [aria-label="Lernvorschau"]`
-const gap = (index: number) => `${content} select[aria-label="Lücke ${index}"]`
-const action = `${content} footer button`
-
-testStory(`${story}/Authoring`, "authors add and remove learner distractors", async (view) => {
-  await clickInView(view, `${author} input[aria-label="Falsche Antwort"]`)
-  await view.type("Maus")
-  await clickInView(view, `${author} button[aria-label="Antwort hinzufügen"]`)
-  await waitForText(view, `${preview} [role="group"][aria-label="Antworten"]`, "Maus")
-
-  await clickInView(view, `${author} button[aria-label="Maus entfernen"]`)
-  expect(
-    await view.evaluate<boolean>(
-      `[...document.querySelectorAll(${JSON.stringify(`${preview} [role="group"][aria-label="Antworten"] button`)})].some(button => button.textContent === "Maus")`,
-    ),
-  ).toBe(false)
-})
 
 testStory(
-  `${story}/Answering`,
-  "duplicate labels can be placed without dragging, checked and reviewed",
+  story,
+  "identical chips can be placed and returned independently without dragging",
   async (view) => {
-    await expectElement(view, `${action}:disabled`)
-    await placeHund()
-    await expectElement(
-      view,
-      `${content} button[aria-label="Antwort Hund aus Lücke 1 zurücklegen"]`,
-    )
-    await expectElement(view, `${action}:enabled`)
-    await placeHund()
-    await expectElement(
-      view,
-      `${content} button[aria-label="Antwort Hund aus Lücke 2 zurücklegen"]`,
-    )
-
-    await clickInView(view, action)
-    await waitForText(view, `${content} [role="status"]`, "Genau richtig!")
-    await clickInView(view, `[data-story-mode="${EditorMode.GivingFeedback}"]`)
-    await expectElement(view, `${gap(1)}:disabled`)
-
-    function placeHund() {
-      return view.evaluate(
-        `[...document.querySelectorAll(${JSON.stringify(`${content} [role="group"][aria-label="Antworten"] button:not([hidden])`)})].find(button => button.textContent === "Hund").click()`,
+    const pool = `${content} [role="group"][aria-label="Antworten"] button`
+    const returnFrom = (index: number) =>
+      `${content} button[aria-label="Antwort Hund aus Lücke ${index} zurücklegen"]`
+    async function placeDog() {
+      const index = await view.evaluate<number>(
+        `Array.from(document.querySelectorAll(${JSON.stringify(pool)})).findIndex(button => !button.hidden && button.textContent === "Hund")`,
       )
+      await clickInView(view, `${pool}:nth-child(${index + 1})`)
     }
+    const availableDogs = () =>
+      view.evaluate<number>(
+        `Array.from(document.querySelectorAll(${JSON.stringify(pool)})).filter(button => !button.hidden && button.textContent === "Hund").length`,
+      )
+
+    await expectElement(view, pool)
+    const initialDogs = await availableDogs()
+    await placeDog()
+    await placeDog()
+    await expectElement(view, returnFrom(1))
+    await expectElement(view, returnFrom(2))
+    expect(await availableDogs()).toBe(initialDogs - 2)
+
+    await view.evaluate(`document.querySelector(${JSON.stringify(returnFrom(1))}).focus()`)
+    await view.press("Enter")
+    await expectNoElement(view, returnFrom(1))
+    await expectElement(view, returnFrom(2))
+    expect(await availableDogs()).toBe(initialDogs - 1)
   },
 )

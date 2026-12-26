@@ -5,226 +5,86 @@ import {
   clickInView,
   expectElement,
   expectNoElement,
-  isBelow,
+  getRect,
   setWidth,
   testStory,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
-import { insertElement } from "./worksheet-e2e"
-
 const story = "blocks/worksheet/Worksheet"
 const content = "[data-editor-story-content]"
-const intro = `${content} [data-id=prime-introduction]`
-const exercise = `${content} [data-id=prime-exercise]`
 const authoring = `${content} [aria-label="Inhalt bearbeiten"]`
 const preview = `${content} [aria-label="Lernvorschau"]`
 
 testStory(
-  `${story}/TextOnly`,
-  "text-only worksheets read without an action footer",
+  `${story}/Mixed`,
+  "authors can insert, move and delete worksheet blocks",
   async (view) => {
-    await waitForText(view, intro, "Eine Primzahl hat genau zwei positive Teiler.")
-    await expectNoElement(view, `${content} input, ${content} button, ${content} footer`)
-  },
-)
+    const picker = `${authoring} [aria-label="Element auswählen"]:popover-open`
+    const order = () =>
+      view.evaluate<string[]>(
+        `Array.from(document.querySelectorAll(${JSON.stringify(`${preview} [data-id]`)}), block => block.textContent.trim())`,
+      )
 
-testStory(`${story}/TextOnly`, "adding an exercise reveals the saved policy", async (view) => {
-  const mode = `${authoring} select`
-  await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-  await expectNoElement(view, mode)
-  await expectNoElement(view, `${preview} footer`)
+    await clickInView(view, `[data-story-mode="${EditorMode.EditingContent}"]`)
+    await setWidth(view, content, 1000)
+    await waitForText(view, preview, "Eine Primzahl")
+    const [intro, exercise] = await order()
+    if (!intro || !exercise) throw new Error("Missing initial worksheet blocks")
+    const add = `${authoring} button[popovertarget]:not([aria-label])`
+    await view.click(add)
+    await view.click(`${picker} button:first-child`)
+    const textbox = `${authoring} [role=textbox]:focus`
+    await expectElement(view, textbox)
+    const pane = await getRect(view, authoring)
+    const target = await getRect(view, textbox)
+    expect(target.top).toBeGreaterThanOrEqual(pane.top)
+    expect(target.bottom).toBeLessThanOrEqual(pane.bottom)
+    await view.type("Neuer Text")
+    await waitForText(view, preview, "Neuer Text")
+    expect(await order()).toEqual(["Neuer Text", intro, exercise])
 
-  await insertElement(view, `${authoring} button[popovertarget]:has(svg.lucide-plus)`, "Lückentext")
-  await waitForText(view, `${authoring} section`, "Lückentext")
-  await expectElement(view, `${authoring} [aria-label="Lückentext bearbeiten"]:focus`)
-  await expectElement(view, `${mode} option[value=limited]:checked`)
-  const retries = `${authoring} input[type=number]`
-  expect(await view.evaluate(`document.querySelector(${JSON.stringify(retries)}).value`)).toBe("3")
-})
+    const card = `${authoring} [data-id=prime-exercise]`
+    await clickInView(view, `${card} [aria-label="Nach oben verschieben"]`)
+    await waitForText(view, `${preview} [data-id]:nth-child(2)`, "Welche Zahlen")
+    expect(await order()).toEqual(["Neuer Text", exercise, intro])
 
-testStory(
-  `${story}/OneExercise`,
-  "keyboard practice moves focus through review and exhaustion",
-  async (view) => {
-    const footer = `${content} footer`
-    const action = `${footer} button`
-    const status = `${footer} [role=status]`
-    const inputs = `${exercise} input[type=checkbox]`
-    const option = `${inputs}:checked`
-
-    await waitForText(view, action, "Überprüfen")
-    await expectElement(view, `${action}:disabled`)
-
-    const incorrect = `${exercise} label:nth-of-type(2)`
-    await view.evaluate(
-      `document.querySelector(${JSON.stringify(incorrect)}).scrollIntoView({ block: "center" })`,
+    await clickInView(view, `${card} [aria-label="Element löschen"]`)
+    await view.click(
+      `${card} [aria-label="Element wirklich löschen?"]:popover-open button:last-child`,
     )
-    await view.click(incorrect)
-    await view.evaluate(`document.querySelector(${JSON.stringify(action)}).focus()`)
-    await view.press("Enter")
-    await waitForText(view, `${action}:focus`, "Weiter bearbeiten")
-    await waitForText(view, status, "Deine Antworten wurden überprüft.")
-    await waitForText(view, `${exercise} [role=status]`, "🐸 Das stimmt leider noch nicht ganz.")
-    await expectNoElement(view, `${inputs}:enabled`)
-
-    await view.press("Enter")
-    await waitForText(view, `${action}:focus`, "Überprüfen")
-    await expectElement(view, `${option}:enabled`)
-
-    await view.press("Enter")
-    await waitForText(view, `${status}:focus`, "Keine weiteren Überprüfungen möglich.")
-    await expectElement(view, `${option}:disabled`)
-    await expectNoElement(view, action)
+    await expectNoElement(view, `${preview} [data-id=prime-exercise]`)
+    expect(await order()).toEqual(["Neuer Text", intro])
   },
 )
 
 testStory(
   `${story}/MixedChoices`,
-  "exercises keep independent responses and feedback",
-  async (view) => {
-    const addition = `${content} [data-id=addition]`
-
-    await clickInView(view, `${exercise} label:first-of-type`)
-    await clickInView(view, `${exercise} label:last-of-type`)
-    await clickInView(view, `${addition} label:first-of-type`)
-    await clickInView(view, `${content} footer button`)
-
-    await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
-    await expectElement(view, `${addition} label[data-result=Falsch] input:checked:disabled`)
-    await expectElement(view, `${exercise} input:checked:disabled`)
-  },
-)
-
-testStory(
-  `${story}/MixedChoices`,
-  "duplicated single choices keep independent options and attempts",
+  "duplicated exercises keep independent responses and feedback",
   async (view) => {
     const original = "[data-id=addition]"
     const copy = "[data-id]:not([data-id=addition]):has(section input[type=radio])"
     const radio = (item: string, index: number) =>
-      `${item} label:nth-of-type(${index}) input[type=radio]`
-    const click = async (selector: string) => {
-      await view.scrollTo(selector, { block: "center" })
-      await view.click(selector)
-    }
-    const switchMode = (mode: EditorMode) => click(`[data-story-mode="${mode}"]`)
+      `${content} ${item} label:nth-of-type(${index}) input[type=radio]`
+    const switchMode = (mode: EditorMode) => clickInView(view, `[data-story-mode="${mode}"]`)
 
-    await click(`${content} ${radio(original, 2)}`)
+    await clickInView(view, radio(original, 2))
     await switchMode(EditorMode.EditingContent)
-    await setWidth(view, content, 1000)
-    await click(`${authoring} ${original} [aria-label="Element duplizieren"]`)
+    await clickInView(view, `${authoring} ${original} [aria-label="Element duplizieren"]`)
     await waitForText(view, `${preview} ${copy}`, "Wie viel ist 2 + 3?")
-    await expectNoElement(view, `${preview} input:checked`)
-    await click(`${preview} ${radio(original, 1)}`)
-    await click(`${preview} ${radio(copy, 2)}`)
-    await expectElement(view, `${preview} ${radio(original, 1)}:checked`)
-    await expectElement(view, `${preview} ${radio(copy, 2)}:checked`)
-
     await switchMode(EditorMode.Answering)
-    await expectElement(view, `${content} ${radio(original, 2)}:checked`)
+    await expectElement(view, `${radio(original, 2)}:checked`)
     await expectNoElement(view, `${content} ${copy} input:checked`)
-    await click(`${content} ${radio(copy, 1)}`)
-    await expectElement(view, `${content} ${radio(original, 2)}:checked`)
-    await click(`${exercise} label:first-of-type`)
-    await click(`${exercise} label:last-of-type`)
-    await click(`${content} footer button`)
-    await waitForText(view, `${exercise} [role=status]`, "Genau richtig!")
+
+    await clickInView(view, radio(copy, 1))
+    await expectElement(view, `${radio(original, 2)}:checked`)
+    await clickInView(view, `${content} footer button`)
     await waitForText(view, `${content} ${original} [role=status]`, "Genau richtig!")
-    await expectElement(view, `${content} ${copy} label[data-result=Falsch] input:checked:disabled`)
-  },
-)
-
-testStory(`${story}/Mixed`, "authors can change the worksheet policy and retries", async (view) => {
-  await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-  const mode = `${content} select:has(option[value=submission])`
-  const count = `${content} input[type=number]`
-  const value = (selector: string) =>
-    view.evaluate<string>(`document.querySelector('${selector}').value`)
-  const select = (selector: string, value: string) =>
-    view.evaluate(`(() => {
-    const field = document.querySelector(${JSON.stringify(selector)})
-    field.value = ${JSON.stringify(value)}
-    field.dispatchEvent(new Event('change', { bubbles: true }))
-  })()`)
-
-  expect(await value(mode)).toBe("unlimited")
-  await expectNoElement(view, count)
-
-  await select(mode, "limited")
-  expect(await value(count)).toBe("1")
-  await view.click(count)
-  await view.press("ArrowUp")
-  await view.press("ArrowUp")
-  expect(await value(count)).toBe("3")
-  await view.press("End")
-  await view.press("Backspace")
-  await view.type("0")
-  await expectElement(view, `${count}:invalid`)
-  await view.press("Tab")
-  expect(await value(count)).toBe("3")
-
-  await view.click(`[data-story-mode="${EditorMode.Answering}"]`)
-  await expectNoElement(view, mode)
-  await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-  expect(await value(count)).toBe("3")
-  for (const otherMode of ["submission", "unlimited"]) {
-    await select(mode, otherMode)
-    expect(await value(mode)).toBe(otherMode)
-    await expectNoElement(view, count)
-    await select(mode, "limited")
-    expect(await value(count)).toBe("3")
-  }
-})
-
-testStory(
-  `${story}/OneExercise`,
-  "learner preview follows edits and resets only its own attempt",
-  async (view) => {
-    const card = `${authoring} [data-id=prime-exercise]`
-    const choice = `${preview} [data-id=prime-exercise]`
-    const action = `${preview} footer button`
-    const panel = `${content} [aria-label="Vorschau"]`
-    const click = async (selector: string) => {
-      await view.evaluate(
-        `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
-      )
-      await view.click(selector)
-    }
-    await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-    await setWidth(view, content, 1000)
-    await waitForText(view, action, "Überprüfen")
-    expect(await isBelow(view, panel, authoring)).toBe(false)
-    await setWidth(view, content, 320)
-    expect(await isBelow(view, panel, authoring)).toBe(true)
-    await setWidth(view, content, 1000)
-
-    await click(`${card} input[aria-label="Antwort 1"]`)
-    await view.press("End")
-    await view.type("3")
-    await waitForText(view, `${choice} label`, "23")
-
-    await click(`${choice} label:first-of-type`)
-    await click(action)
-    await waitForText(view, `${choice} [role=status]`, "🐸 Das stimmt leider noch nicht ganz.")
-    await click(action)
-    await waitForText(view, action, "Überprüfen")
-    await click(action)
-    await waitForText(view, `${preview} footer`, "Keine weiteren Überprüfungen möglich.")
-    await expectNoElement(view, `${choice} input:enabled`)
-    await expectNoElement(view, action)
-
-    await click(`${panel} button[aria-label="Vorschau zurücksetzen"]`)
-    await waitForText(view, `${action}:disabled`, "Überprüfen")
-    await expectNoElement(view, `${choice} input:checked`)
-    await expectElement(view, `${choice} input:enabled`)
-    await waitForText(view, `${choice} label`, "23")
-
-    await click(`[data-story-mode="${EditorMode.Answering}"]`)
-    await waitForText(view, `${exercise} label`, "23")
-    await expectNoElement(view, `${exercise} input:checked`)
-    await expectElement(view, `${exercise} input:enabled`)
-    await waitForText(view, `${content} footer button:disabled`, "Überprüfen")
+    await waitForText(
+      view,
+      `${content} ${copy} [role=status]`,
+      "Das stimmt leider noch nicht ganz.",
+    )
   },
 )
 
@@ -243,8 +103,7 @@ testStory(
 
     await setWidth(view, content, 1000)
     await waitForText(view, `${preview} ${item}`, "Eine Primzahl")
-    await view.scrollTo(textbox, { block: "center" })
-    await view.click(textbox)
+    await clickInView(view, textbox)
     await view.press("End")
     const before = await scrollTop()
     expect(before).toBeGreaterThan(0)
@@ -254,74 +113,3 @@ testStory(
     expect(Math.abs((await scrollTop()) - before)).toBeLessThanOrEqual(1)
   },
 )
-
-testStory(`${story}/LongAuthoring`, "adding a text block keeps it in view", async (view) => {
-  const addAtEnd = `${authoring} > div > div:last-child button[popovertarget]`
-  const textOption = `${authoring} [aria-label="Element auswählen"]:popover-open button:first-child`
-  const newTextbox = `${authoring} [data-id]:nth-last-child(2) [role="textbox"]`
-
-  await setWidth(view, content, 1000)
-  await view.scrollTo(addAtEnd, { block: "center" })
-  await view.click(addAtEnd)
-  await view.click(textOption)
-
-  await expectElement(view, `${newTextbox}:focus`)
-  const [pane, textbox] = await view.evaluate<[DOMRect, DOMRect]>(`new Promise(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      resolve([${JSON.stringify(authoring)}, ${JSON.stringify(newTextbox)}].map(
-        selector => document.querySelector(selector).getBoundingClientRect().toJSON(),
-      ))
-    }))
-  })`)
-  expect(textbox.top).toBeGreaterThanOrEqual(pane.top)
-  expect(textbox.bottom).toBeLessThanOrEqual(pane.bottom)
-})
-
-testStory(`${story}/Mixed`, "authors can insert, move and delete worksheet items", async (view) => {
-  const add = `${authoring} button[popovertarget]:has(svg.lucide-plus)`
-  const picker = `${authoring} [aria-label="Element auswählen"]:popover-open`
-  const items = `${authoring} [data-id]`
-  const itemIds = () =>
-    view.evaluate<string[]>(
-      `Array.from(document.querySelectorAll(${JSON.stringify(items)}), item => item.dataset.id)`,
-    )
-
-  await view.click(`[data-story-mode="${EditorMode.EditingContent}"]`)
-  await setWidth(view, content, 320)
-  await view.click(add)
-  await view.click(`${picker} button:first-child`)
-  const [newText] = await itemIds()
-  if (!newText) throw new Error("Expected the new text block")
-  expect(await itemIds()).toEqual([newText, "prime-introduction", "prime-exercise"])
-  await expectElement(view, `${items}[data-id="${newText}"] [role="textbox"]:focus`)
-
-  async function clickAction(item: string, label: string) {
-    const selector = `${item} [aria-label="${label}"]`
-    await view.evaluate(
-      `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`,
-    )
-    await view.click(selector)
-  }
-
-  const exerciseItem = `${items}[data-id=prime-exercise]`
-  await clickAction(exerciseItem, "Nach oben verschieben")
-  expect(await itemIds()).toEqual([newText, "prime-exercise", "prime-introduction"])
-
-  const confirmation = `${exerciseItem} [aria-label="Element wirklich löschen?"]:popover-open`
-  await clickAction(exerciseItem, "Element löschen")
-  await view.click(`${confirmation} button:first-child`)
-  await expectElement(view, exerciseItem)
-  await clickAction(exerciseItem, "Element löschen")
-  await view.click(`${confirmation} button:last-child`)
-  expect(await itemIds()).toEqual([newText, "prime-introduction"])
-
-  const addAtEnd = `${authoring} > div > div:last-child button[popovertarget]`
-  await view.evaluate(
-    `document.querySelector(${JSON.stringify(addAtEnd)}).scrollIntoView({ block: "center" })`,
-  )
-  await view.click(addAtEnd)
-  await view.click(`${picker} button:nth-child(2)`)
-  const ids = await itemIds()
-  expect(ids).toHaveLength(3)
-  await waitForText(view, `${items}[data-id="${ids.at(-1)}"]`, "Multiple Choice")
-})

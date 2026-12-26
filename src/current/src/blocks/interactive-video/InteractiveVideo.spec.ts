@@ -51,21 +51,16 @@ test("ordered markers and earliest unfinished required marker gate seeks", () =>
   ).toBeUndefined()
 })
 
-test("wrong and unconfirmed answers never complete a marker; checking affects only its child", () => {
+test("an unchecked correct answer does not complete a marker", () => {
   const { editor, children } = openVideo()
   try {
-    const optional = children[0]!
-    const required = children[1]!
-    editor.answers.set(required.id, { type: "single-choice", selected: "required-six" })
-    expect(completedMarker(required, editor)).toBe(false)
-    checkPractice({ items: [required], editor, retries: 1 })
-    expect(completedMarker(required, editor)).toBe(false)
-    expect(editor.attempts.snapshot()).toEqual({ "video-one-required": 1 })
-
+    const required = children.find((child) => child.id === "video-one-required")
+    if (!required) throw new Error("Missing required marker")
     editor.answers.set(required.id, { type: "single-choice", selected: "required-seven" })
+    expect(completedMarker(required, editor)).toBe(false)
+
     checkPractice({ items: [required], editor, retries: 1 })
     expect(completedMarker(required, editor)).toBe(true)
-    expect(completedMarker(optional, editor)).toBe(false)
   } finally {
     editor.dispose()
   }

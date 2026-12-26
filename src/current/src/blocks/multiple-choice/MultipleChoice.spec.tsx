@@ -38,6 +38,11 @@ test("checkbox input saves selected IDs, including when the last selection is cl
   try {
     flushSync(() => root.render(<SerloEditor editor={editor} />))
 
+    expect([...host.querySelectorAll("fieldset label")].map((label) => label.textContent)).toEqual([
+      "Rot",
+      "Grün",
+      "Blau",
+    ])
     const checkbox = host.querySelector<HTMLInputElement>("input[type=checkbox]")
     if (!checkbox) throw new Error("Missing checkbox")
     flushSync(() => checkbox.click())
