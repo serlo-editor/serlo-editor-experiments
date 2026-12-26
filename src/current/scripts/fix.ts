@@ -1,4 +1,4 @@
-for (const step of ["fix:lint", "fix:format", "check:tsc", "test"]) {
+for (const step of ["fix:delete-unused", "fix:lint", "fix:format", "check:tsc", "test"]) {
   const result = Bun.spawnSync([process.execPath, "run", step], { stdout: "pipe", stderr: "pipe" })
 
   if (!result.success) {
