@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
+import type { ObjectFields } from "./object.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 import { isTaggedObject, taggedObject } from "./tagged-object.ts"
@@ -36,6 +37,30 @@ describeWithStores("tagged objects", (getStore) => {
     expect(matches(choice, value)).toBe(true)
     expect(matches(toggle, value)).toBe(false)
   })
+})
+
+describeWithStores("direct tagged binding", (getStore) => {
+  test.each([
+    { label: "wrong", storedType: "toggle" },
+    { label: "non-string", storedType: 1 },
+    { label: "missing", storedType: undefined },
+  ])("rejects a $label stored discriminator", ({ storedType }) => {
+    const store = getStore()
+    const ref = store.root.getOrCreate(() =>
+      store.map.create({
+        response: store.cell.create("First"),
+        ...(storedType === undefined ? {} : { type: store.cell.create(storedType) }),
+      }),
+    )
+
+    expect(() => choice.bind(store, ref)).toThrow(TypeError)
+  })
+})
+
+test.each(["type", "snapshot"])("rejects the reserved field %s", (key) => {
+  const fields: ObjectFields = { [key]: string() }
+
+  expect(() => taggedObject({ type: "choice", fields })).toThrow(TypeError)
 })
 
 test("defaults include the fixed discriminator", () => {

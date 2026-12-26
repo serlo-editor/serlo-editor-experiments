@@ -1,21 +1,17 @@
 import { isObject } from "@editor/utils"
 
-import { object, type ObjectSnapshot, type ObjectFields, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
-import type { Schema, SnapshotOf } from "./types.ts"
+import { literal, model, rejectReservedFields } from "./model.ts"
+import type { ObjectSnapshot, ObjectFields, ObjectMembers } from "./object.ts"
+import type { Schema, StoredValue } from "./types.ts"
 
 export type TaggedSnapshot<Type extends string, Fields extends ObjectFields> = {
   readonly type: Type
 } & ObjectSnapshot<Fields>
 
-// TODO: Can this type be simplified?
 export type StoredTaggedObject<
   Type extends string = string,
   Fields extends ObjectFields = {},
-> = Omit<StoredObject<Fields>, "snapshot"> & {
-  readonly type: Type
-  snapshot(): TaggedSnapshot<Type, Fields>
-}
+> = ObjectMembers<Fields> & StoredValue<TaggedSnapshot<Type, Fields>> & { readonly type: Type }
 
 export interface TaggedObjectDefinition<
   Type extends string = string,
@@ -40,25 +36,15 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
   type: Type
   fields: Fields & { type?: never; snapshot?: never }
 }): TaggedObjectDefinition<Type, Fields> {
-  if (type.length === 0) throw new TypeError("Expected object type.")
-
-  const contentSchema = object(fields)
-  const storageSchema = object({ ...fields, type: string() })
-
+  rejectReservedFields(fields, "type", "snapshot")
+  const storage = model({ ...fields, type: literal(type) }) as Schema<
+    TaggedSnapshot<Type, Fields>,
+    StoredTaggedObject<Type, Fields>,
+    "map"
+  >
   return {
+    ...storage,
     type,
     is: (value): value is StoredTaggedObject<Type, Fields> => value.type === type,
-    defaultValue: () => ({ type, ...contentSchema.defaultValue() }),
-
-    create(store, snapshot) {
-      // TODO: Find a way to avoid this cast.
-      return storageSchema.create(store, snapshot as SnapshotOf<typeof storageSchema>)
-    },
-    bind(store, ref) {
-      const content = contentSchema.bind(store, ref)
-      // Capture before replacing snapshot, or the tagged method would recurse.
-      const snapshot = content.snapshot
-      return Object.assign(content, { type, snapshot: () => ({ type, ...snapshot() }) })
-    },
   }
 }

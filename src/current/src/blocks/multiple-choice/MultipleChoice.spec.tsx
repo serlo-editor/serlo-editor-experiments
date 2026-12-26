@@ -1,7 +1,8 @@
-import { expect, test } from "bun:test"
+import { expect, expectTypeOf, test } from "bun:test"
 
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
-import { record, type SnapshotOf } from "@editor/schema"
+import { record, type SnapshotOf, type StoredValueOf } from "@editor/schema"
+import { describeWithStores } from "@editor/test-utils"
 import { useTestDom } from "@editor/test-utils/dom"
 import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 import { flushSync } from "react-dom"
@@ -23,6 +24,68 @@ const answersSchema = record(MultipleChoice.answer)
 const feedbacksSchema = record(MultipleChoice.feedback)
 
 useTestDom()
+
+type ChoiceFields = typeof MultipleChoice.fields
+type ChoiceSnapshot = SnapshotOf<typeof MultipleChoice>
+
+describeWithStores("multiple-choice persisted models", (getStore) => {
+  test("round-trips saved content, answers and feedback with typed editing handles", () => {
+    const saved = { ...content, id: "saved-choice" }
+    const editor = new Editor({
+      store: getStore(),
+      schema: MultipleChoice,
+      answersSchema,
+      feedbacksSchema,
+      initialSnapshot: { content: saved, answers: {}, feedbacks: {}, attempts: {} },
+    })
+
+    try {
+      const unit = editor.content
+      expectTypeOf<Pick<typeof unit, "id" | "type" | "task" | "options">>().toEqualTypeOf<{
+        readonly id: string
+        readonly type: "multiple-choice"
+        readonly task: StoredValueOf<ChoiceFields["task"]>
+        readonly options: StoredValueOf<ChoiceFields["options"]>
+      }>()
+      expectTypeOf<{ [Key in keyof ChoiceSnapshot]: ChoiceSnapshot[Key] }>().toEqualTypeOf<{
+        readonly id: string
+        readonly type: "multiple-choice"
+        readonly task: SnapshotOf<ChoiceFields["task"]>
+        readonly options: SnapshotOf<ChoiceFields["options"]>
+      }>()
+      expect(unit.snapshot()).toEqual(saved)
+      unit.options.map((option) => {
+        if (option.id.get() === "red") option.id.set("edited-red")
+      })
+      expect(unit.snapshot().options.map((option) => option.id)).toEqual([
+        "edited-red",
+        "green",
+        "blue",
+        "draft",
+      ])
+
+      const answer = {
+        type: "multiple-choice",
+        selected: ["edited-red", "blue"],
+      } satisfies SnapshotOf<typeof MultipleChoice.answer>
+      const feedback = {
+        type: "multiple-choice",
+        comment: MultipleChoice.feedback.defaultValue().comment,
+      } satisfies SnapshotOf<typeof MultipleChoice.feedback>
+      editor.answers.set(saved.id, answer)
+      editor.feedbacks.set(saved.id, feedback)
+
+      const result = MultipleChoice.inspect(unit, editor)
+      if (result.kind !== "evaluable") throw new Error("Expected an evaluable answer")
+      expect(result.evaluate().correct).toBe(true)
+      const snapshot = editor.snapshot()
+      expect(snapshot.answers).toEqual({ [saved.id]: answer })
+      expect(snapshot.feedbacks).toEqual({ [saved.id]: feedback })
+    } finally {
+      editor.dispose()
+    }
+  })
+})
 
 test("checkbox input saves selected IDs, including when the last selection is cleared", () => {
   const editor = new Editor({
@@ -82,6 +145,7 @@ test.each([
     },
   },
   { selected: ["draft", "deleted"], result: { kind: "noAnswer" } },
+  { selected: [], result: { kind: "noAnswer" } },
 ])("evaluates the set of visible option IDs: $selected", ({ selected, result }) => {
   expect(inspectExercise(MultipleChoice, { unit: content, answer: { selected } })).toEqual(result)
 })

@@ -1,27 +1,23 @@
 import type { DocumentStore, NodeRefs } from "@editor/store"
-import { isObject } from "@editor/utils"
 import type { ReactNode } from "react"
 
-import { object, type ObjectFields, type ObjectSnapshot, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
-import { taggedObject } from "./tagged-object.ts"
-import type { Schema } from "./types.ts"
+import { identity, literal, model, rejectReservedFields } from "./model.ts"
+import type { ObjectFields, ObjectMembers, ObjectSnapshot } from "./object.ts"
+import type { TaggedSnapshot } from "./tagged-object.ts"
+import type { Schema, StoredValue } from "./types.ts"
 
 export type BlockSnapshot<Type extends string, Fields extends ObjectFields> = {
   readonly id: string
-  readonly type: Type
-} & ObjectSnapshot<Fields>
+} & TaggedSnapshot<Type, Fields>
 
 export type StoredBlock<
   Type extends string,
   Fields extends ObjectFields,
   Definition extends BlockDefinition<Type, Fields> = BlockDefinition<Type, Fields>,
-> = Omit<StoredObject<Fields>, "snapshot"> & {
-  readonly id: string
-  readonly type: Type
-  readonly definition: Definition
-  snapshot(): BlockSnapshot<Type, Fields>
-}
+> = BlockMembers<Type, Fields> & { readonly definition: Definition }
+
+type BlockMembers<Type extends string, Fields extends ObjectFields> = ObjectMembers<Fields> &
+  StoredValue<BlockSnapshot<Type, Fields>> & { readonly id: string; readonly type: Type }
 
 export interface BlockDefinition<
   Type extends string = string,
@@ -52,54 +48,27 @@ export function block<const Type extends string, Fields extends ObjectFields>({
   fields: Fields & { id?: never; type?: never; snapshot?: never }
   render: BlockDefinition<Type, Fields>["render"]
 }): BlockDefinition<Type, Fields> {
-  if (type.length === 0) throw new TypeError("Expected block type.")
-  for (const key of ["id", "type", "definition"]) {
-    if (Object.hasOwn(fields, key)) throw new TypeError(`Reserved block field: ${key}.`)
-  }
+  rejectReservedFields(fields, "id", "type", "snapshot", "definition")
+  const id = identity()
+  const storage = model({ ...fields, id, type: literal(type) }) as Schema<
+    BlockSnapshot<Type, Fields>,
+    BlockMembers<Type, Fields>,
+    "map"
+  >
 
-  const contentSchema = object<Fields>(fields)
-  const storageSchema = taggedObject<Type, Fields>({ type, fields: { ...fields, id: string() } })
-  const definition: BlockDefinition<Type, Fields> = {
+  return {
+    ...storage,
     type,
     fields,
     render,
-    is(value): value is StoredBlock<Type, Fields, typeof definition> {
-      return storageSchema.is(value)
+    is(value): value is StoredBlock<Type, Fields> {
+      return value.type === type
     },
-
-    defaultValue() {
-      return definition.createSnapshot(contentSchema.defaultValue())
-    },
-
     createSnapshot(content) {
-      return { ...structuredClone(content), id: crypto.randomUUID(), type }
+      return { ...structuredClone(content), id: id.defaultValue(), type }
     },
-
-    create(store, snapshot) {
-      if (!isObject(snapshot)) throw new TypeError("Expected block snapshot.")
-      if (!Object.hasOwn(snapshot, "id") || typeof snapshot.id !== "string" || !snapshot.id) {
-        throw new TypeError("Expected block ID.")
-      }
-      if (!Object.hasOwn(snapshot, "type") || snapshot.type !== type) {
-        throw new TypeError(`Expected block type: ${type}.`)
-      }
-      return storageSchema.create(store, snapshot)
-    },
-
     bind(store, ref) {
-      const idRef = store.map.getField(ref, "id")
-      const id = idRef === undefined ? undefined : store.cell.get(idRef)
-      if (typeof id !== "string" || !id) throw new TypeError("Expected block ID.")
-      const tagged = storageSchema.bind(store, ref)
-      const content = contentSchema.bind(store, ref)
-      const snapshot = content.snapshot
-      return Object.assign(content, {
-        id,
-        type: tagged.type,
-        definition: this,
-        snapshot: () => ({ id, type: tagged.type, ...snapshot() }),
-      })
+      return Object.assign(storage.bind(store, ref), { definition: this })
     },
   }
-  return definition
 }

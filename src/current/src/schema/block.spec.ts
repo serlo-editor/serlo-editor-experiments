@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array, block, openRoot, string, type SnapshotOf } from "./index.ts"
+import type { ObjectFields } from "./object.ts"
 
 const choice = block({
   type: "choice",
@@ -25,6 +26,22 @@ describeWithStores("block schemas", (getStore) => {
     expect(value.type).toBe("choice")
     expect(value.question.get()).toBe("Which answer?")
     expect(value.snapshot()).toEqual(saved)
+  })
+
+  test.each([
+    { key: "type", value: "another" },
+    { key: "type", value: 1 },
+    { key: "type", value: undefined },
+    { key: "id", value: "" },
+    { key: "id", value: 1 },
+    { key: "id", value: undefined },
+  ])("rejects invalid stored metadata ($key: $value)", ({ key, value }) => {
+    const store = getStore()
+    const ref = store.root.getOrCreate(() => choice.create(store, choice.defaultValue()))
+    if (value === undefined) store.map.remove(ref, key)
+    else store.map.set(ref, key, store.cell.create(value))
+
+    expect(() => choice.bind(store, ref)).toThrow(TypeError)
   })
 })
 
@@ -65,8 +82,8 @@ test("rejects an empty block type", () => {
   expect(() => block({ type: "", fields: {}, render: () => null })).toThrow(TypeError)
 })
 
-test("rejects a field that conflicts with the block definition", () => {
-  expect(() =>
-    block({ type: "bad", fields: { definition: string() }, render: () => null }),
-  ).toThrow(TypeError)
+test.each(["id", "type", "snapshot", "definition"])("rejects the reserved field %s", (key) => {
+  const fields: ObjectFields = { [key]: string() }
+
+  expect(() => block({ type: "bad", fields, render: () => null })).toThrow(TypeError)
 })

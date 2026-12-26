@@ -71,6 +71,15 @@ describeWithStores("stored exercise definitions", (getStore) => {
     expect(value.definition).toBe(question)
     expectTypeOf<StoredValueOf<typeof question>["definition"]>().toEqualTypeOf<typeof question>()
   })
+
+  test("binding through a union keeps the selected exercise definition", () => {
+    const schema = discriminatedUnion([question, openQuestion])
+    const value = openRoot(getStore(), schema, product)
+
+    if (value.type !== "question") throw new Error("Expected question")
+    expect(value.definition).toBe(question)
+    expectTypeOf(value.definition).toEqualTypeOf<typeof question>()
+  })
 })
 
 const markupByMode = {

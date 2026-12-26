@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, object, openRoot, string } from "./index.ts"
+import type { ObjectFields } from "./object.ts"
 
 describeWithStores("object schemas", (getStore) => {
   test("reads typed fields and snapshots child edits", () => {
@@ -52,6 +53,12 @@ describeWithStores("object schemas", (getStore) => {
 
     expect(root.snapshot()).toEqual({})
   })
+})
+
+test("rejects a field named snapshot", () => {
+  const fields: ObjectFields = { snapshot: string() }
+
+  expect(() => object(fields)).toThrow(TypeError)
 })
 
 test("creates fresh defaults for nested fields", () => {
