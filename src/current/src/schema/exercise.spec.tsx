@@ -73,32 +73,25 @@ describeWithStores("stored exercise definitions", (getStore) => {
   })
 })
 
-test.each(Object.values(EditorMode))("rendering in %s does not create learner records", (mode) => {
-  const { snapshot } = renderExercise(mode)
+const markupByMode = {
+  [EditorMode.EditingContent]: "editing-content: 6 × 7?",
+  [EditorMode.Answering]: "answering: 6 × 7? Answer: 42<button>Edit answer</button>",
+  [EditorMode.GivingFeedback]:
+    "giving-feedback: 6 × 7? Answer: 42 Feedback: Reviewed Automatic: Correct<button>Edit feedback</button>",
+  [EditorMode.ViewingFeedback]:
+    "viewing-feedback: 6 × 7? Answer: 42 Feedback: Reviewed Automatic: Correct",
+} satisfies Record<EditorMode, string>
 
-  expect(snapshot).toEqual({ content: product, answers: {}, feedbacks: {}, attempts: {} })
-})
+test.each(Object.values(EditorMode))(
+  "%s shows only permitted data and edits without creating learner records",
+  (mode) => {
+    const { html } = renderExercise(mode, { answers: submittedAnswer, feedbacks: teacherFeedback })
+    const { snapshot } = renderExercise(mode)
 
-test.each([
-  { mode: EditorMode.EditingContent, expected: "editing-content: 6 × 7?" },
-  {
-    mode: EditorMode.Answering,
-    expected: "answering: 6 × 7? Answer: 42<button>Edit answer</button>",
+    expect(html).toBe(markupByMode[mode])
+    expect(snapshot).toEqual({ content: product, answers: {}, feedbacks: {}, attempts: {} })
   },
-  {
-    mode: EditorMode.GivingFeedback,
-    expected:
-      "giving-feedback: 6 × 7? Answer: 42 Feedback: Reviewed Automatic: Correct<button>Edit feedback</button>",
-  },
-  {
-    mode: EditorMode.ViewingFeedback,
-    expected: "viewing-feedback: 6 × 7? Answer: 42 Feedback: Reviewed Automatic: Correct",
-  },
-])("$mode shows only its permitted data and edits", ({ mode, expected }) => {
-  const { html } = renderExercise(mode, { answers: submittedAnswer, feedbacks: teacherFeedback })
-
-  expect(html).toBe(expected)
-})
+)
 
 test("learner input is saved even before it counts as an answer", () => {
   const editor = createEditor(EditorMode.Answering)
@@ -220,20 +213,29 @@ test.each([
   },
 )
 
-test("rejects an answer belonging to another exercise", () => {
-  expect(() =>
-    renderExercise(EditorMode.Answering, {
-      answers: { product: { type: "open-question", response: "42" } },
-    }),
-  ).toThrow(Error)
-})
+test.each([
+  {
+    record: "answer",
+    mode: EditorMode.Answering,
+    records: { answers: { product: { type: "open-question", response: "42" } } },
+  },
+  {
+    record: "feedback",
+    mode: EditorMode.ViewingFeedback,
+    records: { feedbacks: { product: { type: "open-question", comment: "Incorrect" } } },
+  },
+] satisfies {
+  record: string
+  mode: EditorMode
+  records: NonNullable<Parameters<typeof createEditor>[1]>
+}[])("rejects $record belonging to another exercise during rendering", ({ mode, records }) => {
+  const editor = createEditor(mode, records)
 
-test("rejects feedback belonging to another exercise", () => {
-  expect(() =>
-    renderExercise(EditorMode.ViewingFeedback, {
-      feedbacks: { product: { type: "open-question", comment: "Incorrect" } },
-    }),
-  ).toThrow(Error)
+  try {
+    expect(() => renderExerciseMarkup(editor)).toThrow(Error)
+  } finally {
+    editor.dispose()
+  }
 })
 
 function renderExercise(
@@ -243,19 +245,22 @@ function renderExercise(
 ) {
   const editor = createEditor(mode, records)
   try {
-    const html = renderToStaticMarkup(
-      <EditorContext.Provider value={editor}>
-        {review ? (
-          <question.render value={editor.content} review />
-        ) : (
-          <BlockView value={editor.content} />
-        )}
-      </EditorContext.Provider>,
-    )
-    return { html, snapshot: editor.snapshot() }
+    return { html: renderExerciseMarkup(editor, review), snapshot: editor.snapshot() }
   } finally {
     editor.dispose()
   }
+}
+
+function renderExerciseMarkup(editor: ReturnType<typeof createEditor>, review = false) {
+  return renderToStaticMarkup(
+    <EditorContext.Provider value={editor}>
+      {review ? (
+        <question.render value={editor.content} review />
+      ) : (
+        <BlockView value={editor.content} />
+      )}
+    </EditorContext.Provider>,
+  )
 }
 
 function clickExerciseButton(editor: ReturnType<typeof createEditor>, label: string) {

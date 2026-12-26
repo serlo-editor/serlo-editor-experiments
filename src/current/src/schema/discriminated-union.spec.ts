@@ -33,16 +33,15 @@ describeWithStores("discriminated unions", (getStore) => {
     expect(values).toEqual(["First", false])
   })
 
-  test.each(["unknown", 1])("rejects invalid stored discriminator %j", (type) => {
+  test.each([
+    { label: "unknown", type: "unknown" },
+    { label: "non-string", type: 1 },
+    { label: "missing", type: undefined },
+  ])("rejects a $label stored discriminator", ({ type }) => {
     const store = getStore()
-    const ref = store.root.getOrCreate(() => store.map.create({ type: store.cell.create(type) }))
-
-    expect(() => schema.bind(store, ref)).toThrow(TypeError)
-  })
-
-  test("rejects a missing stored discriminator", () => {
-    const store = getStore()
-    const ref = store.root.getOrCreate(() => store.map.create({}))
+    const ref = store.root.getOrCreate(() =>
+      store.map.create(type === undefined ? {} : { type: store.cell.create(type) }),
+    )
 
     expect(() => schema.bind(store, ref)).toThrow(TypeError)
   })

@@ -38,72 +38,42 @@ const distractors = [
 ]
 
 describe("image zone grading", () => {
-  test("requires exact normalized multisets in every zone", () => {
-    expect(
-      inspectExercise(ImageDragAndDrop, {
-        unit: { zones, distractors },
-        answer: {
-          placements: {
-            "distractor:red-a": "one",
-            "distractor:red-b": "one",
-            "distractor:blue": "one",
-            "distractor:green": "two",
-          },
+  test.each([
+    {
+      label: "accepts exact normalized multisets in every zone",
+      firstZoneChips: ["red-a", "red-b", "blue"],
+      correct: true,
+      firstZoneFeedback: "Richtig",
+    },
+    {
+      label: "rejects a missing duplicate chip",
+      firstZoneChips: ["red-a", "blue"],
+      correct: false,
+      firstZoneFeedback: "Falsch",
+    },
+    {
+      label: "rejects an extra chip",
+      firstZoneChips: ["red-a", "red-b", "blue", "extra"],
+      correct: false,
+      firstZoneFeedback: "Falsch",
+    },
+  ])("$label", ({ firstZoneChips, correct, firstZoneFeedback }) => {
+    const result = inspectExercise(ImageDragAndDrop, {
+      unit: { zones, distractors },
+      answer: {
+        placements: {
+          ...Object.fromEntries(firstZoneChips.map((chip) => [`distractor:${chip}`, "one"])),
+          "distractor:green": "two",
         },
-      }),
-    ).toEqual({
-      kind: "evaluated",
-      result: {
-        correct: true,
-        results: new Map([
-          ["one", "Richtig"],
-          ["two", "Richtig"],
-        ]),
       },
     })
-  })
 
-  test("rejects missing duplicates and extra chips", () => {
-    expect(
-      inspectExercise(ImageDragAndDrop, {
-        unit: { zones, distractors },
-        answer: {
-          placements: {
-            "distractor:red-a": "one",
-            "distractor:blue": "one",
-            "distractor:green": "two",
-          },
-        },
-      }),
-    ).toEqual({
+    expect(result).toEqual({
       kind: "evaluated",
       result: {
-        correct: false,
+        correct,
         results: new Map([
-          ["one", "Falsch"],
-          ["two", "Richtig"],
-        ]),
-      },
-    })
-    expect(
-      inspectExercise(ImageDragAndDrop, {
-        unit: { zones, distractors },
-        answer: {
-          placements: {
-            "distractor:red-a": "one",
-            "distractor:red-b": "one",
-            "distractor:blue": "one",
-            "distractor:green": "two",
-            "distractor:extra": "one",
-          },
-        },
-      }),
-    ).toEqual({
-      kind: "evaluated",
-      result: {
-        correct: false,
-        results: new Map([
-          ["one", "Falsch"],
+          ["one", firstZoneFeedback],
           ["two", "Richtig"],
         ]),
       },

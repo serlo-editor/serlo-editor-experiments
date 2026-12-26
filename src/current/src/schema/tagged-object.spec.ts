@@ -25,14 +25,16 @@ describeWithStores("tagged objects", (getStore) => {
     expect(value.snapshot()).toEqual({ type: "choice", response: "Updated" })
   })
 
-  test("recognizes matching discriminator and rejects a different one", () => {
-    expect(isTaggedObject(choice, value)).toBe(true)
-    expect(isTaggedObject(toggle, value)).toBe(false)
-  })
-
-  test("is matches the discriminator", () => {
-    expect(choice.is(value)).toBe(true)
-    expect(toggle.is(value)).toBe(false)
+  test.each([
+    { api: "isTaggedObject", matches: isTaggedObject },
+    {
+      api: ".is",
+      matches: (definition: typeof choice | typeof toggle, value: StoredValueOf<typeof choice>) =>
+        definition.is(value),
+    },
+  ])("$api recognizes matching discriminators and rejects different ones", ({ matches }) => {
+    expect(matches(choice, value)).toBe(true)
+    expect(matches(toggle, value)).toBe(false)
   })
 })
 
