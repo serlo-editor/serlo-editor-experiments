@@ -19,7 +19,7 @@ export function normalizeTextAnswer(value: string): string {
   return value.trim().replace(/\s+/gu, " ").toLowerCase()
 }
 
-export function evaluateTextAnswer(value: string, accepted: readonly string[]): boolean {
+function evaluateTextAnswer(value: string, accepted: readonly string[]): boolean {
   const normalized = normalizeTextAnswer(value)
   return normalized !== "" && accepted.some((answer) => normalizeTextAnswer(answer) === normalized)
 }

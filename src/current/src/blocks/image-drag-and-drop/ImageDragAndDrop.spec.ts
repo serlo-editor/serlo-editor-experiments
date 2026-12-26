@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-import { evaluateImagePlacements } from "./ImageDragAndDrop.tsx"
+import { inspectExercise } from "@editor/test-utils/inspect-exercise"
+
+import { ImageDragAndDrop } from "./ImageDragAndDrop.tsx"
 
 const zones = [
   {
@@ -27,7 +29,7 @@ const zones = [
     answers: [{ id: "e", text: "Grün" }],
   },
 ]
-const chips = [
+const distractors = [
   { id: "red-a", text: "ROT" },
   { id: "red-b", text: " rot " },
   { id: "blue", text: "Blau" },
@@ -37,59 +39,121 @@ const chips = [
 
 describe("image zone grading", () => {
   test("requires exact normalized multisets in every zone", () => {
-    const result = evaluateImagePlacements(zones, chips, {
-      "red-a": "one",
-      "red-b": "one",
-      blue: "one",
-      green: "two",
+    expect(
+      inspectExercise(ImageDragAndDrop, {
+        unit: { zones, distractors },
+        answer: {
+          placements: {
+            "distractor:red-a": "one",
+            "distractor:red-b": "one",
+            "distractor:blue": "one",
+            "distractor:green": "two",
+          },
+        },
+      }),
+    ).toEqual({
+      kind: "evaluated",
+      result: {
+        correct: true,
+        results: new Map([
+          ["one", "Richtig"],
+          ["two", "Richtig"],
+        ]),
+      },
     })
-    expect(result.correct).toBe(true)
-    expect([...result.results.values()]).toEqual(["Richtig", "Richtig"])
   })
+
   test("rejects missing duplicates and extra chips", () => {
     expect(
-      evaluateImagePlacements(zones, chips, {
-        "red-a": "one",
-        blue: "one",
-        green: "two",
-      }).results.get("one"),
-    ).toBe("Falsch")
-    expect(
-      evaluateImagePlacements(zones, chips, {
-        "red-a": "one",
-        "red-b": "one",
-        blue: "one",
-        green: "two",
-        extra: "one",
-      }).correct,
-    ).toBe(false)
-  })
-  test("ignores deleted chips and zones while grading; rejects an empty solution", () => {
-    expect(
-      evaluateImagePlacements(zones, chips, { ghost: "one", blue: "deleted", green: "two" })
-        .results,
-    ).toEqual(
-      new Map([
-        ["one", "Fehlt"],
-        ["two", "Richtig"],
-      ]),
-    )
-    expect(
-      evaluateImagePlacements(
-        [
-          {
-            id: "empty",
-            title: "",
-            x: 0,
-            y: 0,
-            width: 40,
-            height: 40,
-            answers: [{ id: "empty-answer", text: " " }],
+      inspectExercise(ImageDragAndDrop, {
+        unit: { zones, distractors },
+        answer: {
+          placements: {
+            "distractor:red-a": "one",
+            "distractor:blue": "one",
+            "distractor:green": "two",
           },
-        ],
-        chips,
-        {},
-      ).correct,
-    ).toBe(false)
+        },
+      }),
+    ).toEqual({
+      kind: "evaluated",
+      result: {
+        correct: false,
+        results: new Map([
+          ["one", "Falsch"],
+          ["two", "Richtig"],
+        ]),
+      },
+    })
+    expect(
+      inspectExercise(ImageDragAndDrop, {
+        unit: { zones, distractors },
+        answer: {
+          placements: {
+            "distractor:red-a": "one",
+            "distractor:red-b": "one",
+            "distractor:blue": "one",
+            "distractor:green": "two",
+            "distractor:extra": "one",
+          },
+        },
+      }),
+    ).toEqual({
+      kind: "evaluated",
+      result: {
+        correct: false,
+        results: new Map([
+          ["one", "Falsch"],
+          ["two", "Richtig"],
+        ]),
+      },
+    })
+  })
+
+  test("ignores deleted chips and zones while grading", () => {
+    expect(
+      inspectExercise(ImageDragAndDrop, {
+        unit: { zones, distractors },
+        answer: {
+          placements: { ghost: "one", "distractor:blue": "deleted", "distractor:green": "two" },
+        },
+      }),
+    ).toEqual({
+      kind: "evaluated",
+      result: {
+        correct: false,
+        results: new Map([
+          ["one", "Fehlt"],
+          ["two", "Richtig"],
+        ]),
+      },
+    })
+    expect(
+      inspectExercise(ImageDragAndDrop, {
+        unit: { zones, distractors },
+        answer: { placements: { ghost: "one", "distractor:blue": "deleted" } },
+      }),
+    ).toEqual({ kind: "noAnswer" })
+  })
+
+  test("does not accept an empty solution", () => {
+    const empty = {
+      id: "empty",
+      title: "",
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40,
+      answers: [{ id: "empty-answer", text: " " }],
+    }
+    expect(
+      inspectExercise(ImageDragAndDrop, {
+        unit: { zones: [empty], distractors },
+        answer: { placements: { "distractor:red-a": "empty" } },
+      }),
+    ).toEqual({
+      kind: "evaluated",
+      result: { correct: false, results: new Map([["empty", "Falsch"]]) },
+    })
   })
 })

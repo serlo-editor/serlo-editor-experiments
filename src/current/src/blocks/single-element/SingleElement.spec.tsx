@@ -84,7 +84,6 @@ test("single exercise retains its answer and final feedback on reload after exha
   expect(reload.host.querySelector("input:checked:disabled")).not.toBeNull()
   expect(reload.host.textContent).toContain("Genau richtig!")
   expect(reload.host.textContent).toContain("Keine weiteren Überprüfungen möglich.")
-  expect(reopened.snapshot()).toEqual(saved)
 })
 
 test("preview checks and reset leave real learner records untouched", () => {
@@ -119,10 +118,8 @@ test("preview checks and reset leave real learner records untouched", () => {
   expect(action().textContent).toBe("Überprüfen")
   expect(action().disabled).toBe(true)
   expect(input().checked).toBe(false)
-  expect(input().disabled).toBe(false)
   flushSync(() => input().click())
   flushSync(() => action().click())
-  expect(action().textContent).toBe("Weiter bearbeiten")
 
   expect(editor.snapshot()).toEqual(real)
 

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 
@@ -24,13 +25,18 @@ const feedbacksSchema = record(MultipleChoice.feedback)
 useTestDom()
 
 test("checkbox input saves selected IDs, including when the last selection is cleared", () => {
-  const editor = createEditor()
+  const editor = new Editor({
+    mode: EditorMode.Answering,
+    schema: MultipleChoice,
+    answersSchema,
+    feedbacksSchema,
+    initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
+  })
   const host = document.createElement("div")
   const root = createRoot(host)
 
   try {
     flushSync(() => root.render(<SerloEditor editor={editor} />))
-    expect(editor.snapshot().answers).toEqual({})
 
     const checkbox = host.querySelector<HTMLInputElement>("input[type=checkbox]")
     if (!checkbox) throw new Error("Missing checkbox")
@@ -49,18 +55,30 @@ test("checkbox input saves selected IDs, including when the last selection is cl
 })
 
 test.each([
-  { selected: ["blue", "red"], correct: true },
-  { selected: ["red"], correct: false },
-  { selected: ["red", "blue", "green"], correct: false },
-  { selected: ["draft", "deleted"], correct: undefined },
-])("evaluates the set of visible option IDs: $selected", ({ selected, correct }) => {
-  const editor = createEditor({ answers: { [content.id]: { type: "multiple-choice", selected } } })
-  try {
-    const response = MultipleChoice.inspect(editor.content, editor)
-    expect(response.hasAnswer ? response.evaluate?.().correct : undefined).toBe(correct)
-  } finally {
-    editor.dispose()
-  }
+  {
+    selected: ["blue", "red"],
+    result: {
+      kind: "evaluated",
+      result: { correct: true, incorrectSelections: new Set<string>() },
+    },
+  },
+  {
+    selected: ["red"],
+    result: {
+      kind: "evaluated",
+      result: { correct: false, incorrectSelections: new Set<string>() },
+    },
+  },
+  {
+    selected: ["red", "blue", "green"],
+    result: {
+      kind: "evaluated",
+      result: { correct: false, incorrectSelections: new Set(["green"]) },
+    },
+  },
+  { selected: ["draft", "deleted"], result: { kind: "noAnswer" } },
+])("evaluates the set of visible option IDs: $selected", ({ selected, result }) => {
+  expect(inspectExercise(MultipleChoice, { unit: content, answer: { selected } })).toEqual(result)
 })
 
 test("checking an incorrect selection reveals feedback without changing the saved response", () => {
@@ -101,13 +119,3 @@ test("checking an incorrect selection reveals feedback without changing the save
     editor.dispose()
   }
 })
-
-function createEditor({ answers = {} }: { answers?: SnapshotOf<typeof answersSchema> } = {}) {
-  return new Editor({
-    mode: EditorMode.Answering,
-    schema: MultipleChoice,
-    answersSchema,
-    feedbacksSchema,
-    initialSnapshot: { content, answers, feedbacks: {}, attempts: {} },
-  })
-}

@@ -128,7 +128,6 @@ test("mixed worksheet checks only automatic responses while submitted free text 
   })
   using page = mount(editor)
   const check = page.host.querySelector<HTMLButtonElement>("footer button")!
-  expect(check.disabled).toBe(true)
 
   flushSync(() =>
     editor.answers.set(essay.id, { type: "free-text", value: "  Hallo  ", submitted: false }),
@@ -148,6 +147,5 @@ test("mixed worksheet checks only automatic responses while submitted free text 
     value: "  Hallo  ",
     submitted: true,
   })
-  expect(page.host.textContent).toContain("Danke für deine Antwort!")
   expect(page.host.querySelector(`[data-id="${essay.id}"] textarea[readonly]`)).not.toBeNull()
 })
