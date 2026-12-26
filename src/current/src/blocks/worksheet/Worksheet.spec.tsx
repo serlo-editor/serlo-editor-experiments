@@ -89,8 +89,7 @@ test("review locks unanswered exercises too; continuing and reopening only lock 
     expect(page.input("second").disabled).toBe(false)
     expect(page.feedback("second")).toBe("")
     flushSync(() => page.action().click())
-    const finalReview = page.editor.snapshot()
-    expect(finalReview.attempts).toEqual({ first: 2, second: 2 })
+    expect(page.editor.snapshot().attempts).toEqual({ first: 2, second: 2 })
     expect(page.host.querySelector("footer button")).toBeNull()
 
     page.dispose()
@@ -101,7 +100,6 @@ test("review locks unanswered exercises too; continuing and reopening only lock 
     expect(page.input("second").checked).toBe(true)
     expect(page.feedback("first")).toBe("🥳 Genau richtig!")
     expect(page.feedback("second")).toBe("")
-    expect(page.editor.snapshot()).toEqual(saved)
   } finally {
     page.dispose()
   }

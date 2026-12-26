@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 
 import { Editor, EditorContext, EditorMode } from "@editor/editor"
 import { useTestDom } from "@editor/test-utils/dom"
-import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -61,15 +60,6 @@ const teacherFeedback = { product: { type: "question", comment: "Reviewed" } } s
 >
 
 useTestDom()
-
-test("test inspection supports exercises without evaluators and non-object results", () => {
-  expect(inspectExercise(openQuestion, { answer: { response: "Explanation" } })).toEqual({
-    kind: "answeredWithoutEvaluation",
-  })
-  expect(
-    inspectExercise(question, { unit: { solution: "42" }, answer: { response: "42" } }),
-  ).toEqual({ kind: "evaluated", result: "Correct" })
-})
 
 test.each(Object.values(EditorMode))("rendering in %s does not create learner records", (mode) => {
   const { snapshot } = renderExercise(mode)

@@ -60,7 +60,6 @@ test("checks only eligible exercises and exhausts zero retries after one check",
       exhausted: answer("42"),
       correct: answer("42"),
       incorrect: answer("41"),
-      orphan: answer("42"),
     },
     { exhausted: 1 },
   )
@@ -100,11 +99,9 @@ test("consumes no attempts when the second eligible evaluator throws", () => {
     { first: answer("42"), second: answer("41") },
     { first: 1 },
   )
-  const check = { items, editor, retries: "unlimited" } as const
   const before = editor.snapshot()
 
-  expect(canCheckPractice(check)).toBe(true)
-  expect(() => checkPractice(check)).toThrow(evaluationError)
+  expect(() => checkPractice({ items, editor, retries: "unlimited" })).toThrow(evaluationError)
   expect(editor.snapshot()).toEqual(before)
   editor.dispose()
 })

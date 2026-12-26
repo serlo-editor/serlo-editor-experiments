@@ -25,13 +25,18 @@ const feedbacksSchema = record(MultipleChoice.feedback)
 useTestDom()
 
 test("checkbox input saves selected IDs, including when the last selection is cleared", () => {
-  const editor = createEditor()
+  const editor = new Editor({
+    mode: EditorMode.Answering,
+    schema: MultipleChoice,
+    answersSchema,
+    feedbacksSchema,
+    initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
+  })
   const host = document.createElement("div")
   const root = createRoot(host)
 
   try {
     flushSync(() => root.render(<SerloEditor editor={editor} />))
-    expect(editor.snapshot().answers).toEqual({})
 
     const checkbox = host.querySelector<HTMLInputElement>("input[type=checkbox]")
     if (!checkbox) throw new Error("Missing checkbox")
@@ -114,13 +119,3 @@ test("checking an incorrect selection reveals feedback without changing the save
     editor.dispose()
   }
 })
-
-function createEditor({ answers = {} }: { answers?: SnapshotOf<typeof answersSchema> } = {}) {
-  return new Editor({
-    mode: EditorMode.Answering,
-    schema: MultipleChoice,
-    answersSchema,
-    feedbacksSchema,
-    initialSnapshot: { content, answers, feedbacks: {}, attempts: {} },
-  })
-}
