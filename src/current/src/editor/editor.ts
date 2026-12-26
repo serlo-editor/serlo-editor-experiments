@@ -117,7 +117,7 @@ export class Editor<
       )
       return {
         root,
-        batch: (write: () => void) => store.transact(() => write()),
+        batch: (write: () => void) => store.transact(write),
         subscribe: () => store.subscribe(() => this.publish()),
       }
     }

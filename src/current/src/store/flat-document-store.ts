@@ -4,9 +4,8 @@ import { definePlugin } from "prosekit/core"
 import type { Node as ProseMirrorNode } from "prosekit/pm/model"
 import { Plugin } from "prosekit/pm/state"
 
-import { withWriter } from "./guarded-writer.ts"
 import { ChangeTracker } from "./revision-tracker.ts"
-import type { NodeKind, DocumentStore, NodeWriter, Ref, RichTextId } from "./types.ts"
+import type { NodeKind, DocumentStore, Ref, RichTextId } from "./types.ts"
 
 type FlatNodeRefs = {
   [Kind in NodeKind]: Ref & Branded<string, Kind>
@@ -31,11 +30,25 @@ export class FlatDocumentStore implements FlatDocumentStoreContract {
   readonly cell: FlatDocumentStoreContract["cell"] = {
     create: (value) => this.cellTable.create(value),
     get: (ref) => this.cellTable.get(ref),
+    set: (ref, value) => this.cellTable.applyUpdate(ref, () => value),
   }
 
   readonly array: FlatDocumentStoreContract["array"] = {
     create: (items) => this.arrayTable.create(items),
     get: (ref) => this.arrayTable.get(ref),
+    insert: (ref, index, item) => {
+      this.arrayTable.applyUpdate(ref, (items) => [
+        ...items.slice(0, index),
+        item,
+        ...items.slice(index),
+      ])
+    },
+    remove: (ref, index) => {
+      this.arrayTable.applyUpdate(ref, (items) => [
+        ...items.slice(0, index),
+        ...items.slice(index + 1),
+      ])
+    },
   }
 
   readonly map: FlatDocumentStoreContract["map"] = {
@@ -44,6 +57,19 @@ export class FlatDocumentStore implements FlatDocumentStoreContract {
     getField: (ref, field) => {
       const fields = this.mapTable.get(ref)
       return Object.hasOwn(fields, field) ? fields[field] : undefined
+    },
+    set: (ref, field, item) => {
+      this.mapTable.applyUpdate(ref, (fields) =>
+        fields[field] === item ? fields : { ...fields, [field]: item },
+      )
+    },
+    remove: (ref, field) => {
+      this.mapTable.applyUpdate(ref, (previousFields) => {
+        if (!Object.hasOwn(previousFields, field)) return previousFields
+        const fields = { ...previousFields }
+        delete fields[field]
+        return fields
+      })
     },
   }
 
@@ -106,7 +132,18 @@ export class FlatDocumentStore implements FlatDocumentStoreContract {
   }
 
   readonly root: FlatDocumentStoreContract["root"] = {
-    getOrCreate: (create) => this.transact((write) => this.rootRef ?? write.root.save(create())),
+    getOrCreate: (create) => {
+      if (this.rootRef !== undefined) return this.rootRef
+      const ref = create()
+      if (!this.cellTable.has(ref) && !this.arrayTable.has(ref) && !this.mapTable.has(ref)) {
+        throw new Error(`Reference with key ${ref} does not exist.`)
+      }
+      if (this.rootRef !== ref) {
+        this.rootRef = ref
+        this.changes.publish()
+      }
+      return ref
+    },
   }
 
   getRevision(): number {
@@ -123,54 +160,8 @@ export class FlatDocumentStore implements FlatDocumentStoreContract {
     this.editors.clear()
   }
 
-  transact<T>(callback: (write: NodeWriter<FlatNodeRefs>) => T): T {
-    return this.changes.batch(() => withWriter(this.writer, callback))
-  }
-
-  private readonly writer: NodeWriter<FlatNodeRefs> = {
-    cell: { set: (ref, value) => this.cellTable.applyUpdate(ref, () => value) },
-    array: {
-      remove: (ref, index) => {
-        this.arrayTable.applyUpdate(ref, (items) => [
-          ...items.slice(0, index),
-          ...items.slice(index + 1),
-        ])
-      },
-      insert: (ref, index, item) => {
-        this.arrayTable.applyUpdate(ref, (items) => [
-          ...items.slice(0, index),
-          item,
-          ...items.slice(index),
-        ])
-      },
-    },
-    map: {
-      set: (ref, field, item) => {
-        this.mapTable.applyUpdate(ref, (fields) =>
-          fields[field] === item ? fields : { ...fields, [field]: item },
-        )
-      },
-      remove: (ref, field) => {
-        this.mapTable.applyUpdate(ref, (previousFields) => {
-          if (!Object.hasOwn(previousFields, field)) return previousFields
-          const fields = { ...previousFields }
-          delete fields[field]
-          return fields
-        })
-      },
-    },
-    root: {
-      save: (ref) => {
-        if (!this.cellTable.has(ref) && !this.arrayTable.has(ref) && !this.mapTable.has(ref)) {
-          throw new Error(`Reference with key ${ref} does not exist.`)
-        }
-        if (this.rootRef !== ref) {
-          this.rootRef = ref
-          this.changes.publish()
-        }
-        return ref
-      },
-    },
+  transact<T>(callback: () => T): T {
+    return this.changes.batch(callback)
   }
 }
 

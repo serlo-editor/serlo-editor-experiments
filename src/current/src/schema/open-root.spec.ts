@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { expect, mock, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
@@ -15,5 +15,17 @@ describeWithStores("document roots", (getStore) => {
     const reopened = openRoot(store, schema, "Ignored")
 
     expect(reopened.snapshot()).toBe("Saved")
+  })
+
+  test("initializes a root in one notification", () => {
+    const store = getStore()
+    const schema = string()
+    const listener = mock(() => {})
+    store.subscribe(listener)
+
+    openRoot(store, schema, schema.defaultValue())
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(store.getRevision()).toBe(1)
   })
 })

@@ -33,14 +33,14 @@ export function record<ChildSchema extends AnySchema>(
         },
 
         set(key, snapshot) {
-          store.transact((write) => {
+          store.transact(() => {
             const childRef = childSchema.create(store, snapshot)
-            write.map.set(ref, key, childRef)
+            store.map.set(ref, key, childRef)
           })
         },
 
         remove(key) {
-          store.transact((write) => write.map.remove(ref, key))
+          store.transact(() => store.map.remove(ref, key))
         },
 
         snapshot() {

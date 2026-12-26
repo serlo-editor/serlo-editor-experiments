@@ -30,7 +30,7 @@ describeWithStores("object schemas", (getStore) => {
     const ref = store.root.getOrCreate(() => schema.create(store, { name: "Ada" }))
     const root = schema.bind(store, ref)
 
-    store.transact((write) => write.map.remove(ref, "name"))
+    store.map.remove(ref, "name")
 
     expect(() => root.name).toThrow(TypeError)
     expect(() => root.snapshot()).toThrow(TypeError)

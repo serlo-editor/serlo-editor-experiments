@@ -42,12 +42,14 @@ export function array<ChildSchema extends AnySchema>(
         },
 
         remove(index) {
-          store.transact((write) => write.array.remove(ref, index))
+          store.transact(() => store.array.remove(ref, index))
         },
 
         insert(index, snapshot) {
-          const childRef = childSchema.create(store, snapshot)
-          store.transact((write) => write.array.insert(ref, index, childRef))
+          store.transact(() => {
+            const childRef = childSchema.create(store, snapshot)
+            store.array.insert(ref, index, childRef)
+          })
         },
 
         snapshot() {
