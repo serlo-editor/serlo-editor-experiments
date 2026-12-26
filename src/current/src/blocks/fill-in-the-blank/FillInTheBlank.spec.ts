@@ -49,7 +49,7 @@ function evaluate(values: Readonly<Record<string, string>>) {
   })
   try {
     const response = FillInTheBlank.inspect(editor.content, editor)
-    return response.hasAnswer ? response.evaluate?.() : undefined
+    return response.kind === "evaluable" ? response.evaluate() : undefined
   } finally {
     editor.dispose()
   }

@@ -72,12 +72,12 @@ export function orderedMarks(marks: readonly MarkSnapshot[]): MarkSnapshot[] {
 
 /** A successful check, not an entered response, completes automatically graded exercises. */
 export function completedMarker(child: Child, editor: Editor): boolean {
-  if (child.type === "free-text") return FreeText.inspect(child, editor).hasAnswer
+  if (child.type === "free-text") return FreeText.inspect(child, editor).kind !== "noAnswer"
   if ((editor.attempts.get(child.id)?.get() ?? 0) === 0) return false
   const exercise = exerciseDefinitions.find((definition) => definition.type === child.type)
   if (!exercise) return false
   const response = exercise.inspect(child, editor)
-  return response.hasAnswer && response.evaluate?.().correct === true
+  return response.kind === "evaluable" && response.evaluate().correct === true
 }
 
 export const InteractiveVideo = block({
@@ -467,9 +467,9 @@ function Learner({ value }: { value: Video }) {
     openMark.child.type !== "free-text" &&
     retries !== undefined &&
     !checked &&
-    exerciseDefinitions
+    (exerciseDefinitions
       .find((definition) => definition.type === openMark.child.type)
-      ?.inspect(openMark.child, editor).hasAnswer,
+      ?.inspect(openMark.child, editor).kind ?? "noAnswer") !== "noAnswer",
   )
   const hint = marks.find(
     (mark) => !mark.autoOpen.get() && mark.time.get() <= time && time < mark.time.get() + 3,

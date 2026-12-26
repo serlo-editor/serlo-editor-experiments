@@ -48,7 +48,7 @@ function* eligibleResponses({ items, editor, retries }: PracticeCheck) {
     const count = editor.attempts.get(item.id)?.get() ?? 0
     if (isExhausted(count, retries)) continue
     const response = item.definition.inspect(item, editor)
-    if (response.hasAnswer && response.evaluate) {
+    if (response.kind === "evaluable") {
       yield { id: item.id, count, evaluate: response.evaluate }
     }
   }

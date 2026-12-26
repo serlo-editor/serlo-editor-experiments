@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 
 import { Editor, EditorContext, EditorMode } from "@editor/editor"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -61,6 +62,15 @@ const teacherFeedback = { product: { type: "question", comment: "Reviewed" } } s
 
 useTestDom()
 
+test("test inspection supports exercises without evaluators and non-object results", () => {
+  expect(inspectExercise(openQuestion, { answer: { response: "Explanation" } })).toEqual({
+    kind: "answeredWithoutEvaluation",
+  })
+  expect(
+    inspectExercise(question, { unit: { solution: "42" }, answer: { response: "42" } }),
+  ).toEqual({ kind: "evaluated", result: "Correct" })
+})
+
 test.each(Object.values(EditorMode))("rendering in %s does not create learner records", (mode) => {
   const { snapshot } = renderExercise(mode)
 
@@ -94,7 +104,7 @@ test("learner input is saved even before it counts as an answer", () => {
   try {
     clickExerciseButton(editor, "Edit answer")
 
-    expect(question.inspect(editor.content, editor).hasAnswer).toBe(false)
+    expect(question.inspect(editor.content, editor)).toEqual({ kind: "noAnswer" })
     expect(editor.snapshot()).toEqual({
       content: product,
       answers: { product: { type: "question", response: " " } },
@@ -180,7 +190,7 @@ test.each([
     answers: { sum: { type: "question", response: "12" } } satisfies SnapshotOf<
       typeof answersSchema
     >,
-    hasAnswer: false,
+    kind: "noAnswer",
     result: undefined,
   },
   {
@@ -188,20 +198,20 @@ test.each([
     answers: { product: { type: "question", response: "4" } } satisfies SnapshotOf<
       typeof answersSchema
     >,
-    hasAnswer: true,
+    kind: "answeredWithoutEvaluation",
     result: undefined,
   },
-  { label: "ready", answers: submittedAnswer, hasAnswer: true, result: "Correct" },
+  { label: "ready", answers: submittedAnswer, kind: "evaluable", result: "Correct" },
 ])(
   "inspects the response by definition and stable ID without mounting ($label)",
-  ({ answers, hasAnswer, result }) => {
+  ({ answers, kind, result }) => {
     const editor = createEditor(EditorMode.EditingContent, { answers })
 
     try {
       const response = question.inspect(editor.content, editor)
 
-      expect(response.hasAnswer).toBe(hasAnswer)
-      expect(response.hasAnswer ? response.evaluate?.() : undefined).toBe(result)
+      expect(response.kind).toBe(kind)
+      expect(response.kind === "evaluable" ? response.evaluate() : undefined).toBe(result)
     } finally {
       editor.dispose()
     }

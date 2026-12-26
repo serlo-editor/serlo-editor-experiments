@@ -19,8 +19,8 @@ const chips = [
 
 test("duplicate labels have independent chip identities and either matching text grades correctly", () => {
   expect(inspect({ first: "distractor:distractor-duplicate", second: "gap:first" })).toEqual({
-    hasAnswer: true,
-    evaluation: {
+    kind: "evaluated",
+    result: {
       correct: true,
       results: new Map([
         ["first", "Richtig"],
@@ -31,10 +31,10 @@ test("duplicate labels have independent chip identities and either matching text
 })
 
 test("stale IDs cannot make a response eligible, and missing gaps fail checking", () => {
-  expect(inspect({ removed: "gap:first", first: "old-chip" })).toEqual({ hasAnswer: false })
+  expect(inspect({ removed: "gap:first", first: "old-chip" })).toEqual({ kind: "noAnswer" })
   expect(inspect({ first: "distractor:distractor-one", second: "removed" })).toEqual({
-    hasAnswer: true,
-    evaluation: {
+    kind: "evaluated",
+    result: {
       correct: false,
       results: new Map([
         ["first", "Falsch"],
@@ -66,9 +66,9 @@ function inspect(placements: Readonly<Record<string, string>>) {
   })
   try {
     const response = DragAndDropBlanks.inspect(editor.content, editor)
-    return response.hasAnswer
-      ? { hasAnswer: true, evaluation: response.evaluate?.() }
-      : { hasAnswer: false }
+    return response.kind === "evaluable"
+      ? { kind: "evaluated", result: response.evaluate() }
+      : response
   } finally {
     editor.dispose()
   }

@@ -40,8 +40,9 @@ type ExerciseRenderProps<
 )
 
 type ResponseInspection<Result> =
-  | { hasAnswer: false }
-  | { hasAnswer: true; evaluate?: () => Result }
+  | { kind: "noAnswer" }
+  | { kind: "answeredWithoutEvaluation" }
+  | { kind: "evaluable"; evaluate: () => Result }
 
 export function exercise<
   const UnitType extends string,
@@ -112,7 +113,7 @@ export function exercise<
 
     const feedback = mode === EditorMode.Answering ? undefined : readFeedback(feedbacks, id)
     const response = inspectResponse(value.snapshot(), answer)
-    const automaticFeedback = response.hasAnswer ? response.evaluate?.() : undefined
+    const automaticFeedback = response.kind === "evaluable" ? response.evaluate() : undefined
     const props = { unit: value, answer, feedback, automaticFeedback }
     if (mode === EditorMode.GivingFeedback) {
       return createElement(render, {
@@ -140,9 +141,9 @@ export function exercise<
     content: BlockSnapshot<UnitType, UnitFields>,
     answer: TaggedSnapshot<UnitType, AnswerFields> | undefined,
   ): ResponseInspection<Result> {
-    if (answer === undefined || !hasAnswer(content, answer)) return { hasAnswer: false }
+    if (answer === undefined || !hasAnswer(content, answer)) return { kind: "noAnswer" }
     const evaluate = prepareEvaluation?.(content, answer)
-    return evaluate ? { hasAnswer: true, evaluate } : { hasAnswer: true }
+    return evaluate ? { kind: "evaluable", evaluate } : { kind: "answeredWithoutEvaluation" }
   }
 
   function readAnswer(answers: Editor["answers"], id: string) {

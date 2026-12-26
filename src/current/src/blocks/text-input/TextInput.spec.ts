@@ -1,20 +1,40 @@
-import { describe, expect, test } from "bun:test"
+import { expect, test } from "bun:test"
 
-import { evaluateTextAnswer } from "./TextInput.tsx"
+import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 
-describe("text input grading", () => {
-  test("accepts either variant without case or surrounding and repeated whitespace", () => {
-    expect(evaluateTextAnswer("  SAN   JOSÉ  ", ["San José", "San Jose"])).toBe(true)
-    expect(evaluateTextAnswer("san\t jose", ["San José", "San Jose"])).toBe(true)
+import { TextInput } from "./TextInput.tsx"
+
+const answers = ["San José", "San Jose"]
+
+test.each(["  SAN   JOSÉ  ", "san\t jose"])("accepts normalized variant %s", (value) => {
+  expect(inspectExercise(TextInput, { unit: { answers }, answer: { value } })).toEqual({
+    kind: "evaluated",
+    result: { correct: true },
   })
+})
 
-  test("rejects an incorrect response", () => {
-    expect(evaluateTextAnswer("San Juan", ["San José", "San Jose"])).toBe(false)
+test("evaluates an incorrect answer", () => {
+  expect(inspectExercise(TextInput, { unit: { answers }, answer: { value: "San Juan" } })).toEqual({
+    kind: "evaluated",
+    result: { correct: false },
   })
+})
 
-  test("blank draft keys never accept a blank response", () => {
-    expect(evaluateTextAnswer(" \n ", ["", "  "])).toBe(false)
-    expect(evaluateTextAnswer("San José", ["", " \t "])).toBe(false)
-    expect(evaluateTextAnswer("San José", ["", "San José"])).toBe(true)
+test("blank or missing answers and blank keys are not answerable", () => {
+  expect(inspectExercise(TextInput, { unit: { answers }, answer: { value: " \n " } })).toEqual({
+    kind: "noAnswer",
   })
+  expect(
+    inspectExercise(TextInput, { unit: { answers: ["", " \t "] }, answer: { value: "San José" } }),
+  ).toEqual({ kind: "noAnswer" })
+  expect(inspectExercise(TextInput, { unit: { answers } })).toEqual({ kind: "noAnswer" })
+})
+
+test("ignores blank draft keys when a valid key matches", () => {
+  expect(
+    inspectExercise(TextInput, {
+      unit: { answers: ["", "San José"] },
+      answer: { value: "San José" },
+    }),
+  ).toEqual({ kind: "evaluated", result: { correct: true } })
 })

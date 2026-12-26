@@ -57,7 +57,7 @@ test.each([
   const editor = createEditor({ answers: { [content.id]: { type: "multiple-choice", selected } } })
   try {
     const response = MultipleChoice.inspect(editor.content, editor)
-    expect(response.hasAnswer ? response.evaluate?.().correct : undefined).toBe(correct)
+    expect(response.kind === "evaluable" ? response.evaluate().correct : undefined).toBe(correct)
   } finally {
     editor.dispose()
   }
