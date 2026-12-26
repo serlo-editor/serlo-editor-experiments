@@ -29,6 +29,8 @@ export interface BlockDefinition<
 > extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields>, "map"> {
   readonly type: Type
   readonly fields: Fields
+  /** Narrows values within a family whose tags uniquely identify their variants. */
+  is(value: StoredBlock<string, {}>): value is StoredBlock<Type, Fields, this>
   /** Bind as a method so the stored value retains this definition. */
   bind<Refs extends NodeRefs>(
     this: this,
@@ -61,6 +63,9 @@ export function block<const Type extends string, Fields extends ObjectFields>({
     type,
     fields,
     render,
+    is(value): value is StoredBlock<Type, Fields, typeof definition> {
+      return storageSchema.is(value)
+    },
 
     defaultValue() {
       return definition.createSnapshot(contentSchema.defaultValue())

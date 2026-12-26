@@ -12,12 +12,13 @@ import {
 
 import { Arrangement } from "../arrangement/Arrangement.tsx"
 import type { ElementSnapshot, StoredElement } from "../arrangement/element.ts"
+import type { exerciseBlockSchema } from "../arrangement/exercises.ts"
 import { arrangementPolicy } from "../arrangement/policy.ts"
 import { DragAndDropBlanks } from "../drag-and-drop-blanks/DragAndDropBlanks.tsx"
 import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
 import { FreeText } from "../free-text/FreeText.tsx"
 import { ImageDragAndDrop } from "../image-drag-and-drop/ImageDragAndDrop.tsx"
-import { InteractiveVideo, type videoExercise } from "../interactive-video/InteractiveVideo.tsx"
+import { InteractiveVideo } from "../interactive-video/InteractiveVideo.tsx"
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
 import { duplicateGapText } from "../shared-components/rich-text-field/definition.ts"
@@ -236,8 +237,8 @@ function duplicateItem(item: StoredElement): ElementSnapshot {
 }
 
 function duplicateLeaf(
-  snapshot: SnapshotOf<typeof videoExercise>,
-): SnapshotOf<typeof videoExercise> {
+  snapshot: SnapshotOf<typeof exerciseBlockSchema>,
+): SnapshotOf<typeof exerciseBlockSchema> {
   if (snapshot.type === "fill-in-the-blank") {
     return FillInTheBlank.createSnapshot({ content: duplicateGapText(snapshot.content) })
   }

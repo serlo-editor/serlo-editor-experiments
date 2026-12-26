@@ -5,7 +5,6 @@ import {
   BlockView,
   boolean,
   count,
-  discriminatedUnion,
   object,
   string,
   type SnapshotOf,
@@ -24,6 +23,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { exerciseBlockSchema } from "../arrangement/exercises.ts"
 import { checkPractice, isExhausted } from "../arrangement/interaction.ts"
 import { PracticeRetries } from "../arrangement/practice-context.ts"
 import { DragAndDropBlanks } from "../drag-and-drop-blanks/DragAndDropBlanks.tsx"
@@ -38,27 +38,16 @@ import { VideoPlayer, type PlayerControls } from "./VideoPlayer.tsx"
 
 import styles from "./InteractiveVideo.module.css"
 
-const exerciseDefinitions = [
-  MultipleChoice,
-  SingleChoice,
-  FillInTheBlank,
-  DragAndDropBlanks,
-  ImageDragAndDrop,
-  TextInput,
-  FreeText,
-] as const
-
-export const videoExercise = discriminatedUnion(exerciseDefinitions)
 const markSchema = object({
   title: string(),
   time: count(),
   autoOpen: boolean(),
   required: boolean(),
-  child: videoExercise,
+  child: exerciseBlockSchema,
 })
 const marksSchema = array(markSchema, { defaultLength: 0 })
 type Mark = StoredValueOf<typeof markSchema>
-type Child = StoredValueOf<typeof videoExercise>
+type Child = StoredValueOf<typeof exerciseBlockSchema>
 type MarkSnapshot = SnapshotOf<typeof markSchema>
 
 export function formatTime(seconds: number): string {

@@ -9,11 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 
 import {
   BlockView,
-  array,
-  block,
   discriminatedUnion,
   exercise,
-  isStoredExercise,
   openRoot,
   record,
   string,
@@ -73,20 +70,6 @@ describeWithStores("stored exercise definitions", (getStore) => {
 
     expect(value.definition).toBe(question)
     expectTypeOf<StoredValueOf<typeof question>["definition"]>().toEqualTypeOf<typeof question>()
-  })
-})
-
-describeWithStores("isStoredExercise", (getStore) => {
-  test("identifies exercises among stored blocks", () => {
-    const text = block({ type: "text", fields: {}, render: () => null })
-    const schema = array(discriminatedUnion([question, openQuestion, text]))
-    const values = openRoot(getStore(), schema, [
-      product,
-      { id: "open", type: "open-question" },
-      { id: "text", type: "text" },
-    ])
-
-    expect(values.map(isStoredExercise)).toEqual([true, true, false])
   })
 })
 

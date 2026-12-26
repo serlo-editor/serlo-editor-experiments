@@ -1,11 +1,9 @@
 import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
 import {
   BlockView,
-  isStoredExercise,
   type BlockDefinition,
   type SnapshotOf,
   type StoredBlock,
-  type StoredExercise,
   type StoredValueOf,
 } from "@editor/schema"
 import {
@@ -17,8 +15,10 @@ import {
   type ReactNode,
 } from "react"
 
+import { InteractiveVideo } from "../interactive-video/InteractiveVideo.tsx"
 import { SyncedEditorPreview } from "../shared-components/synced-editor-preview"
 import type { StoredElement } from "./element.ts"
+import { exerciseBlockSchema, type StoredExerciseBlock } from "./exercises.ts"
 import { canCheckPractice, checkPractice, isExhausted } from "./interaction.ts"
 import type { arrangementPolicy } from "./policy.ts"
 import { PolicyField } from "./PolicyField.tsx"
@@ -47,9 +47,8 @@ export function Arrangement<Root extends BlockDefinition>({
   emptyReading?: ReactNode
 }) {
   const { mode } = useEditor()
-  const hasInteractiveItems = items.some(
-    (item) => isStoredExercise(item) || item.type === "interactive-video",
-  )
+  const exercises = items.filter(exerciseBlockSchema.is)
+  const hasInteractiveItems = exercises.length > 0 || items.some(InteractiveVideo.is)
   if (mode === EditorMode.EditingContent) {
     return (
       <div className={styles.workspace} data-story-fit>
@@ -67,7 +66,6 @@ export function Arrangement<Root extends BlockDefinition>({
   if (mode === EditorMode.Answering && hasInteractiveItems) {
     const value = policy.snapshot()
     if (value.type === "practice") {
-      const exercises = items.filter(isStoredExercise)
       return <Practice items={items} exercises={exercises} retries={value.retries} />
     }
   }
@@ -111,7 +109,7 @@ function Practice({
   retries,
 }: {
   items: readonly StoredElement[]
-  exercises: readonly (StoredElement & StoredExercise)[]
+  exercises: readonly StoredExerciseBlock[]
   retries: Parameters<typeof isExhausted>[1]
 }) {
   const editor = useEditor()

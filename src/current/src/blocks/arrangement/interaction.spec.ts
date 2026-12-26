@@ -38,6 +38,7 @@ const openResponse = exercise({
 })
 const text = block({ type: "text", fields: {}, render: () => null })
 const itemsSchema = array(discriminatedUnion([question, openResponse, text]))
+const exercises = discriminatedUnion([question, openResponse])
 const answersSchema = record(discriminatedUnion([question.answer, openResponse.answer]))
 const feedbacksSchema = record(discriminatedUnion([question.feedback, openResponse.feedback]))
 
@@ -131,7 +132,7 @@ function fixture(
     feedbacksSchema,
     initialSnapshot: { content, answers, feedbacks: {}, attempts },
   })
-  return { items: editor.content.children(), editor }
+  return { items: editor.content.children().filter(exercises.is), editor }
 }
 
 function task(id: string, fails = false): SnapshotOf<typeof question> {

@@ -22,6 +22,8 @@ export interface TaggedObjectDefinition<
   Fields extends ObjectFields = ObjectFields,
 > extends Schema<TaggedSnapshot<Type, Fields>, StoredTaggedObject<Type, Fields>, "map"> {
   readonly type: Type
+  /** Narrows values within a family whose tags uniquely identify their variants. */
+  is(value: StoredTaggedObject): value is StoredTaggedObject<Type, Fields>
 }
 
 export function isTaggedObject<Type extends string, Fields extends ObjectFields>(
@@ -45,6 +47,7 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
 
   return {
     type,
+    is: (value): value is StoredTaggedObject<Type, Fields> => value.type === type,
     defaultValue: () => ({ type, ...contentSchema.defaultValue() }),
 
     create(store, snapshot) {

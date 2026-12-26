@@ -1,16 +1,23 @@
-import { expect, test } from "bun:test"
+import { beforeEach, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 import { isTaggedObject, taggedObject } from "./tagged-object.ts"
+import type { StoredValueOf } from "./types.ts"
 
 const choice = taggedObject({ type: "choice", fields: { response: string() } })
+const toggle = taggedObject({ type: "toggle", fields: {} })
 
 describeWithStores("tagged objects", (getStore) => {
+  let value: StoredValueOf<typeof choice>
+
+  beforeEach(() => {
+    value = openRoot(getStore(), choice, { type: "choice", response: "First" })
+  })
+
   test("reads the discriminator and snapshots edits to fields", () => {
-    const value = openRoot(getStore(), choice, { type: "choice", response: "First" })
     expect(value.type).toBe("choice")
 
     value.response.set("Updated")
@@ -19,11 +26,13 @@ describeWithStores("tagged objects", (getStore) => {
   })
 
   test("recognizes matching discriminator and rejects a different one", () => {
-    const toggle = taggedObject({ type: "toggle", fields: {} })
-    const value = openRoot(getStore(), choice, choice.defaultValue())
-
     expect(isTaggedObject(choice, value)).toBe(true)
     expect(isTaggedObject(toggle, value)).toBe(false)
+  })
+
+  test("is matches the discriminator", () => {
+    expect(choice.is(value)).toBe(true)
+    expect(toggle.is(value)).toBe(false)
   })
 })
 

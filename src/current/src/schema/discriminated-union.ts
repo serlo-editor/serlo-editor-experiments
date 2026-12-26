@@ -1,11 +1,14 @@
-import type { TaggedObjectDefinition } from "./tagged-object.ts"
+import type { StoredTaggedObject, TaggedObjectDefinition } from "./tagged-object.ts"
 import type { Schema, SnapshotOf, StoredValueOf } from "./types.ts"
 
 export function discriminatedUnion<
   const Definitions extends readonly [TaggedObjectDefinition, ...TaggedObjectDefinition[]],
 >(
   definitions: Definitions,
-): Schema<SnapshotOf<Definitions[number]>, StoredValueOf<Definitions[number]>, "map"> {
+): Schema<SnapshotOf<Definitions[number]>, StoredValueOf<Definitions[number]>, "map"> & {
+  /** Narrows within a family whose tags uniquely identify their variants, not across families. */
+  is(value: StoredTaggedObject): value is StoredValueOf<Definitions[number]>
+} {
   const firstDefinition = definitions[0]
 
   const byType = new Map<string, Definitions[number]>()
@@ -21,6 +24,7 @@ export function discriminatedUnion<
   }
 
   return {
+    is: (value): value is StoredValueOf<Definitions[number]> => byType.has(value.type),
     defaultValue: () => firstDefinition.defaultValue() as SnapshotOf<Definitions[number]>,
 
     create(store, snapshot) {
