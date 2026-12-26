@@ -1,4 +1,4 @@
-export { richTextDefinition, type RichTextDefinition } from "./definition.ts"
+export { richTextDefinition } from "./definition.ts"
 export {
   createRichTextEditor,
   type RichTextEditor,

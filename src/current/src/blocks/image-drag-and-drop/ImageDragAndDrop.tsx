@@ -60,7 +60,7 @@ function chipsFor(zones: readonly Zone[], distractors: readonly Chip[]): Chip[] 
   ].filter(({ text }) => normalizeTextAnswer(text) !== "")
 }
 
-export function validImagePlacements(
+function validImagePlacements(
   zones: readonly Zone[],
   chips: readonly Chip[],
   placements: Placements,
@@ -74,7 +74,7 @@ export function validImagePlacements(
   )
 }
 
-export function evaluateImagePlacements(
+function evaluateImagePlacements(
   zones: readonly Zone[],
   chips: readonly Chip[],
   placements: Placements,

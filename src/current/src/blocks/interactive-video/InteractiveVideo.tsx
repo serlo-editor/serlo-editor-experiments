@@ -50,7 +50,7 @@ type Mark = StoredValueOf<typeof markSchema>
 type Child = StoredValueOf<typeof exerciseBlockSchema>
 type MarkSnapshot = SnapshotOf<typeof markSchema>
 
-export function formatTime(seconds: number): string {
+function formatTime(seconds: number): string {
   const time = Math.floor(seconds)
   return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`
 }

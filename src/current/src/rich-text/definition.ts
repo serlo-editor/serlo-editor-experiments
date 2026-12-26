@@ -14,7 +14,7 @@ import { defineText } from "prosekit/extensions/text"
 
 import { defineGap } from "./gaps.ts"
 
-export interface Marks {
+interface Marks {
   readonly bold?: boolean
   readonly italic?: boolean
   readonly gap?: boolean

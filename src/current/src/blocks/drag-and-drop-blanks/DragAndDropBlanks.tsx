@@ -65,7 +65,7 @@ export function placeChip(
   return next
 }
 
-export function evaluatePlacements(
+function evaluatePlacements(
   gaps: readonly Gap[],
   chips: readonly Chip[],
   placements: Placements,
