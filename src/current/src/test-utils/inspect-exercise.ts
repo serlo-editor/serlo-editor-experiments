@@ -1,5 +1,6 @@
 import { Editor, EditorMode } from "@editor/editor"
-import { record, type exercise } from "@editor/schema"
+import { record } from "@editor/schema"
+import type { ExerciseDefinition } from "@editor/schema/exercise.tsx"
 import type { ObjectFields, ObjectSnapshot } from "@editor/schema/object.ts"
 
 type ExerciseTestResult<Result> =
@@ -14,7 +15,7 @@ export function inspectExercise<
   Feedback extends ObjectFields,
   Result,
 >(
-  schema: ReturnType<typeof exercise<Type, Unit, Answer, Feedback, Result>>,
+  schema: ExerciseDefinition<Type, Unit, Answer, Feedback, Result, {}>,
   scenario: { unit?: Partial<ObjectSnapshot<Unit>>; answer?: ObjectSnapshot<Answer> },
 ): ExerciseTestResult<Result> {
   const content = { ...schema.defaultValue(), ...scenario.unit }

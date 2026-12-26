@@ -26,6 +26,29 @@ describeWithStores("block schemas", (getStore) => {
     expect(value.question.get()).toBe("Which answer?")
     expect(value.snapshot()).toEqual(saved)
   })
+
+  test.each([
+    { label: "a missing tag", id: "saved-id", type: undefined },
+    { label: "a non-string tag", id: "saved-id", type: 42 },
+    { label: "a wrong tag", id: "saved-id", type: "other" },
+    { label: "a missing ID", id: undefined, type: "choice" },
+    { label: "a non-string ID", id: 42, type: "choice" },
+    { label: "an empty ID", id: "", type: "choice" },
+  ])("rejects $label on direct binding", ({ id, type }) => {
+    const store = getStore()
+    const ref = store.transact(() =>
+      store.root.getOrCreate(() =>
+        store.map.create({
+          ...(id === undefined ? {} : { id: store.cell.create(id) }),
+          ...(type === undefined ? {} : { type: store.cell.create(type) }),
+          question: store.cell.create("Which answer?"),
+          answers: store.array.create([]),
+        }),
+      ),
+    )
+
+    expect(() => choice.bind(store, ref)).toThrow(TypeError)
+  })
 })
 
 test("new snapshots get distinct IDs and ignore caller-supplied identity and type", () => {

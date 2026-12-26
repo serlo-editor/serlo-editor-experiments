@@ -1,7 +1,8 @@
-import { expect, test } from "bun:test"
+import { expect, expectTypeOf, test } from "bun:test"
 
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
+import { describeWithStores } from "@editor/test-utils"
 import { useTestDom } from "@editor/test-utils/dom"
 import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 import { flushSync } from "react-dom"
@@ -23,6 +24,38 @@ const answersSchema = record(MultipleChoice.answer)
 const feedbacksSchema = record(MultipleChoice.feedback)
 
 useTestDom()
+
+describeWithStores("the bound multiple-choice model", (getStore) => {
+  test("visible options stay current without changing the saved shape", () => {
+    const editor = new Editor({
+      store: getStore(),
+      schema: MultipleChoice,
+      answersSchema,
+      feedbacksSchema,
+      initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
+    })
+
+    try {
+      const unit = editor.content
+      expectTypeOf(unit.definition).toEqualTypeOf<typeof MultipleChoice>()
+      expectTypeOf(unit.visibleOptions).returns.toEqualTypeOf<
+        SnapshotOf<typeof MultipleChoice>["options"][number][]
+      >()
+      expect(unit.definition).toBe(MultipleChoice)
+      expect(unit.visibleOptions().map(({ id }) => id)).toEqual(["red", "green", "blue"])
+      expect(unit.snapshot()).toEqual(content)
+
+      const draft = unit.options.children().find((option) => option.id.get() === "draft")
+      if (!draft) throw new Error("Missing draft option")
+      draft.text.set("Gelb")
+      draft.id.set("yellow")
+
+      expect(unit.visibleOptions().map(({ id }) => id)).toEqual(["red", "green", "blue", "yellow"])
+    } finally {
+      editor.dispose()
+    }
+  })
+})
 
 test("checkbox input saves selected IDs, including when the last selection is cleared", () => {
   const editor = new Editor({
@@ -82,6 +115,7 @@ test.each([
     },
   },
   { selected: ["draft", "deleted"], result: { kind: "noAnswer" } },
+  { selected: [], result: { kind: "noAnswer" } },
 ])("evaluates the set of visible option IDs: $selected", ({ selected, result }) => {
   expect(inspectExercise(MultipleChoice, { unit: content, answer: { selected } })).toEqual(result)
 })
@@ -119,6 +153,7 @@ test("checking an incorrect selection reveals feedback without changing the save
     expect(host.textContent).toContain("Falsch")
     expect(host.textContent).toContain("🐸 Das stimmt leider noch nicht ganz.")
     expect(editor.snapshot().answers).toEqual(answers)
+    expect(editor.snapshot().feedbacks).toEqual({})
   } finally {
     root.unmount()
     editor.dispose()

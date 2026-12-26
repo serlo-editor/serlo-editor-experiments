@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test"
+import { expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
@@ -11,13 +11,8 @@ const choice = taggedObject({ type: "choice", fields: { response: string() } })
 const toggle = taggedObject({ type: "toggle", fields: {} })
 
 describeWithStores("tagged objects", (getStore) => {
-  let value: StoredValueOf<typeof choice>
-
-  beforeEach(() => {
-    value = openRoot(getStore(), choice, { type: "choice", response: "First" })
-  })
-
   test("reads the discriminator and snapshots edits to fields", () => {
+    const value = openRoot(getStore(), choice, { type: "choice", response: "First" })
     expect(value.type).toBe("choice")
 
     value.response.set("Updated")
@@ -33,8 +28,27 @@ describeWithStores("tagged objects", (getStore) => {
         definition.is(value),
     },
   ])("$api recognizes matching discriminators and rejects different ones", ({ matches }) => {
+    const value = openRoot(getStore(), choice, { type: "choice", response: "First" })
     expect(matches(choice, value)).toBe(true)
     expect(matches(toggle, value)).toBe(false)
+  })
+
+  test.each([
+    { label: "missing", type: undefined },
+    { label: "non-string", type: 42 },
+    { label: "wrong", type: "toggle" },
+  ])("rejects a $label tag on direct binding", ({ type }) => {
+    const store = getStore()
+    const ref = store.transact(() =>
+      store.root.getOrCreate(() =>
+        store.map.create({
+          ...(type === undefined ? {} : { type: store.cell.create(type) }),
+          response: store.cell.create("First"),
+        }),
+      ),
+    )
+
+    expect(() => choice.bind(store, ref)).toThrow(TypeError)
   })
 })
 

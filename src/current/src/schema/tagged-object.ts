@@ -1,21 +1,25 @@
 import { isObject } from "@editor/utils"
 
-import { object, type ObjectSnapshot, type ObjectFields, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
-import type { Schema, SnapshotOf } from "./types.ts"
+import {
+  bindFields,
+  createFields,
+  defaultFields,
+  installFieldGetters,
+  readMapCell,
+  rejectReservedFields,
+  snapshotFields,
+} from "./map-fields.ts"
+import type { ObjectSnapshot, ObjectFields, StoredFields } from "./object.ts"
+import type { Schema } from "./types.ts"
 
 export type TaggedSnapshot<Type extends string, Fields extends ObjectFields> = {
   readonly type: Type
 } & ObjectSnapshot<Fields>
 
-// TODO: Can this type be simplified?
 export type StoredTaggedObject<
   Type extends string = string,
   Fields extends ObjectFields = {},
-> = Omit<StoredObject<Fields>, "snapshot"> & {
-  readonly type: Type
-  snapshot(): TaggedSnapshot<Type, Fields>
-}
+> = StoredFields<Fields> & { readonly type: Type; snapshot(): TaggedSnapshot<Type, Fields> }
 
 export interface TaggedObjectDefinition<
   Type extends string = string,
@@ -35,30 +39,45 @@ export function isTaggedObject<Type extends string, Fields extends ObjectFields>
 
 export function taggedObject<const Type extends string, Fields extends ObjectFields>({
   type,
-  fields,
+  fields: declaredFields,
 }: {
   type: Type
   fields: Fields & { type?: never; snapshot?: never }
 }): TaggedObjectDefinition<Type, Fields> {
-  if (type.length === 0) throw new TypeError("Expected object type.")
+  if (typeof type !== "string" || type.length === 0) throw new TypeError("Expected object type.")
 
-  const contentSchema = object(fields)
-  const storageSchema = object({ ...fields, type: string() })
+  rejectReservedFields(declaredFields, ["snapshot", "type"])
+  const fields: Fields = declaredFields
 
   return {
     type,
     is: (value): value is StoredTaggedObject<Type, Fields> => value.type === type,
-    defaultValue: () => ({ type, ...contentSchema.defaultValue() }),
+    defaultValue: () => ({ ...defaultFields(fields), type }),
 
     create(store, snapshot) {
-      // TODO: Find a way to avoid this cast.
-      return storageSchema.create(store, snapshot as SnapshotOf<typeof storageSchema>)
+      requireTag(type, isObject(snapshot) && Object.hasOwn(snapshot, "type") && snapshot.type)
+      return store.map.create({
+        ...createFields(store, fields, snapshot),
+        type: store.cell.create(type),
+      })
     },
     bind(store, ref) {
-      const content = contentSchema.bind(store, ref)
-      // Capture before replacing snapshot, or the tagged method would recurse.
-      const snapshot = content.snapshot
-      return Object.assign(content, { type, snapshot: () => ({ type, ...snapshot() }) })
+      requireTag(type, readMapCell(store, ref, "type"))
+      const read = bindFields(store, ref, fields)
+      return installFieldGetters(
+        {
+          get type() {
+            return type
+          },
+          snapshot: () => ({ ...snapshotFields(fields, read), type }),
+        },
+        fields,
+        read,
+      )
     },
   }
+}
+
+export function requireTag(type: string, actual: unknown) {
+  if (actual !== type) throw new TypeError(`Expected object type: ${type}.`)
 }

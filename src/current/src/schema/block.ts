@@ -2,9 +2,10 @@ import type { DocumentStore, NodeRefs } from "@editor/store"
 import { isObject } from "@editor/utils"
 import type { ReactNode } from "react"
 
-import { object, type ObjectFields, type ObjectSnapshot, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
-import { taggedObject } from "./tagged-object.ts"
+import { BlockModel, validateBlockModel, type BlockModelClass } from "./block-model.ts"
+import { bindFields, createFields, defaultFields, readMapCell } from "./map-fields.ts"
+import type { ObjectFields, ObjectSnapshot, StoredFields } from "./object.ts"
+import { requireTag } from "./tagged-object.ts"
 import type { Schema } from "./types.ts"
 
 export type BlockSnapshot<Type extends string, Fields extends ObjectFields> = {
@@ -16,7 +17,7 @@ export type StoredBlock<
   Type extends string,
   Fields extends ObjectFields,
   Definition extends BlockDefinition<Type, Fields> = BlockDefinition<Type, Fields>,
-> = Omit<StoredObject<Fields>, "snapshot"> & {
+> = StoredFields<Fields> & {
   readonly id: string
   readonly type: Type
   readonly definition: Definition
@@ -26,20 +27,21 @@ export type StoredBlock<
 export interface BlockDefinition<
   Type extends string = string,
   Fields extends ObjectFields = {},
-> extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields>, "map"> {
+  API = {},
+> extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields> & API, "map"> {
   readonly type: Type
   readonly fields: Fields
   /** Narrows values within a family whose tags uniquely identify their variants. */
-  is(value: StoredBlock<string, {}>): value is StoredBlock<Type, Fields, this>
+  is(value: StoredBlock<string, {}>): value is StoredBlock<Type, Fields, this> & API
   /** Bind as a method so the stored value retains this definition. */
   bind<Refs extends NodeRefs>(
     this: this,
     store: DocumentStore<Refs>,
     ref: Refs["map"],
-  ): StoredBlock<Type, Fields, this>
+  ): StoredBlock<Type, Fields, this> & API
   /** Builds a detached snapshot with fresh identity; create(store, snapshot) preserves IDs. */
   createSnapshot(fields: ObjectSnapshot<Fields>): BlockSnapshot<Type, Fields>
-  render(props: { value: StoredBlock<Type, Fields>; review?: boolean | undefined }): ReactNode
+  render(props: { value: StoredBlock<Type, Fields> & API; review?: boolean | undefined }): ReactNode
 }
 
 /** Object schema with immutable identity, discriminator, and local renderer metadata. */
@@ -52,54 +54,51 @@ export function block<const Type extends string, Fields extends ObjectFields>({
   fields: Fields & { id?: never; type?: never; snapshot?: never }
   render: BlockDefinition<Type, Fields>["render"]
 }): BlockDefinition<Type, Fields> {
-  if (type.length === 0) throw new TypeError("Expected block type.")
-  for (const key of ["id", "type", "definition"]) {
-    if (Object.hasOwn(fields, key)) throw new TypeError(`Reserved block field: ${key}.`)
-  }
+  return blockFromModel(BlockModel<Type, Fields>(type, fields), render)
+}
 
-  const contentSchema = object<Fields>(fields)
-  const storageSchema = taggedObject<Type, Fields>({ type, fields: { ...fields, id: string() } })
-  const definition: BlockDefinition<Type, Fields> = {
+export function blockFromModel<Type extends string, Fields extends ObjectFields, API>(
+  Model: BlockModelClass<Type, Fields, API>,
+  render: BlockDefinition<Type, Fields, API>["render"],
+): BlockDefinition<Type, Fields, API> {
+  validateBlockModel(Model)
+  const { type, fields } = Model
+  const definition: BlockDefinition<Type, Fields, API> = {
     type,
     fields,
     render,
-    is(value): value is StoredBlock<Type, Fields, typeof definition> {
-      return storageSchema.is(value)
+    is(value): value is StoredBlock<Type, Fields, typeof definition> & API {
+      return value.type === type
     },
-
     defaultValue() {
-      return definition.createSnapshot(contentSchema.defaultValue())
+      return definition.createSnapshot(defaultFields(fields))
     },
-
     createSnapshot(content) {
       return { ...structuredClone(content), id: crypto.randomUUID(), type }
     },
-
     create(store, snapshot) {
       if (!isObject(snapshot)) throw new TypeError("Expected block snapshot.")
-      if (!Object.hasOwn(snapshot, "id") || typeof snapshot.id !== "string" || !snapshot.id) {
-        throw new TypeError("Expected block ID.")
-      }
-      if (!Object.hasOwn(snapshot, "type") || snapshot.type !== type) {
-        throw new TypeError(`Expected block type: ${type}.`)
-      }
-      return storageSchema.create(store, snapshot)
-    },
-
-    bind(store, ref) {
-      const idRef = store.map.getField(ref, "id")
-      const id = idRef === undefined ? undefined : store.cell.get(idRef)
-      if (typeof id !== "string" || !id) throw new TypeError("Expected block ID.")
-      const tagged = storageSchema.bind(store, ref)
-      const content = contentSchema.bind(store, ref)
-      const snapshot = content.snapshot
-      return Object.assign(content, {
-        id,
-        type: tagged.type,
-        definition: this,
-        snapshot: () => ({ id, type: tagged.type, ...snapshot() }),
+      const id = requireId(Object.hasOwn(snapshot, "id") && snapshot.id)
+      requireTag(type, Object.hasOwn(snapshot, "type") && snapshot.type)
+      return store.map.create({
+        ...createFields(store, fields, snapshot),
+        id: store.cell.create(id),
+        type: store.cell.create(type),
       })
+    },
+    bind(store, ref) {
+      const id = requireId(readMapCell(store, ref, "id"))
+      requireTag(type, readMapCell(store, ref, "type"))
+      const read = bindFields(store, ref, fields)
+      // The constructor exposes the exact receiver as definition, including decorations.
+      return new Model({ definition: this, id, read }) as StoredBlock<Type, Fields, typeof this> &
+        API
     },
   }
   return definition
+}
+
+function requireId(id: unknown): string {
+  if (typeof id !== "string" || id.length === 0) throw new TypeError("Expected block ID.")
+  return id
 }

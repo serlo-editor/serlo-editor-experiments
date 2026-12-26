@@ -1,23 +1,30 @@
 import { useEditor, EditorMode, type Editor } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
-import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
+import { BlockModel, type BlockModelClass } from "./block-model.ts"
+import {
+  blockFromModel,
+  type BlockDefinition,
+  type BlockSnapshot,
+  type StoredBlock,
+} from "./block.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import {
   isTaggedObject,
   taggedObject,
   type StoredTaggedObject,
+  type TaggedObjectDefinition,
   type TaggedSnapshot,
 } from "./tagged-object.ts"
 
 type ExerciseRenderProps<
   UnitType extends string,
-  UnitFields extends ObjectFields,
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
   Result,
+  Unit,
 > = {
-  unit: StoredBlock<UnitType, UnitFields>
+  unit: Unit
   answer?: TaggedSnapshot<UnitType, AnswerFields> | undefined
   feedback?: StoredTaggedObject<UnitType, FeedbackFields> | undefined
   automaticFeedback?: Result | undefined
@@ -44,13 +51,59 @@ type ResponseInspection<Result> =
   | { kind: "answeredWithoutEvaluation" }
   | { kind: "evaluable"; evaluate: () => Result }
 
-export type StoredExercise = StoredBlock<string, {}> & {
-  readonly definition: Pick<ReturnType<typeof exercise>, "inspect" | "supportsEvaluation">
+type ExerciseInspection<Result> = {
+  readonly supportsEvaluation: boolean
+  inspect(
+    value: StoredBlock<string, {}>,
+    editor: Pick<Editor, "answers">,
+  ): ResponseInspection<Result>
 }
 
+export type StoredExercise = StoredBlock<string, {}> & {
+  readonly definition: ExerciseInspection<unknown>
+}
+
+type ExerciseViewProps<Value> = {
+  value: Value
+  /** Display the learner response read-only with any available automatic feedback. */
+  review?: boolean | undefined
+}
+
+export interface ExerciseDefinition<
+  Type extends string,
+  Fields extends ObjectFields,
+  AnswerFields extends ObjectFields,
+  FeedbackFields extends ObjectFields,
+  Result,
+  API = {},
+>
+  extends BlockDefinition<Type, Fields, API>, ExerciseInspection<Result> {
+  readonly answer: TaggedObjectDefinition<Type, AnswerFields>
+  readonly feedback: TaggedObjectDefinition<Type, FeedbackFields>
+  render(props: ExerciseViewProps<StoredBlock<Type, Fields, this> & API>): ReactNode
+}
+
+type UnitDeclaration = { readonly type: string; readonly fields: ObjectFields }
+type UnitAPI<Unit extends UnitDeclaration> = Unit extends { readonly prototype: infer Instance }
+  ? Omit<Instance, keyof StoredBlock<Unit["type"], Unit["fields"]>>
+  : {}
+
+type DefinitionFor<
+  Unit extends UnitDeclaration,
+  Answer extends ObjectFields,
+  Feedback extends ObjectFields,
+  Result,
+> = ExerciseDefinition<Unit["type"], Unit["fields"], Answer, Feedback, Result, UnitAPI<Unit>>
+
+type LiveUnitFor<
+  Unit extends UnitDeclaration,
+  Answer extends ObjectFields,
+  Feedback extends ObjectFields,
+  Result,
+> = ReturnType<DefinitionFor<Unit, Answer, Feedback, Result>["bind"]>
+
 export function exercise<
-  const UnitType extends string,
-  UnitFields extends ObjectFields,
+  const Unit extends UnitDeclaration,
   AnswerFields extends ObjectFields,
   FeedbackFields extends ObjectFields,
   Result = never,
@@ -62,42 +115,50 @@ export function exercise<
   prepareEvaluation,
   render,
 }: {
-  unit: { type: UnitType; fields: UnitFields }
+  unit: Unit & ({ readonly prototype?: never } | BlockModelClass<Unit["type"], Unit["fields"]>)
   answer: { fields: AnswerFields }
   feedback: { fields: FeedbackFields }
   hasAnswer: (
-    unit: BlockSnapshot<UnitType, UnitFields>,
-    answer: TaggedSnapshot<UnitType, AnswerFields>,
+    unit: BlockSnapshot<Unit["type"], Unit["fields"]>,
+    answer: TaggedSnapshot<Unit["type"], AnswerFields>,
   ) => boolean
   /** If the response is ready, return a pure calculation of its automatic feedback. */
   prepareEvaluation?: (
-    unit: BlockSnapshot<UnitType, UnitFields>,
-    answer: TaggedSnapshot<UnitType, AnswerFields>,
+    unit: BlockSnapshot<Unit["type"], Unit["fields"]>,
+    answer: TaggedSnapshot<Unit["type"], AnswerFields>,
   ) => (() => Result) | undefined
   render: (
-    props: ExerciseRenderProps<UnitType, UnitFields, AnswerFields, FeedbackFields, Result>,
+    props: ExerciseRenderProps<
+      Unit["type"],
+      AnswerFields,
+      FeedbackFields,
+      Result,
+      LiveUnitFor<Unit, AnswerFields, FeedbackFields, Result>
+    >,
   ) => ReactNode
-}) {
-  const answerSchema = taggedObject({ ...answer, type: unit.type })
-  const feedbackSchema = taggedObject({ ...feedback, type: unit.type })
-  const unitBlock = block({ ...unit, render: ExerciseView })
-  // Preserve the definition that block.bind() puts on every bound value.
-  return Object.assign(unitBlock, {
+}): DefinitionFor<Unit, AnswerFields, FeedbackFields, Result> {
+  type UnitType = Unit["type"]
+  type UnitFields = Unit["fields"]
+  type LiveUnit = LiveUnitFor<Unit, AnswerFields, FeedbackFields, Result>
+  const type: UnitType = unit.type
+  const fields: UnitFields = unit.fields
+  const Model = typeof unit === "function" ? unit : BlockModel(type, fields)
+  const answerSchema = taggedObject({ ...answer, type })
+  const feedbackSchema = taggedObject({ ...feedback, type })
+  // The chosen constructor supplies UnitAPI; a declaration has no extra members.
+  const unitBlock = blockFromModel(
+    Model as BlockModelClass<UnitType, UnitFields, UnitAPI<Unit>>,
+    ExerciseView,
+  )
+  const definition = Object.assign(unitBlock, {
     answer: answerSchema,
     feedback: feedbackSchema,
-    render: ExerciseView,
     supportsEvaluation: prepareEvaluation !== undefined,
     inspect,
   })
+  return definition
 
-  function ExerciseView({
-    value,
-    review = false,
-  }: {
-    value: StoredBlock<UnitType, UnitFields>
-    /** Display the learner response read-only with any available automatic feedback. */
-    review?: boolean
-  }) {
+  function ExerciseView({ value, review = false }: ExerciseViewProps<LiveUnit>) {
     const editor = useEditor()
     const { mode, answers, feedbacks } = editor
     if (mode === EditorMode.EditingContent) return createElement(render, { unit: value, mode })
@@ -110,7 +171,7 @@ export function exercise<
         mode,
         answer,
         setAnswer(fields) {
-          if (editor.mode === mode) answers.set(id, { ...fields, type: unit.type })
+          if (editor.mode === mode) answers.set(id, { ...fields, type })
         },
       })
     }
@@ -124,7 +185,7 @@ export function exercise<
         ...props,
         mode,
         setFeedback(fields) {
-          if (editor.mode === mode) feedbacks.set(id, { ...fields, type: unit.type })
+          if (editor.mode === mode) feedbacks.set(id, { ...fields, type })
         },
       })
     }
@@ -137,8 +198,8 @@ export function exercise<
     return inspectResponse(value.snapshot(), readAnswer(answers, value.id))
   }
 
-  function isUnit(value: StoredBlock<string, {}>): value is StoredBlock<UnitType, UnitFields> {
-    return value.definition === unitBlock
+  function isUnit(value: StoredBlock<string, {}>): value is LiveUnit {
+    return value.definition === definition
   }
 
   function inspectResponse(

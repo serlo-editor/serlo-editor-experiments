@@ -1,6 +1,17 @@
+import {
+  bindFields,
+  createFields,
+  defaultFields,
+  installFieldGetters,
+  rejectReservedFields,
+  snapshotFields,
+} from "./map-fields.ts"
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 
-export type StoredObject<Schemas extends ObjectFields> = StoredValue<ObjectSnapshot<Schemas>> & {
+export type StoredObject<Schemas extends ObjectFields> = StoredValue<ObjectSnapshot<Schemas>> &
+  StoredFields<Schemas>
+
+export type StoredFields<Schemas extends ObjectFields> = {
   readonly [Key in keyof Schemas]: StoredValueOf<Schemas[Key]>
 }
 
@@ -13,44 +24,14 @@ export type ObjectSnapshot<Schemas extends ObjectFields> = {
 export function object<Schemas extends ObjectFields>(
   schemas: Schemas & { snapshot?: never },
 ): Schema<ObjectSnapshot<Schemas>, StoredObject<Schemas>, "map"> {
+  rejectReservedFields(schemas, ["snapshot"])
+  const fields: Schemas = schemas
   return {
-    defaultValue() {
-      return Object.fromEntries(
-        Object.entries(schemas).map(([key, schema]) => [key, schema.defaultValue()]),
-      ) as ObjectSnapshot<Schemas>
-    },
-
-    create(store, snapshot) {
-      const fields = Object.fromEntries(
-        Object.entries(schemas).map(([key, schema]) => {
-          const value = snapshot[key as keyof typeof snapshot]
-          return [key, schema.create(store, value)]
-        }),
-      )
-      return store.map.create(fields)
-    },
-
+    defaultValue: () => defaultFields(fields),
+    create: (store, snapshot) => store.map.create(createFields(store, fields, snapshot)),
     bind(store, ref) {
-      const child = (key: string) => {
-        const childSchema = schemas[key]
-        // TODO: Test this case
-        if (childSchema === undefined) throw new TypeError(`Unknown field: ${key}.`)
-        const childRef = store.map.getField(ref, key)
-        if (childRef === undefined) throw new TypeError(`Missing required field: ${key}.`)
-        return childSchema.bind(store, childRef)
-      }
-
-      return Object.defineProperties(
-        {
-          snapshot() {
-            return Object.fromEntries(
-              Object.keys(schemas).map((key) => [key, child(key).snapshot()]),
-            ) as ObjectSnapshot<Schemas>
-          },
-        },
-        // Non-enumerable getters avoid reading removed fields during React prop inspection.
-        Object.fromEntries(Object.keys(schemas).map((key) => [key, { get: () => child(key) }])),
-      ) as StoredObject<Schemas>
+      const read = bindFields(store, ref, fields)
+      return installFieldGetters({ snapshot: () => snapshotFields(fields, read) }, fields, read)
     },
   }
 }
