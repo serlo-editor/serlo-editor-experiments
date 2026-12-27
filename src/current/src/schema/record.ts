@@ -1,4 +1,5 @@
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
+import { toSnapshot } from "./utils.ts"
 
 export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue<
   Readonly<Record<string, SnapshotOf<ChildSchema>>>
@@ -47,7 +48,7 @@ export function record<ChildSchema extends AnySchema>(
           return Object.fromEntries(
             Object.entries(store.map.get(ref)).map(([key, childRef]) => [
               key,
-              childSchema.bind(store, childRef).snapshot(),
+              toSnapshot(childSchema.bind(store, childRef)),
             ]),
           )
         },

@@ -1,6 +1,6 @@
 import { isObject, type JSONValue } from "@editor/utils"
 
-import type { StoredValue } from "./types"
+import type { StoredValue } from "./types.ts"
 
 export function toSnapshot<Snapshot extends JSONValue>(
   value: StoredValue<Snapshot> | Snapshot,

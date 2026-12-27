@@ -1,6 +1,6 @@
 import type { JSONValue } from "@editor/utils"
 
-import type { AnySchema, Schema, StoredValue } from "./types"
+import type { AnySchema, Schema, StoredValue } from "./types.ts"
 
 export function immutable<Snapshot extends JSONValue>(
   schema: Schema<Snapshot, StoredValue<Snapshot>>,

@@ -1,9 +1,8 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { openRoot } from "./open-root.ts"
-import { boolean, count, string } from "./primitives.ts"
+import { boolean, count, literal, openRoot, string } from "./index.ts"
 
 describeWithStores("primitive schemas", (getStore) => {
   test("reads and edits string documents", () => {
@@ -48,6 +47,27 @@ describeWithStores("primitive schemas", (getStore) => {
       expect(root.get()).toBe(2)
     })
   }
+})
+
+describe("literal", () => {
+  describeWithStores("binding", (getStore) => {
+    test("binds a literal as its fixed value", () => {
+      const schema = literal("choice")
+
+      expect(openRoot(getStore(), schema, schema.defaultValue())).toBe("choice")
+    })
+
+    test("rejects stored values that do not match the literal", () => {
+      const store = getStore()
+      const ref = store.root.getOrCreate(() => store.cell.create("toggle"))
+
+      expect(() => literal("choice").bind(store, ref)).toThrow(TypeError)
+    })
+  })
+
+  test.each([NaN, Infinity, -Infinity])("rejects non-finite numeric literal %s", (value) => {
+    expect(() => literal(value)).toThrow(TypeError)
+  })
 })
 
 test("primitive defaults are an empty string and false", () => {
