@@ -1,6 +1,6 @@
 import type { JSONValue } from "@editor/utils"
 
-import type { AnySchema, Schema, StoredValue } from "./types.ts"
+import type { Schema, StoredValue } from "./types.ts"
 
 export function immutable<Snapshot extends JSONValue>(
   schema: Schema<Snapshot, StoredValue<Snapshot>>,
@@ -8,9 +8,9 @@ export function immutable<Snapshot extends JSONValue>(
   return { ...schema, bind: (store, ref) => schema.bind(store, ref).snapshot() }
 }
 
-export function withMetadata<S extends AnySchema, M extends Record<string, unknown>>(
-  schema: S,
+export function withMetadata<T extends object, M extends Record<string, unknown>>(
+  target: T,
   metadata: M,
-): S & M {
-  return Object.assign(schema, metadata)
+): T & M {
+  return Object.assign(target, metadata)
 }

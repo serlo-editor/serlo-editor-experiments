@@ -11,6 +11,17 @@ export function literal<Value extends Primitive>(value: Value) {
   return immutable(primitive("literal", (v): v is Value => v === value, value))
 }
 
+export function identifier() {
+  return immutable(
+    primitive(
+      "identifier",
+      isString,
+      () => crypto.randomUUID(),
+      (id) => id.length > 0,
+    ),
+  )
+}
+
 export function string(defaultValue: string | (() => string) = "") {
   return primitive("string", isString, defaultValue)
 }

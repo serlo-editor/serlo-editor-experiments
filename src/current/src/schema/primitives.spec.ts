@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { boolean, count, literal, openRoot, string } from "./index.ts"
+import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
 
 describeWithStores("primitive schemas", (getStore) => {
   test("reads and edits string documents", () => {
@@ -67,6 +67,31 @@ describe("literal", () => {
 
   test.each([NaN, Infinity, -Infinity])("rejects non-finite numeric literal %s", (value) => {
     expect(() => literal(value)).toThrow(TypeError)
+  })
+})
+
+describe("identifier", () => {
+  describeWithStores("binding", (getStore) => {
+    test("binds a supplied ID as a plain string", () => {
+      expect(openRoot(getStore(), identifier(), "saved-id")).toBe("saved-id")
+    })
+
+    test("rejects an empty ID on creation and binding", () => {
+      const store = getStore()
+      const schema = identifier()
+      const ref = store.root.getOrCreate(() => store.cell.create(""))
+
+      expect(() => schema.create(store, "")).toThrow(TypeError)
+      expect(() => schema.bind(store, ref)).toThrow(TypeError)
+    })
+  })
+
+  test("defaults are fresh, non-empty IDs", () => {
+    const schema = identifier()
+    const first = schema.defaultValue()
+
+    expect(first).not.toBe("")
+    expect(schema.defaultValue()).not.toBe(first)
   })
 })
 

@@ -2,8 +2,10 @@ import { useEditor, EditorMode, type Editor } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
 import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
+import { withMetadata } from "./combinators.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
+import type { SnapshotOf } from "./types.ts"
 
 type ExerciseRenderProps<
   UnitType extends string,
@@ -76,11 +78,10 @@ export function exercise<
   const answerSchema = taggedObject({ ...answer, type: unit.type })
   const feedbackSchema = taggedObject({ ...feedback, type: unit.type })
   const unitBlock = block({ ...unit, render: ExerciseView })
-  // Preserve the definition that block.bind() puts on every bound value.
-  return Object.assign(unitBlock, {
+
+  return withMetadata(unitBlock, {
     answer: answerSchema,
     feedback: feedbackSchema,
-    render: ExerciseView,
     supportsEvaluation: prepareEvaluation !== undefined,
     inspect,
   })
@@ -137,8 +138,8 @@ export function exercise<
   }
 
   function inspectResponse(
-    content: BlockSnapshot<UnitType, UnitFields>,
-    answer: TaggedSnapshot<UnitType, AnswerFields> | undefined,
+    content: SnapshotOf<typeof unitBlock>,
+    answer: SnapshotOf<typeof answerSchema> | undefined,
   ): ResponseInspection<Result> {
     if (answer === undefined || !hasAnswer(content, answer)) return { kind: "noAnswer" }
     const evaluate = prepareEvaluation?.(content, answer)
