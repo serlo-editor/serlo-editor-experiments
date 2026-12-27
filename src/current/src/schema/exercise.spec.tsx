@@ -7,102 +7,83 @@ import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import {
-  BlockView,
-  discriminatedUnion,
-  exercise,
-  openRoot,
-  record,
-  string,
-  type SnapshotOf,
-  type StoredValueOf,
-} from "./index.ts"
+import { arrangementAnswers, arrangementFeedbacks } from "../blocks/arrangement/responses.ts"
+import { FreeText } from "../blocks/free-text/FreeText.tsx"
+import { SingleChoice } from "../blocks/single-choice/SingleChoice.tsx"
+import { BlockView, openRoot, type SnapshotOf, type StoredValueOf } from "./index.ts"
 
-const question = exercise({
-  unit: { type: "question", fields: { question: string(), solution: string() } },
-  answer: { fields: { response: string() } },
-  feedback: { fields: { comment: string() } },
-  hasAnswer: (_unit, answer) => answer.response.trim() !== "",
-  prepareEvaluation: (unit, answer) => {
-    if (answer.response.trim().length !== unit.solution.length) return undefined
-    return () => (answer.response === unit.solution ? "Correct" : "Incorrect")
-  },
-  render: ({ unit, answer, feedback, automaticFeedback, setAnswer, setFeedback, mode }) => (
-    <>
-      {mode}: {unit.question.get()}
-      {answer && ` Answer: ${answer.response}`}
-      {feedback && ` Feedback: ${feedback.comment.get()}`}
-      {automaticFeedback && ` Automatic: ${automaticFeedback}`}
-      {setAnswer && <button onClick={() => setAnswer({ response: " " })}>Edit answer</button>}
-      {setFeedback && (
-        <button onClick={() => setFeedback({ comment: "Reviewed" })}>Edit feedback</button>
-      )}
-    </>
-  ),
-})
-const openQuestion = exercise({
-  unit: { type: "open-question", fields: {} },
-  answer: { fields: { response: string() } },
-  feedback: { fields: { comment: string() } },
-  hasAnswer: (_unit, answer) => answer.response.trim() !== "",
-  render: ({ answer, automaticFeedback }) => <>{automaticFeedback ?? answer?.response}</>,
-})
-const product: SnapshotOf<typeof question> = {
+const product = {
+  ...SingleChoice.defaultValue(),
   id: "product",
-  type: "question",
-  question: "6 × 7?",
-  solution: "42",
+  options: [{ id: "forty-two", text: "42", correct: true }],
 }
-const answersSchema = record(discriminatedUnion([question.answer, openQuestion.answer]))
-const feedbacksSchema = record(discriminatedUnion([question.feedback, openQuestion.feedback]))
-const submittedAnswer = { product: { type: "question", response: "42" } } satisfies SnapshotOf<
-  typeof answersSchema
->
-const teacherFeedback = { product: { type: "question", comment: "Reviewed" } } satisfies SnapshotOf<
-  typeof feedbacksSchema
->
+const withoutSolution = { ...product, options: [{ id: "forty-two", text: "42", correct: false }] }
+const submittedAnswer = {
+  product: { type: "single-choice", selected: "forty-two" },
+} satisfies SnapshotOf<typeof arrangementAnswers>
+const teacherFeedback = {
+  product: {
+    type: "single-choice",
+    comment: {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Reviewed" }] }],
+    },
+  },
+} satisfies SnapshotOf<typeof arrangementFeedbacks>
 
 useTestDom()
 
 describeWithStores("stored exercise definitions", (getStore) => {
   test("direct binding keeps the exercise definition", () => {
-    const value = openRoot(getStore(), question, product)
+    const value = openRoot(getStore(), SingleChoice, product)
 
-    expect(value.definition).toBe(question)
-    expectTypeOf<StoredValueOf<typeof question>["definition"]>().toEqualTypeOf<typeof question>()
+    expect(value.definition).toBe(SingleChoice)
+    expectTypeOf<StoredValueOf<typeof SingleChoice>["definition"]>().toEqualTypeOf<
+      typeof SingleChoice
+    >()
   })
 })
 
-const markupByMode = {
-  [EditorMode.EditingContent]: "editing-content: 6 × 7?",
-  [EditorMode.Answering]: "answering: 6 × 7? Answer: 42<button>Edit answer</button>",
-  [EditorMode.GivingFeedback]:
-    "giving-feedback: 6 × 7? Answer: 42 Feedback: Reviewed Automatic: Correct<button>Edit feedback</button>",
-  [EditorMode.ViewingFeedback]:
-    "viewing-feedback: 6 × 7? Answer: 42 Feedback: Reviewed Automatic: Correct",
-} satisfies Record<EditorMode, string>
-
-test.each(Object.values(EditorMode))(
-  "%s shows only permitted data and edits without creating learner records",
-  (mode) => {
-    const { html } = renderExercise(mode, { answers: submittedAnswer, feedbacks: teacherFeedback })
-    const { snapshot } = renderExercise(mode)
-
-    expect(html).toBe(markupByMode[mode])
-    expect(snapshot).toEqual({ content: product, answers: {}, feedbacks: {}, attempts: {} })
-  },
-)
-
-test("learner input is saved even before it counts as an answer", () => {
-  const editor = createEditor(EditorMode.Answering)
+test.each([
+  { mode: EditorMode.EditingContent, learnerChoice: false, editable: false, feedback: false },
+  { mode: EditorMode.Answering, learnerChoice: true, editable: true, feedback: false },
+  { mode: EditorMode.GivingFeedback, learnerChoice: true, editable: false, feedback: true },
+  { mode: EditorMode.ViewingFeedback, learnerChoice: true, editable: false, feedback: true },
+])("$mode renders only the permitted learner and feedback data", (scenario) => {
+  const { mode, learnerChoice, editable, feedback } = scenario
+  const editor = createEditor(mode, { answers: submittedAnswer, feedbacks: teacherFeedback })
+  const empty = createEditor(mode)
 
   try {
-    clickExerciseButton(editor, "Edit answer")
+    using page = mountExercise(editor)
+    const choice = page.host.querySelector<HTMLInputElement>('input[value="forty-two"]')
 
-    expect(question.inspect(editor.content, editor)).toEqual({ kind: "noAnswer" })
+    expect(choice !== null).toBe(learnerChoice)
+    expect(choice?.checked ?? false).toBe(learnerChoice)
+    expect(choice !== null && !choice.disabled).toBe(editable)
+    expect(page.host.textContent.includes("Reviewed")).toBe(feedback)
+    expect(page.host.textContent.includes("Genau richtig!")).toBe(feedback)
+
+    renderExerciseMarkup(empty)
+    expect(empty.snapshot()).toEqual({ content: product, answers: {}, feedbacks: {}, attempts: {} })
+  } finally {
+    editor.dispose()
+    empty.dispose()
+  }
+})
+
+test("learner input is saved even when it cannot be evaluated", () => {
+  const editor = createEditor(EditorMode.Answering, { content: withoutSolution })
+
+  try {
+    clickExerciseControl(editor, (host) => host.querySelector('input[type="radio"]'))
+
+    expect(SingleChoice.inspect(editor.content, editor)).toEqual({
+      kind: "answeredWithoutEvaluation",
+    })
     expect(editor.snapshot()).toEqual({
-      content: product,
-      answers: { product: { type: "question", response: " " } },
+      content: withoutSolution,
+      answers: submittedAnswer,
       feedbacks: {},
       attempts: {},
     })
@@ -115,12 +96,16 @@ test("teacher input stores only teacher feedback, not the automatic result", () 
   const editor = createEditor(EditorMode.GivingFeedback, { answers: submittedAnswer })
 
   try {
-    clickExerciseButton(editor, "Edit feedback")
+    clickExerciseControl(editor, (host) =>
+      Array.from(host.querySelectorAll("button")).find((button) =>
+        button.textContent.includes("Rückmeldung schreiben"),
+      ),
+    )
 
     expect(editor.snapshot()).toEqual({
       content: product,
       answers: submittedAnswer,
-      feedbacks: teacherFeedback,
+      feedbacks: { product: SingleChoice.feedback.defaultValue() },
       attempts: {},
     })
   } finally {
@@ -129,51 +114,64 @@ test("teacher input stores only teacher feedback, not the automatic result", () 
 })
 
 test("learner review shows derived feedback without exposing edits or saving the result", () => {
-  const { html, snapshot } = renderExercise(
-    EditorMode.Answering,
-    { answers: submittedAnswer },
-    true,
-  )
+  const editor = createEditor(EditorMode.Answering, { answers: submittedAnswer })
 
-  expect(html).toBe("answering: 6 × 7? Answer: 42 Automatic: Correct")
-  expect(snapshot).toEqual({
-    content: product,
-    answers: submittedAnswer,
-    feedbacks: {},
-    attempts: {},
-  })
+  try {
+    const host = document.createElement("div")
+    host.innerHTML = renderExerciseMarkup(editor, true)
+
+    expect(host.textContent).toContain("Genau richtig!")
+    expect(host.querySelector('input[type="radio"][disabled]:checked')).not.toBeNull()
+    expect(editor.snapshot()).toEqual({
+      content: product,
+      answers: submittedAnswer,
+      feedbacks: {},
+      attempts: {},
+    })
+  } finally {
+    editor.dispose()
+  }
 })
 
-test("an incomplete answer gets no automatic feedback", () => {
-  const { html } = renderExercise(EditorMode.ViewingFeedback, {
-    answers: { product: { type: "question", response: "4" } },
-  })
-
-  expect(html).toBe("viewing-feedback: 6 × 7? Answer: 4")
-})
-
-test("a meaningful answer without an evaluator has no automatic result", () => {
+test("a submitted response without an evaluator has no automatic result", () => {
   const editor = new Editor({
     mode: EditorMode.ViewingFeedback,
-    schema: openQuestion,
-    answersSchema,
-    feedbacksSchema,
+    schema: FreeText,
+    answersSchema: arrangementAnswers,
+    feedbacksSchema: arrangementFeedbacks,
     initialSnapshot: {
-      content: { id: "open", type: "open-question" },
-      answers: { open: { type: "open-question", response: "My explanation" } },
+      content: { ...FreeText.defaultValue(), id: "open", minLength: 0 },
+      answers: { open: { type: "free-text", value: "My explanation", submitted: true } },
       feedbacks: {},
       attempts: {},
     },
   })
 
   try {
-    expect(
-      renderToStaticMarkup(
-        <EditorContext.Provider value={editor}>
-          <BlockView value={editor.content} />
-        </EditorContext.Provider>,
-      ),
-    ).toBe("My explanation")
+    const html = renderToStaticMarkup(
+      <EditorContext.Provider value={editor}>
+        <BlockView value={editor.content} />
+      </EditorContext.Provider>,
+    )
+
+    expect(html).toContain("My explanation")
+    expect(FreeText.inspect(editor.content, editor)).toEqual({ kind: "answeredWithoutEvaluation" })
+  } finally {
+    editor.dispose()
+  }
+})
+
+test.each([
+  { label: "missing", answers: { other: submittedAnswer.product }, kind: "noAnswer" },
+  { label: "ready", answers: submittedAnswer, kind: "evaluable" },
+])("inspects the response by definition and stable ID without mounting ($label)", (scenario) => {
+  const editor = createEditor(EditorMode.EditingContent, { answers: scenario.answers })
+
+  try {
+    const response = SingleChoice.inspect(editor.content, editor)
+
+    expect(response.kind).toBe(scenario.kind)
+    if (response.kind === "evaluable") expect(response.evaluate().correct).toBe(true)
   } finally {
     editor.dispose()
   }
@@ -181,54 +179,16 @@ test("a meaningful answer without an evaluator has no automatic result", () => {
 
 test.each([
   {
-    label: "missing",
-    answers: { sum: { type: "question", response: "12" } } satisfies SnapshotOf<
-      typeof answersSchema
-    >,
-    kind: "noAnswer",
-    result: undefined,
-  },
-  {
-    label: "incomplete",
-    answers: { product: { type: "question", response: "4" } } satisfies SnapshotOf<
-      typeof answersSchema
-    >,
-    kind: "answeredWithoutEvaluation",
-    result: undefined,
-  },
-  { label: "ready", answers: submittedAnswer, kind: "evaluable", result: "Correct" },
-])(
-  "inspects the response by definition and stable ID without mounting ($label)",
-  ({ answers, kind, result }) => {
-    const editor = createEditor(EditorMode.EditingContent, { answers })
-
-    try {
-      const response = question.inspect(editor.content, editor)
-
-      expect(response.kind).toBe(kind)
-      expect(response.kind === "evaluable" ? response.evaluate() : undefined).toBe(result)
-    } finally {
-      editor.dispose()
-    }
-  },
-)
-
-test.each([
-  {
     record: "answer",
     mode: EditorMode.Answering,
-    records: { answers: { product: { type: "open-question", response: "42" } } },
+    records: { answers: { product: FreeText.answer.defaultValue() } },
   },
   {
     record: "feedback",
     mode: EditorMode.ViewingFeedback,
-    records: { feedbacks: { product: { type: "open-question", comment: "Incorrect" } } },
+    records: { feedbacks: { product: FreeText.feedback.defaultValue() } },
   },
-] satisfies {
-  record: string
-  mode: EditorMode
-  records: NonNullable<Parameters<typeof createEditor>[1]>
-}[])("rejects $record belonging to another exercise during rendering", ({ mode, records }) => {
+])("rejects $record belonging to another exercise during rendering", ({ mode, records }) => {
   const editor = createEditor(mode, records)
 
   try {
@@ -238,24 +198,11 @@ test.each([
   }
 })
 
-function renderExercise(
-  mode: EditorMode,
-  records?: Parameters<typeof createEditor>[1],
-  review = false,
-) {
-  const editor = createEditor(mode, records)
-  try {
-    return { html: renderExerciseMarkup(editor, review), snapshot: editor.snapshot() }
-  } finally {
-    editor.dispose()
-  }
-}
-
 function renderExerciseMarkup(editor: ReturnType<typeof createEditor>, review = false) {
   return renderToStaticMarkup(
     <EditorContext.Provider value={editor}>
       {review ? (
-        <question.render value={editor.content} review />
+        <SingleChoice.render value={editor.content} review />
       ) : (
         <BlockView value={editor.content} />
       )}
@@ -263,42 +210,46 @@ function renderExerciseMarkup(editor: ReturnType<typeof createEditor>, review = 
   )
 }
 
-function clickExerciseButton(editor: ReturnType<typeof createEditor>, label: string) {
+function clickExerciseControl(
+  editor: ReturnType<typeof createEditor>,
+  find: (host: HTMLElement) => HTMLElement | null | undefined,
+) {
+  using page = mountExercise(editor)
+  const control = find(page.host)
+  if (!control) throw new Error("Missing exercise control.")
+  flushSync(() => control.click())
+}
+
+function mountExercise(editor: ReturnType<typeof createEditor>) {
   const host = document.createElement("div")
   const root = createRoot(host)
-  try {
-    flushSync(() =>
-      root.render(
-        <EditorContext.Provider value={editor}>
-          <BlockView value={editor.content} />
-        </EditorContext.Provider>,
-      ),
-    )
-    const button = Array.from(host.querySelectorAll("button")).find(
-      (button) => button.textContent === label,
-    )
-    if (!button) throw new Error(`Missing button: ${label}`)
-    button.click()
-  } finally {
-    root.unmount()
-  }
+  flushSync(() =>
+    root.render(
+      <EditorContext.Provider value={editor}>
+        <BlockView value={editor.content} />
+      </EditorContext.Provider>,
+    ),
+  )
+  return { host, [Symbol.dispose]: () => root.unmount() }
 }
 
 function createEditor(
   mode: EditorMode,
   {
+    content = product,
     answers = {},
     feedbacks = {},
   }: {
-    answers?: SnapshotOf<typeof answersSchema>
-    feedbacks?: SnapshotOf<typeof feedbacksSchema>
+    content?: SnapshotOf<typeof SingleChoice>
+    answers?: SnapshotOf<typeof arrangementAnswers>
+    feedbacks?: SnapshotOf<typeof arrangementFeedbacks>
   } = {},
 ) {
   return new Editor({
     mode,
-    schema: question,
-    answersSchema,
-    feedbacksSchema,
-    initialSnapshot: { content: product, answers, feedbacks, attempts: {} },
+    schema: SingleChoice,
+    answersSchema: arrangementAnswers,
+    feedbacksSchema: arrangementFeedbacks,
+    initialSnapshot: { content, answers, feedbacks, attempts: {} },
   })
 }

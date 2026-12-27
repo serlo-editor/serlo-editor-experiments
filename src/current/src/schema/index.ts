@@ -6,7 +6,7 @@ export { richText } from "./rich-text.ts"
 export { block, type BlockDefinition, type StoredBlock } from "./block.ts"
 export { discriminatedUnion } from "./discriminated-union.ts"
 export { taggedObject } from "./tagged-object.ts"
-export { exercise, type StoredExercise } from "./exercise.tsx"
+export { exercise } from "./exercise.tsx"
 export { BlockView } from "./block-view.ts"
 export type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 
