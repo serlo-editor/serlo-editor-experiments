@@ -2,7 +2,7 @@ import type { DocumentStore, Ref } from "@editor/store"
 import { isObject } from "@editor/utils"
 import type { ReactNode } from "react"
 
-import { withMetadata } from "./combinators.ts"
+import { extend } from "./combinators.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import { identifier } from "./primitives.ts"
 import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
@@ -73,11 +73,11 @@ export function block<const Type extends string, Fields extends ObjectFields>({
       return schema.create(store, snapshot)
     },
     bind(store, ref) {
-      const value = schema.bind(store, ref)
+      const value = extend(schema, { definition: this }).bind(store, ref)
       // Validate identity on bind without forcing reads of the content fields.
       void value.id
       void value.type
-      return withMetadata(value, { definition: this })
+      return value
     },
   }
   return definition
