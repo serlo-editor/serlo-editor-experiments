@@ -1,5 +1,3 @@
-import { isObject } from "@editor/utils"
-
 import { object, type ObjectSnapshot, type ObjectFields, type StoredObject } from "./object.ts"
 import { string } from "./primitives.ts"
 import type { Schema, SnapshotOf } from "./types.ts"
@@ -24,13 +22,6 @@ export interface TaggedObjectDefinition<
   readonly type: Type
   /** Narrows values within a family whose tags uniquely identify their variants. */
   is(value: StoredTaggedObject): value is StoredTaggedObject<Type, Fields>
-}
-
-export function isTaggedObject<Type extends string, Fields extends ObjectFields>(
-  definition: TaggedObjectDefinition<Type, Fields>,
-  value: StoredTaggedObject,
-): value is StoredTaggedObject<Type, Fields> {
-  return isObject(value) && value.type === definition.type
 }
 
 export function taggedObject<const Type extends string, Fields extends ObjectFields>({

@@ -4,7 +4,7 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
-import { isTaggedObject, taggedObject } from "./tagged-object.ts"
+import { taggedObject } from "./tagged-object.ts"
 import type { StoredValueOf } from "./types.ts"
 
 const choice = taggedObject({ type: "choice", fields: { response: string() } })
@@ -25,16 +25,9 @@ describeWithStores("tagged objects", (getStore) => {
     expect(value.snapshot()).toEqual({ type: "choice", response: "Updated" })
   })
 
-  test.each([
-    { api: "isTaggedObject", matches: isTaggedObject },
-    {
-      api: ".is",
-      matches: (definition: typeof choice | typeof toggle, value: StoredValueOf<typeof choice>) =>
-        definition.is(value),
-    },
-  ])("$api recognizes matching discriminators and rejects different ones", ({ matches }) => {
-    expect(matches(choice, value)).toBe(true)
-    expect(matches(toggle, value)).toBe(false)
+  test("recognizes matching discriminators and rejects different ones", () => {
+    expect(choice.is(value)).toBe(true)
+    expect(toggle.is(value)).toBe(false)
   })
 })
 
