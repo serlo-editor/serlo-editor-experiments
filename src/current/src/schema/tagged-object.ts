@@ -33,7 +33,7 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
 }): TaggedObjectDefinition<Type, Fields> {
   if (type.length === 0) throw new TypeError("Expected object type.")
 
-  const contentSchema = object(fields)
+  const contentSchema = object<Fields>(fields)
   const storageSchema = object({ ...fields, type: string() })
 
   return {
