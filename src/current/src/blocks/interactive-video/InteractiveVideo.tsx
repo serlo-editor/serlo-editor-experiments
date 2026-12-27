@@ -55,10 +55,6 @@ function formatTime(seconds: number): string {
   return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`
 }
 
-export function orderedMarks(marks: readonly MarkSnapshot[]): MarkSnapshot[] {
-  return [...marks].sort((a, b) => a.time - b.time || a.child.id.localeCompare(b.child.id))
-}
-
 /** A successful check, not an entered response, completes automatically graded exercises. */
 export function completedMarker(child: Child, editor: Editor): boolean {
   if (child.type === "free-text") return child.definition.inspect(child, editor).kind !== "noAnswer"

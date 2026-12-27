@@ -59,26 +59,3 @@ export const firstVideo = {
     },
   ],
 } satisfies SnapshotOf<typeof InteractiveVideo>
-
-export const secondVideo = {
-  id: "video-two",
-  type: "interactive-video",
-  src: videoSource,
-  marks: [
-    {
-      title: "Zweites Video",
-      time: 2,
-      autoOpen: true,
-      required: true,
-      child: {
-        id: "video-two-required",
-        type: "single-choice",
-        task: prompt("Was kommt nach 2?"),
-        options: [
-          { id: "second-two", text: "2", correct: false },
-          { id: "second-three", text: "3", correct: true },
-        ],
-      },
-    },
-  ],
-} satisfies SnapshotOf<typeof InteractiveVideo>

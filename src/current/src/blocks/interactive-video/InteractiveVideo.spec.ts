@@ -6,13 +6,8 @@ import { FlatDocumentStore } from "@editor/store"
 import { checkPractice } from "../arrangement/interaction.ts"
 import { arrangementAnswers, arrangementFeedbacks } from "../arrangement/responses.ts"
 import { SingleElement } from "../single-element/SingleElement.tsx"
-import {
-  blockingMarker,
-  completedMarker,
-  InteractiveVideo,
-  orderedMarks,
-} from "./InteractiveVideo.tsx"
-import { firstVideo, secondVideo } from "./story-fixture.ts"
+import { blockingMarker, completedMarker, InteractiveVideo } from "./InteractiveVideo.tsx"
+import { firstVideo } from "./story-fixture.ts"
 import { youtubeVideoId } from "./VideoPlayer.tsx"
 
 function openVideo() {
@@ -36,13 +31,8 @@ function openVideo() {
   return { editor, children: element.marks.children().map((mark) => mark.child) }
 }
 
-test("ordered markers and earliest unfinished required marker gate seeks", () => {
+test("the earliest unfinished required marker gates seeks", () => {
   const marks = [...firstVideo.marks].reverse()
-  expect(orderedMarks(marks).map((mark) => mark.child.id)).toEqual([
-    "video-one-optional",
-    "video-one-required",
-    "video-one-free",
-  ])
   expect(blockingMarker(marks, new Set(), 3)).toBeUndefined()
   expect(blockingMarker(marks, new Set(), 4)?.child.id).toBe("video-one-required")
   expect(blockingMarker(marks, new Set(["video-one-required"]), 6)?.child.id).toBe("video-one-free")
@@ -95,8 +85,9 @@ test("video marker schema rejects nested video and worksheet children", () => {
     ]) {
       expect(() =>
         InteractiveVideo.create(store, {
-          ...secondVideo,
-          marks: [{ ...secondVideo.marks[0]!, child }],
+          ...firstVideo,
+          id: "outer-video",
+          marks: [{ title: "Nested child", time: 2, autoOpen: true, required: true, child }],
         } as never),
       ).toThrow(TypeError)
     }
