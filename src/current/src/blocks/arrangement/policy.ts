@@ -11,7 +11,7 @@ type Retries = number | "unlimited"
 
 const retryCount = count()
 
-const retries: Schema<Retries, StoredValue<Retries>, "cell"> = {
+const retries: Schema<Retries, StoredValue<Retries>> = {
   defaultValue: () => "unlimited",
   create(store, value) {
     return value === "unlimited" ? store.cell.create(value) : retryCount.create(store, value)
@@ -32,7 +32,7 @@ interface StoredPolicy extends StoredValue<Policy> {
   set(policy: Policy): void
 }
 
-export const arrangementPolicy: Schema<Policy, StoredPolicy, "map"> = {
+export const arrangementPolicy: Schema<Policy, StoredPolicy> = {
   ...variants,
   bind(store, ref) {
     return {

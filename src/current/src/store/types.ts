@@ -3,7 +3,7 @@ import type { Branded, JSONValue } from "@editor/utils"
 
 export type Ref = Branded<unknown, "Ref">
 
-export interface NodeRefs {
+interface NodeRefs {
   cell: Ref
   array: Ref
   map: Ref

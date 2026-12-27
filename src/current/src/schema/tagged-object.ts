@@ -18,7 +18,7 @@ export type StoredTaggedObject<
 export interface TaggedObjectDefinition<
   Type extends string = string,
   Fields extends ObjectFields = ObjectFields,
-> extends Schema<TaggedSnapshot<Type, Fields>, StoredTaggedObject<Type, Fields>, "map"> {
+> extends Schema<TaggedSnapshot<Type, Fields>, StoredTaggedObject<Type, Fields>> {
   readonly type: Type
   /** Narrows values within a family whose tags uniquely identify their variants. */
   is(value: StoredTaggedObject): value is StoredTaggedObject<Type, Fields>

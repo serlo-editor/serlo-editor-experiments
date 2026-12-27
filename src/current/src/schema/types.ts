@@ -1,4 +1,4 @@
-import type { NodeKind, NodeRefs, DocumentStore } from "@editor/store"
+import type { DocumentStore, Ref } from "@editor/store"
 import type { JSONValue } from "@editor/utils"
 
 /** Schema-bound access to stored data. Snapshot returns its current JSON representation. */
@@ -6,23 +6,19 @@ export interface StoredValue<Snapshot extends JSONValue = JSONValue> {
   snapshot(): Snapshot
 }
 
-export interface Schema<
-  Snapshot extends JSONValue,
-  BoundValue extends StoredValue<Snapshot>,
-  Kind extends NodeKind,
-> {
+export interface Schema<Snapshot extends JSONValue, BoundValue extends StoredValue<Snapshot>> {
   /** Builds a detached snapshot without creating stored nodes. */
   defaultValue(): Snapshot
 
-  create<Refs extends NodeRefs>(store: DocumentStore<Refs>, snapshot: Snapshot): Refs[Kind]
+  create(store: DocumentStore, snapshot: Snapshot): Ref
 
-  bind<Refs extends NodeRefs>(store: DocumentStore<Refs>, ref: Refs[Kind]): BoundValue
+  bind(store: DocumentStore, ref: Ref): BoundValue
 }
 
-export type AnySchema = Schema<any, any, NodeKind>
+export type AnySchema = Schema<any, any>
 
 export type SnapshotOf<ChildSchema> =
-  ChildSchema extends Schema<infer Snapshot, any, any> ? Snapshot : never
+  ChildSchema extends Schema<infer Snapshot, any> ? Snapshot : never
 
 export type StoredValueOf<ChildSchema> =
-  ChildSchema extends Schema<any, infer ChildValue, any> ? ChildValue : never
+  ChildSchema extends Schema<any, infer ChildValue> ? ChildValue : never

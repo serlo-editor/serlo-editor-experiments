@@ -5,7 +5,7 @@ export function discriminatedUnion<
   const Definitions extends readonly [TaggedObjectDefinition, ...TaggedObjectDefinition[]],
 >(
   definitions: Definitions,
-): Schema<SnapshotOf<Definitions[number]>, StoredValueOf<Definitions[number]>, "map"> & {
+): Schema<SnapshotOf<Definitions[number]>, StoredValueOf<Definitions[number]>> & {
   /** Narrows within a family whose tags uniquely identify their variants, not across families. */
   is(value: StoredTaggedObject): value is StoredValueOf<Definitions[number]>
 } {

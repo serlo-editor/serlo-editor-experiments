@@ -13,7 +13,7 @@ export interface StoredArray<ChildSchema extends AnySchema> extends StoredValue<
 export function array<ChildSchema extends AnySchema>(
   childSchema: ChildSchema,
   { defaultLength = 1 }: { defaultLength?: number } = {},
-): Schema<readonly SnapshotOf<ChildSchema>[], StoredArray<ChildSchema>, "array"> {
+): Schema<readonly SnapshotOf<ChildSchema>[], StoredArray<ChildSchema>> {
   if (!Number.isSafeInteger(defaultLength) || defaultLength < 0) {
     throw new RangeError("Expected a non-negative integer array default length.")
   }

@@ -16,7 +16,7 @@ interface WorksheetItems extends StoredValue<readonly ElementSnapshot[]> {
 }
 
 // Keep the public snapshot ordered without relocating live Yjs nodes on a move.
-export const worksheetItems: Schema<readonly ElementSnapshot[], WorksheetItems, "array"> = {
+export const worksheetItems: Schema<readonly ElementSnapshot[], WorksheetItems> = {
   defaultValue: () => [arrangementElement.defaultValue()],
 
   create(store, snapshot) {

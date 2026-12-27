@@ -30,7 +30,7 @@ function primitive<Value extends Primitive>(
   isValue: Guard<Value>,
   defaultValue: Value | (() => Value),
   validate?: (value: Value) => boolean,
-): Schema<Value, StoredPrimitive<Value>, "cell"> {
+): Schema<Value, StoredPrimitive<Value>> {
   const check = (value: unknown): Value => {
     if (!isValue(value) || (validate && !validate(value))) {
       throw new TypeError(`Expected ${expected} cell.`)

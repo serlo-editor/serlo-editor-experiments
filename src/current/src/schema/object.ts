@@ -12,7 +12,7 @@ export type ObjectSnapshot<Schemas extends ObjectFields> = {
 
 export function object<Schemas extends ObjectFields>(
   schemas: Schemas & { snapshot?: never },
-): Schema<ObjectSnapshot<Schemas>, StoredObject<Schemas>, "map"> {
+): Schema<ObjectSnapshot<Schemas>, StoredObject<Schemas>> {
   return {
     defaultValue() {
       return Object.fromEntries(

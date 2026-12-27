@@ -12,7 +12,7 @@ export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue
 /** Dynamic string keys sharing one child schema. */
 export function record<ChildSchema extends AnySchema>(
   childSchema: ChildSchema,
-): Schema<Readonly<Record<string, SnapshotOf<ChildSchema>>>, StoredRecord<ChildSchema>, "map"> {
+): Schema<Readonly<Record<string, SnapshotOf<ChildSchema>>>, StoredRecord<ChildSchema>> {
   return {
     defaultValue: () => ({}),
 

@@ -10,9 +10,7 @@ export interface StoredRichText extends StoredValue<RichTextJSON> {
 }
 
 /** Stores an editor ID in a cell; snapshots contain only ProseMirror JSON. */
-export function richText(
-  config: RichTextEditorConfig,
-): Schema<RichTextJSON, StoredRichText, "cell"> {
+export function richText(config: RichTextEditorConfig): Schema<RichTextJSON, StoredRichText> {
   return {
     defaultValue: () => ({
       type: "doc",

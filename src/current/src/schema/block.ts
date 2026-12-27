@@ -1,4 +1,4 @@
-import type { DocumentStore, NodeRefs } from "@editor/store"
+import type { DocumentStore, Ref } from "@editor/store"
 import { isObject } from "@editor/utils"
 import type { ReactNode } from "react"
 
@@ -26,17 +26,13 @@ export type StoredBlock<
 export interface BlockDefinition<
   Type extends string = string,
   Fields extends ObjectFields = {},
-> extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields>, "map"> {
+> extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields>> {
   readonly type: Type
   readonly fields: Fields
   /** Narrows values within a family whose tags uniquely identify their variants. */
   is(value: StoredBlock<string, {}>): value is StoredBlock<Type, Fields, this>
   /** Bind as a method so the stored value retains this definition. */
-  bind<Refs extends NodeRefs>(
-    this: this,
-    store: DocumentStore<Refs>,
-    ref: Refs["map"],
-  ): StoredBlock<Type, Fields, this>
+  bind(this: this, store: DocumentStore, ref: Ref): StoredBlock<Type, Fields, this>
   /** Builds a detached snapshot with fresh identity; create(store, snapshot) preserves IDs. */
   createSnapshot(fields: ObjectSnapshot<Fields>): BlockSnapshot<Type, Fields>
   render(props: { value: StoredBlock<Type, Fields>; review?: boolean | undefined }): ReactNode
