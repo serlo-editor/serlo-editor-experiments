@@ -1,7 +1,12 @@
 import { isBoolean, isString } from "@editor/utils"
 import type { Guard, Primitive } from "@editor/utils"
 
+import { immutable } from "./combinators.ts"
 import type { Schema, StoredValue } from "./types.ts"
+
+export function literal<Value extends Primitive>(value: Value) {
+  return immutable(primitive("literal", (v): v is Value => v === value, value))
+}
 
 export function string(defaultValue: string | (() => string) = "") {
   return primitive("string", isString, defaultValue)

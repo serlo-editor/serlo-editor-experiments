@@ -1,4 +1,5 @@
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
+import { toSnapshot } from "./utils.ts"
 
 export type StoredObject<Schemas extends ObjectFields> = StoredValue<ObjectSnapshot<Schemas>> & {
   readonly [Key in keyof Schemas]: StoredValueOf<Schemas[Key]>
@@ -44,7 +45,7 @@ export function object<Schemas extends ObjectFields>(
         {
           snapshot() {
             return Object.fromEntries(
-              Object.keys(schemas).map((key) => [key, child(key).snapshot()]),
+              Object.keys(schemas).map((key) => [key, toSnapshot(child(key))]),
             ) as ObjectSnapshot<Schemas>
           },
         },

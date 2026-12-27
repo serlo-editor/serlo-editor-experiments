@@ -1,5 +1,8 @@
+import { isObject } from "@editor/utils/index.ts"
+
+import { withMetadata } from "./combinators.ts"
 import { object, type ObjectSnapshot, type ObjectFields, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
+import { literal } from "./primitives.ts"
 import type { Schema, SnapshotOf } from "./types.ts"
 
 export type TaggedSnapshot<Type extends string, Fields extends ObjectFields> = {
@@ -29,27 +32,16 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
   fields,
 }: {
   type: Type
-  fields: Fields & { type?: never; snapshot?: never }
-}): TaggedObjectDefinition<Type, Fields> {
+  fields: Fields
+}) {
   if (type.length === 0) throw new TypeError("Expected object type.")
 
-  const contentSchema = object<Fields>(fields)
-  const storageSchema = object({ ...fields, type: string() })
+  const taggedObject = object({ ...fields, type: literal(type) })
+  type TaggedObject = SnapshotOf<typeof taggedObject>
 
-  return {
-    type,
-    is: (value): value is StoredTaggedObject<Type, Fields> => value.type === type,
-    defaultValue: () => ({ type, ...contentSchema.defaultValue() }),
-
-    create(store, snapshot) {
-      // TODO: Find a way to avoid this cast.
-      return storageSchema.create(store, snapshot as SnapshotOf<typeof storageSchema>)
+  return withMetadata(taggedObject, {
+    is(value: unknown): value is TaggedObject {
+      return isObject(value) && "type" in value && value.type === type
     },
-    bind(store, ref) {
-      const content = contentSchema.bind(store, ref)
-      // Capture before replacing snapshot, or the tagged method would recurse.
-      const snapshot = content.snapshot
-      return Object.assign(content, { type, snapshot: () => ({ type, ...snapshot() }) })
-    },
-  }
+  })
 }
