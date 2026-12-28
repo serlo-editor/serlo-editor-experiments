@@ -16,8 +16,8 @@ test("restoring an option does not displace the current single-choice solution",
     initialContent: SingleChoice.createSnapshot({
       task: SingleChoice.fields.task.defaultValue(),
       options: [
-        { id: "old", text: inlineText("Alte Lösung"), correct: true },
-        { id: "next", text: inlineText("Neue Lösung"), correct: false },
+        { id: "old", text: inlineText("Alte Lösung"), correct: true, feedback: "Gut!" },
+        { id: "next", text: inlineText("Neue Lösung"), correct: false, feedback: "" },
       ],
     }),
   })
@@ -28,7 +28,7 @@ test("restoring an option does not displace the current single-choice solution",
   page.clickButton("Rückgängig machen")
 
   expect(editor.content.snapshot().options).toEqual([
-    { id: "old", text: inlineText("Alte Lösung"), correct: false },
-    { id: "next", text: inlineText("Neue Lösung"), correct: true },
+    { id: "old", text: inlineText("Alte Lösung"), correct: false, feedback: "Gut!" },
+    { id: "next", text: inlineText("Neue Lösung"), correct: true, feedback: "" },
   ])
 })

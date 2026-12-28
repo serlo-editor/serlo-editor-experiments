@@ -16,11 +16,11 @@ import { BlockView, openRoot, type SnapshotOf, type StoredValueOf } from "./inde
 const product = {
   ...SingleChoice.defaultValue(),
   id: "product",
-  options: [{ id: "forty-two", text: inlineText("42"), correct: true }],
+  options: [{ id: "forty-two", text: inlineText("42"), correct: true, feedback: "" }],
 }
 const withoutSolution = {
   ...product,
-  options: [{ id: "forty-two", text: inlineText("42"), correct: false }],
+  options: [{ id: "forty-two", text: inlineText("42"), correct: false, feedback: "" }],
 }
 const submittedAnswer = {
   product: { type: "single-choice", selected: "forty-two" },

@@ -22,7 +22,7 @@ import {
 import { inlineText } from "./inline-text.ts"
 
 test("only exercises without a response get an example, which can be removed again", () => {
-  const options = [{ id: "one", text: inlineText("1"), correct: true }]
+  const options = [{ id: "one", text: inlineText("1"), correct: true, feedback: "" }]
   const answered = { ...SingleChoice.defaultValue(), id: "answered", options }
   const answers = { answered: { type: "single-choice", selected: "one" } } as const
   const feedbacks = { answered: SingleChoice.feedback.defaultValue() }
@@ -37,7 +37,7 @@ test("only exercises without a response get an example, which can be removed aga
           answered,
           { ...MultipleChoice.defaultValue(), options },
           { ...SingleChoice.defaultValue(), options },
-          { ...TextInput.defaultValue(), answers: ["Photosynthese"] },
+          { ...TextInput.defaultValue(), answers: [{ text: "Photosynthese", feedback: "" }] },
           { ...FreeText.defaultValue(), minLength: 100 },
           geography,
           duplicateLabels,

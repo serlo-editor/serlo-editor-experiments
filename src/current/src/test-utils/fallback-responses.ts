@@ -70,7 +70,7 @@ function exampleAnswer(exercise: StoredExerciseBlock) {
     case "single-choice":
       return { type, selected: unit.options[0]?.id ?? "" }
     case "text-input":
-      return { type, value: unit.answers[0] || "Beispielantwort" }
+      return { type, value: unit.answers[0]?.text || "Beispielantwort" }
     case "free-text":
       return {
         type,

@@ -74,3 +74,25 @@ testStory(story, "choice authors add inline code to an answer that learners see"
   await waitForText(view, '[aria-label="Lernvorschau"] fieldset label:first-of-type code', "a[0]")
   await expectElement(view, `${code}[aria-pressed="true"]`)
 })
+
+testStory(
+  "blocks/single-choice/SingleChoice/Default",
+  "learners see the feedback written for the option they chose",
+  async (view) => {
+    const preview = '[aria-label="Lernvorschau"]'
+
+    await clickInView(view, `${authoring} li:first-child [aria-label="Feedback (optional)"]`)
+    await waitFor(view, `document.activeElement?.matches(":popover-open textarea")`)
+    await view.type("Fast!")
+    await view.press("Escape")
+    await clickInView(view, `${preview} fieldset label:first-of-type`)
+    await clickInView(view, `${preview} footer button`)
+
+    await waitForText(view, `${preview} section [role=status]`, "Fast!")
+  },
+)
+
+testStory(story, "multiple choice offers no feedback per option", async (view) => {
+  await waitForText(view, authoring, "Aufgabenstellung")
+  await expectNoElement(view, `${authoring} [aria-label="Feedback (optional)"]`)
+})

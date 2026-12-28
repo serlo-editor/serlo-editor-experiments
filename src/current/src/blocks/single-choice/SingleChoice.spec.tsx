@@ -14,9 +14,9 @@ test("learner radios omit draft options and save only the latest selection", () 
   const content = SingleChoice.createSnapshot({
     task: SingleChoice.fields.task.defaultValue(),
     options: [
-      { id: "four", text: inlineText("4"), correct: false },
-      { id: "five", text: inlineText("5"), correct: true },
-      { id: "draft", text: inlineText(" "), correct: false },
+      { id: "four", text: inlineText("4"), correct: false, feedback: "" },
+      { id: "five", text: inlineText("5"), correct: true, feedback: "" },
+      { id: "draft", text: inlineText(" "), correct: false, feedback: "" },
     ],
   })
   const editor = new Editor({

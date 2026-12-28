@@ -4,8 +4,8 @@ import { exercise, string } from "@editor/schema"
 import {
   ChoiceAuthoring,
   ChoiceLearner,
-  choiceFields,
   isVisible,
+  singleChoiceFields,
 } from "../shared-components/choice/Choice.tsx"
 import {
   ExerciseReview,
@@ -13,7 +13,7 @@ import {
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 
 export const SingleChoice = exercise({
-  unit: { type: "single-choice", fields: choiceFields },
+  unit: { type: "single-choice", fields: singleChoiceFields },
   answer: { fields: { selected: string() } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ options }, { selected }) =>
@@ -28,7 +28,8 @@ export const SingleChoice = exercise({
     if (!solution) return
     return () => {
       const correct = selected === solution.id
-      return { correct, incorrectSelections: new Set(correct ? [] : [selected]) }
+      const feedback = options.find(({ id }) => id === selected)?.feedback.trim() || undefined
+      return { correct, incorrectSelections: new Set(correct ? [] : [selected]), feedback }
     }
   },
   render({ mode, unit, answer, feedback, automaticFeedback, setAnswer, setFeedback }) {

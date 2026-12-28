@@ -40,13 +40,13 @@ Don’t assume differences in current code are intentional. If a material confli
 
 ### Repeated answers
 
-Stack flat, single-line fields. Put a named trash button inside each field’s trailing edge and a visible plus-and-text action below the list, e.g. **Neue Antwort hinzufügen**.
+Stack flat, single-line fields. Put a named trash button beside each field, after its trailing edge, and a visible plus-and-text action below the list, e.g. **Neue Antwort hinzufügen**.
 
 - Adding focuses the new row. Enter on a nonempty answer inserts the next row.
 - Backspace on an empty row removes it and focuses a neighbor.
 - Keep shortcuts optional and destructive changes recoverable.
 
-For choice exercises, leave 16px between the field and a trailing slot about 6rem wide for **Falsch** (neutral) or **Richtig** (`#14532D` on `#DCFCE7`). Use a round indicator for one correct option, square for several. Changing the label must not resize the field. Wrap the control below the input when space runs out.
+For text input and single choice, put the optional feedback button between the field and the trash button and mark it with a dot once feedback is written. For choice exercises, put a slot about 6rem wide inside the field’s trailing edge for **Falsch** (neutral) or **Richtig** (`#14532D` on `#DCFCE7`). Use a round indicator for one correct option, square for several. Changing the label must not resize the field. Wrap the control below the text, still inside the field, when space runs out.
 
 ## Learning and feedback
 

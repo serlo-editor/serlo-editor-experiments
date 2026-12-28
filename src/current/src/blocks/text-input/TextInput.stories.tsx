@@ -17,7 +17,11 @@ const element = {
       },
     ],
   },
-  answers: ["San José", "San Jose", ""],
+  answers: [
+    { text: "San José", feedback: "" },
+    { text: "San Jose", feedback: "Richtig! Mit Akzent schreibt man die Stadt San José." },
+    { text: "", feedback: "" },
+  ],
   comparison: "number",
 } satisfies SnapshotOf<typeof TextInput>
 
@@ -51,7 +55,7 @@ export const Calculation = createEditorStory({
             { type: "paragraph", content: [{ type: "text", text: "Wie viel ist 3 − 2?" }] },
           ],
         },
-        answers: ["1"],
+        answers: [{ text: "1", feedback: "" }],
       },
     }),
     answers: {},

@@ -14,9 +14,9 @@ const element = {
     content: [{ type: "paragraph", content: [{ type: "text", text: "Wie viel ist 2 + 3?" }] }],
   },
   options: [
-    { id: "four", text: inlineText("4"), correct: false },
-    { id: "five", text: inlineText("5"), correct: true },
-    { id: "draft", text: inlineText("  "), correct: false },
+    { id: "four", text: inlineText("4"), correct: false, feedback: "" },
+    { id: "five", text: inlineText("5"), correct: true, feedback: "" },
+    { id: "draft", text: inlineText("  "), correct: false, feedback: "" },
   ],
 } satisfies SnapshotOf<typeof SingleChoice>
 
@@ -60,9 +60,9 @@ export const Formulas = createEditorStory({
       element: {
         ...element,
         options: [
-          { id: "sum", text: formula("a + b = c"), correct: false },
-          { id: "squares", text: formula("a^2 + b^2 = c^2"), correct: true },
-          { id: "fraction", text: formula("\\frac{a}{b} = c"), correct: false },
+          { id: "sum", text: formula("a + b = c"), correct: false, feedback: "" },
+          { id: "squares", text: formula("a^2 + b^2 = c^2"), correct: true, feedback: "" },
+          { id: "fraction", text: formula("\\frac{a}{b} = c"), correct: false, feedback: "" },
         ],
       },
     }),

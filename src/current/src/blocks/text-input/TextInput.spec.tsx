@@ -8,13 +8,16 @@ import { TextInput } from "./TextInput.tsx"
 
 useTestDom()
 
-test("restoring a removed accepted answer preserves its text", () => {
+test("restoring a removed accepted answer preserves its text and feedback", () => {
   const editor = new Editor({
     schema: TextInput,
     mode: EditorMode.EditingContent,
     initialContent: TextInput.createSnapshot({
       task: TextInput.fields.task.defaultValue(),
-      answers: ["San José", "San José, Costa Rica"],
+      answers: [
+        { text: "San José", feedback: "" },
+        { text: "San José, Costa Rica", feedback: "Sehr genau!" },
+      ],
       comparison: "number",
     }),
   })
@@ -26,6 +29,27 @@ test("restoring a removed accepted answer preserves its text", () => {
   page.clickButton("Rückgängig machen")
 
   expect(page.control<HTMLInputElement>(secondAnswer).value).toBe("San José, Costa Rica")
+  expect(page.control<HTMLTextAreaElement>("li:nth-child(2) textarea").value).toBe("Sehr genau!")
+})
+
+test("marks only answers with feedback", () => {
+  const editor = new Editor({
+    schema: TextInput,
+    mode: EditorMode.EditingContent,
+    initialContent: TextInput.createSnapshot({
+      task: TextInput.fields.task.defaultValue(),
+      answers: ["Gut!", "", " "].map((feedback) => ({ text: "San José", feedback })),
+      comparison: "number",
+    }),
+  })
+  using page = mountEditorView(editor)
+
+  const buttons = [...page.host.querySelectorAll('[aria-label="Feedback (optional)"]')]
+  expect(buttons.map((button) => button.getAttribute("aria-description"))).toEqual([
+    "Feedback vorhanden",
+    null,
+    null,
+  ])
 })
 
 test("authors can only choose how to compare answers when one looks like math", () => {
@@ -36,7 +60,7 @@ test("authors can only choose how to compare answers when one looks like math", 
         mode: EditorMode.EditingContent,
         initialContent: TextInput.createSnapshot({
           task: TextInput.fields.task.defaultValue(),
-          answers,
+          answers: answers.map((text) => ({ text, feedback: "" })),
           comparison: "number",
         }),
       }),

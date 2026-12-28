@@ -23,7 +23,7 @@ test("checks only eligible exercises and exhausts zero retries after one check",
       {
         ...SingleChoice.defaultValue(),
         id: "no-solution",
-        options: [{ id: "four", text: inlineText("4"), correct: false }],
+        options: [{ id: "four", text: inlineText("4"), correct: false, feedback: "" }],
       },
       { ...FreeText.defaultValue(), id: "open", minLength: 0 },
       task("exhausted"),
@@ -129,7 +129,7 @@ function fixture(
 }
 
 function task(id: string): SnapshotOf<typeof TextInput> {
-  return { ...TextInput.defaultValue(), id, answers: ["42"] }
+  return { ...TextInput.defaultValue(), id, answers: [{ text: "42", feedback: "" }] }
 }
 
 function answer(value: string): SnapshotOf<typeof TextInput.answer> {
