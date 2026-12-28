@@ -15,6 +15,7 @@ test("restoring a removed accepted answer preserves its text", () => {
     initialContent: TextInput.createSnapshot({
       task: TextInput.fields.task.defaultValue(),
       answers: ["San José", "San José, Costa Rica"],
+      exactText: false,
     }),
   })
   using page = mountEditorView(editor)
@@ -25,4 +26,24 @@ test("restoring a removed accepted answer preserves its text", () => {
   page.clickButton("Rückgängig machen")
 
   expect(page.control<HTMLInputElement>(secondAnswer).value).toBe("San José, Costa Rica")
+})
+
+test("authors can only choose how to compare answers when one looks like math", () => {
+  const open = (answers: string[]) =>
+    mountEditorView(
+      new Editor({
+        schema: TextInput,
+        mode: EditorMode.EditingContent,
+        initialContent: TextInput.createSnapshot({
+          task: TextInput.fields.task.defaultValue(),
+          answers,
+          exactText: false,
+        }),
+      }),
+    )
+  using text = open(["San José"])
+  using math = open(["eins", "1"])
+
+  expect(text.host.querySelector("select")).toBeNull()
+  expect(math.control<HTMLSelectElement>("select").value).toBe("math")
 })

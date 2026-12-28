@@ -44,3 +44,16 @@ test.each([
     correct === undefined ? { kind: "noAnswer" } : { kind: "evaluated", result: { correct } },
   )
 })
+
+test.each([
+  { answer: "1", value: "1.0", exactText: false, correct: true },
+  { answer: "0,5", value: "1/2", exactText: false, correct: true },
+  { answer: "0", value: "0,0", exactText: false, correct: true },
+  { answer: "1", value: "2", exactText: false, correct: false },
+  { answer: "1", value: "1.0", exactText: true, correct: false },
+  { answer: "1", value: "1", exactText: true, correct: true },
+])("$value for $answer, exact text: $exactText", ({ answer, value, exactText, correct }) => {
+  expect(
+    inspectExercise(TextInput, { unit: { answers: [answer], exactText }, answer: { value } }),
+  ).toEqual({ kind: "evaluated", result: { correct } })
+})

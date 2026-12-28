@@ -1,6 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import { hasContent } from "@editor/rich-text/has-content"
-import { array, exercise, richText, string, type StoredValueOf } from "@editor/schema"
+import { array, boolean, exercise, richText, string, type StoredValueOf } from "@editor/schema"
+import { evaluateArithmetic, isSameValue } from "@editor/utils"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
@@ -16,29 +17,44 @@ import styles from "./TextInput.module.css"
 
 const taskSchema = richText({ definition: proseRichTextDefinition })
 const answersSchema = array(string())
+/** Otherwise, answers that are numbers or calculations accept everything with the same value. */
+const exactTextSchema = boolean()
 
 export function normalizeTextAnswer(value: string): string {
   return value.trim().replace(/\s+/gu, " ").toLowerCase()
 }
 
-function evaluateTextAnswer(value: string, accepted: readonly string[]): boolean {
+function evaluateTextAnswer(
+  value: string,
+  accepted: readonly string[],
+  exactText: boolean,
+): boolean {
   const normalized = normalizeTextAnswer(value)
-  return normalized !== "" && accepted.some((answer) => normalizeTextAnswer(answer) === normalized)
+  return (
+    normalized !== "" &&
+    accepted.some(
+      (answer) =>
+        normalizeTextAnswer(answer) === normalized || (!exactText && isSameValue(answer, value)),
+    )
+  )
 }
 
 export const TextInput = exercise({
-  unit: { type: "text-input", fields: { task: taskSchema, answers: answersSchema } },
+  unit: {
+    type: "text-input",
+    fields: { task: taskSchema, answers: answersSchema, exactText: exactTextSchema },
+  },
   answer: { fields: { value: string() } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ answers }, { value }) =>
     normalizeTextAnswer(value) !== "" &&
     answers.some((answer) => normalizeTextAnswer(answer) !== ""),
   prepareEvaluation:
-    ({ answers }, { value }) =>
-    () => ({ correct: evaluateTextAnswer(value, answers) }),
+    ({ answers, exactText }, { value }) =>
+    () => ({ correct: evaluateTextAnswer(value, answers, exactText) }),
   render({ mode, unit, answer, feedback, automaticFeedback, setAnswer, setFeedback }) {
     if (mode === EditorMode.EditingContent)
-      return <Authoring task={unit.task} answers={unit.answers} />
+      return <Authoring task={unit.task} answers={unit.answers} exactText={unit.exactText} />
 
     return (
       <ExerciseReview
@@ -60,9 +76,11 @@ export const TextInput = exercise({
 function Authoring({
   task,
   answers,
+  exactText,
 }: {
   task: StoredValueOf<typeof taskSchema>
   answers: StoredValueOf<typeof answersSchema>
+  exactText: StoredValueOf<typeof exactTextSchema>
 }) {
   const title = useId()
   const taskLabel = useId()
@@ -153,6 +171,18 @@ function Authoring({
             <Plus size={20} aria-hidden="true" /> Weitere Antwort hinzufügen
           </button>
         </div>
+        {answers.children().some((answer) => evaluateArithmetic(answer.get()) !== undefined) && (
+          <label className={styles.comparison}>
+            Antworten vergleichen als
+            <select
+              value={exactText.get() ? "text" : "math"}
+              onChange={(event) => exactText.set(event.currentTarget.value === "text")}
+            >
+              <option value="math">Mathematisch gleichwertig (z. B. 1 = 1,0 = 2/2)</option>
+              <option value="text">Text (genau)</option>
+            </select>
+          </label>
+        )}
       </fieldset>
       {removed && (
         <DeletionToast
