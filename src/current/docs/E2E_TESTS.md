@@ -2,9 +2,9 @@
 
 ## Add a story
 
-In `src/**/*.stories.tsx`, export each scenario as a named React component function, e.g. `export function Authoring()`. The gallery treats every exported function as a story. Keep helpers and fixtures private.
+In `src/**/*.stories.tsx`, export each scenario as a named React component function, e.g. `export function Default()`. The gallery treats every exported function as a story. Keep helpers and fixtures private. Add another story only for different starting content, not for another mode: switch modes with the select in the title bar or Alt/Option + 1–4, or in tests with `switchMode(view, mode)`. A file with a single story appears in the sidebar under its file name only.
 
-For the **story ID**, remove `src/` and `.stories.tsx` from the path, then append `/` and the export name. For [`RichTextBlock.stories.tsx`](../src/blocks/rich-text/RichTextBlock.stories.tsx), use `blocks/rich-text/RichTextBlock/Authoring` in both [`?story=`](http://localhost:3000/?story=blocks/rich-text/RichTextBlock/Authoring) and `testStory`.
+For the **story ID**, remove `src/` and `.stories.tsx` from the path, then append `/` and the export name. For [`RichTextBlock.stories.tsx`](../src/blocks/rich-text/RichTextBlock.stories.tsx), use `blocks/rich-text/RichTextBlock/Default` in both [`?story=`](http://localhost:3000/?story=blocks/rich-text/RichTextBlock/Default) and `testStory`.
 
 ## Test a story
 
@@ -41,7 +41,7 @@ bun run --cwd src/current test:e2e single
 This matches all stories with `single` in their ID, including those under `single-choice`. Use a longer substring to narrow the selection. Pass multiple filters to run tests matching any of them:
 
 ```sh
-bun run --cwd src/current test:e2e blocks/free-text/FreeText/Answering blocks/worksheet/Worksheet/Mixed
+bun run --cwd src/current test:e2e blocks/free-text/FreeText/SubmittedAnswer blocks/worksheet/Worksheet/Mixed
 ```
 
 The run fails if no tests match any supplied filter. If at least one filter matches, other filters without matching tests are not reported.
