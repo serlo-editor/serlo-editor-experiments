@@ -22,6 +22,10 @@ export function testStory(
 }
 
 export async function clickInView(view: Bun.WebView, selector: string) {
+  // Editors handle selection changes a frame late and then scroll to the cursor, moving the target.
+  await view.evaluate(
+    "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+  )
   // WebView also clicks disabled buttons, such as the toolbar while its editor mounts.
   await waitFor(view, `${query(selector)}?.matches(":not(:disabled)")`)
   await view.scrollTo(selector, { timeout: 3000 })

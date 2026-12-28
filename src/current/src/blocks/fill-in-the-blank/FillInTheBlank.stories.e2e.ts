@@ -56,9 +56,6 @@ testStory(
       selection.removeAllRanges()
       selection.addRange(range)
     })()`)
-      await view.evaluate(
-        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-      )
     }
   },
 )
@@ -126,9 +123,6 @@ testStory(
     await view.press("End")
     await view.type(" 12")
     for (let i = 0; i < 2; i++) await view.press("ArrowLeft", { modifiers: ["Shift"] })
-    await view.evaluate(
-      "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-    )
     await clickInView(view, `${toggle}[aria-pressed=false]:enabled`)
     await expectElement(view, `${checkbox}:checked`)
 
