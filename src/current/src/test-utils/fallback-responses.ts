@@ -45,7 +45,7 @@ export function removeFeedbacks(editor: Editor, ids: readonly string[]) {
 function exercisesIn(content: Editor["content"]): StoredExerciseBlock[] {
   let elements: StoredElement[] = []
   if (SingleElement.is(content)) elements = [content.element]
-  else if (Worksheet.is(content)) elements = content.items.children()
+  else if (Worksheet.is(content)) elements = content.items.orderedChildren()
 
   return elements.flatMap((element) => {
     if (InteractiveVideo.is(element)) return element.marks.map((mark) => mark.child)

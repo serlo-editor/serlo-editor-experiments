@@ -55,7 +55,7 @@ test("only exercises without a response get an example, which can be removed aga
 
   expect(ids).toHaveLength(7 + firstVideo.marks.length)
   expect(editor.answers.get("answered")?.snapshot()).toEqual(answers.answered)
-  for (const item of editor.content.items.children().filter(exerciseBlockSchema.is)) {
+  for (const item of editor.content.items.orderedChildren().filter(exerciseBlockSchema.is)) {
     expect(item.definition.inspect(item, editor).kind, item.type).not.toBe("noAnswer")
   }
 
