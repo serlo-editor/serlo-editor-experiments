@@ -1,13 +1,17 @@
 import { expect } from "bun:test"
 
+import { EditorMode } from "@editor/editor"
 import {
   clickInView,
   expectElement,
   expectNoElement,
+  replaceText,
   testStory,
+  switchMode,
+  waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/drag-and-drop-blanks/DragAndDropBlanks/Answering"
+const story = "blocks/drag-and-drop-blanks/DragAndDropBlanks/Default"
 const content = "[data-editor-story-content]"
 
 testStory(
@@ -28,6 +32,7 @@ testStory(
         `Array.from(document.querySelectorAll(${JSON.stringify(pool)})).filter(button => !button.hidden && button.textContent === "Hund").length`,
       )
 
+    await switchMode(view, EditorMode.Answering)
     await expectElement(view, pool)
     const initialDogs = await availableDogs()
     await placeDog()
@@ -43,3 +48,21 @@ testStory(
     expect(await availableDogs()).toBe(initialDogs - 1)
   },
 )
+
+testStory(story, "tags stay editable and disappear when left empty", async (view) => {
+  const pool = '[aria-label="Lernvorschau"] [role="group"][aria-label="Antworten"]'
+  const tag = '[aria-label="Falsche Antwort 1"]'
+
+  await replaceText(view, tag, "Kater")
+  await waitForText(view, pool, "Kater")
+
+  await view.press("Home")
+  await view.press("End", { modifiers: ["Shift"] })
+  await view.press("Backspace")
+  await expectElement(view, '[aria-label="Falsche Antwort 2"]')
+  await view.press("Enter")
+  await expectNoElement(view, '[aria-label="Falsche Antwort 2"]')
+  expect(await view.evaluate<string>(`document.activeElement.getAttribute("aria-label")`)).toBe(
+    "Falsche Antwort",
+  )
+})

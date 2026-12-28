@@ -1,10 +1,12 @@
 import { EditorMode } from "@editor/editor"
+import { hasContent } from "@editor/rich-text/has-content"
 import { count, exercise, richText, string, boolean, type StoredValueOf } from "@editor/schema"
 import { CheckCheck } from "lucide-react"
 import { useId, useState } from "react"
 
+import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
@@ -35,18 +37,25 @@ export const FreeText = exercise({
       return <Authoring task={unit.task} minLength={unit.minLength} />
 
     return (
-      <Learner
-        task={unit.task}
-        minLength={unit.minLength.get()}
-        value={answer?.value ?? ""}
-        submitted={answer?.submitted ?? false}
-        onAnswer={setAnswer && ((value) => setAnswer({ value, submitted: false }))}
-        onSubmit={setAnswer && (() => setAnswer({ value: answer?.value ?? "", submitted: true }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
+        start={
+          setFeedback && answer?.submitted
+            ? () => setFeedback({ comment: exerciseComment.defaultValue() })
+            : undefined
         }
-      />
+      >
+        <Learner
+          task={unit.task}
+          minLength={unit.minLength.get()}
+          value={answer?.value ?? ""}
+          submitted={answer?.submitted ?? false}
+          onAnswer={setAnswer && ((value) => setAnswer({ value, submitted: false }))}
+          onSubmit={setAnswer && (() => setAnswer({ value: answer?.value ?? "", submitted: true }))}
+          answering={mode === EditorMode.Answering}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -65,7 +74,12 @@ function Authoring({
 
   return (
     <section aria-labelledby={title} className={styles.author}>
-      <Badge id={title} help="Lernende schreiben eine freie Antwort." />
+      <ExerciseBadge
+        id={title}
+        label="Freitext"
+        help="Lernende schreiben eine freie Antwort."
+        authoring
+      />
       <div role="group" aria-labelledby={taskLabel} className={styles.group}>
         <h3 id={taskLabel} className={styles.fieldLabel}>
           Aufgabenstellung
@@ -110,8 +124,7 @@ function Learner({
   submitted,
   onAnswer,
   onSubmit,
-  comment,
-  startFeedback,
+  answering,
 }: {
   task: StoredValueOf<typeof taskSchema>
   minLength: number
@@ -119,8 +132,7 @@ function Learner({
   submitted: boolean
   onAnswer: ((value: string) => void) | undefined
   onSubmit: (() => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
+  answering: boolean
 }) {
   const title = useId()
   const countId = useId()
@@ -129,13 +141,10 @@ function Learner({
   const canEdit = Boolean(onAnswer) && !submitted
   const canSubmit = canEdit && length > 0 && missing === 0
 
-  const { doc } = task.getEditor().state
-  const hasTask = !(doc.childCount === 1 && doc.firstChild?.content.size === 0)
-
   return (
     <section aria-labelledby={title} className={styles.learner}>
-      <Badge id={title} help="Schreibe deine Antwort in das Feld." />
-      {hasTask && (
+      <ExerciseBadge id={title} label="Freitext" help="Schreibe deine Antwort in das Feld." />
+      {hasContent(task.getEditor().state.doc) && (
         <div className={styles.prompt}>
           <RichTextField value={task} mode="view" />
         </div>
@@ -155,18 +164,14 @@ function Learner({
       <p id={countId} className={styles.counter} aria-live="polite">
         {missing > 0 ? `Noch ${missing} Zeichen` : `${length} Zeichen`}
       </p>
-      <ExerciseComment
-        comment={comment}
-        start={startFeedback && submitted ? startFeedback : undefined}
-      />
-      {(submitted || onSubmit) && (
+      {answering && (submitted || canSubmit) && (
         <div className={styles.action} data-submitted={submitted || undefined}>
           {submitted ? (
             <p role="status" className={styles.receipt}>
               🥳 Danke für deine Antwort!
             </p>
           ) : (
-            <button type="button" disabled={!canSubmit} onClick={() => canSubmit && onSubmit?.()}>
+            <button type="button" onClick={onSubmit}>
               <CheckCheck aria-hidden="true" size={20} />
               Abschicken
             </button>
@@ -174,16 +179,5 @@ function Learner({
         </div>
       )}
     </section>
-  )
-}
-
-function Badge({ id, help }: { id: string; help: string }) {
-  return (
-    <span id={id} className={styles.badge}>
-      Freitext
-      <span className={styles.badgeHelp} role="img" aria-label={help} title={help}>
-        ?
-      </span>
-    </span>
   )
 }

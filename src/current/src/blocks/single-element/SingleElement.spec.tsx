@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 
@@ -17,7 +18,7 @@ const schemas = {
 }
 const exercise = MultipleChoice.createSnapshot({
   task: MultipleChoice.fields.task.defaultValue(),
-  options: [{ id: "correct-option", text: "Richtig", correct: true }],
+  options: [{ id: "correct-option", text: inlineText("Richtig"), correct: true }],
 })
 const practice = SingleElement.createSnapshot({
   policy: { type: "practice", retries: 1 },
@@ -43,7 +44,13 @@ test("single text renders without controls or learner writes", () => {
 
   expect(page.host.textContent).toBe("Einleitung")
   expect(page.host.querySelector("footer, button")).toBeNull()
-  expect(editor.snapshot()).toEqual({ content, answers: {}, feedbacks: {}, attempts: {} })
+  expect(editor.snapshot()).toEqual({
+    content,
+    answers: {},
+    feedbacks: {},
+    attempts: {},
+    answeredAt: {},
+  })
 })
 
 test("single exercise retains its answer and final feedback on reload after exhaustion", () => {
@@ -77,6 +84,7 @@ test("single exercise retains its answer and final feedback on reload after exha
     answers: { [exercise.id]: { type: "multiple-choice", selected: ["correct-option"] } },
     feedbacks: {},
     attempts: { [exercise.id]: 2 },
+    answeredAt: { [exercise.id]: expect.any(Number) },
   })
 
   const reopened = new Editor({ ...schemas, mode: EditorMode.Answering, initialSnapshot: saved })

@@ -1,0 +1,20 @@
+.overlay {
+  --overlay-width: min(24rem, 100% - 16px);
+  position: absolute;
+  z-index: 10;
+  top: calc(var(--overlay-y) + 6px);
+  left: clamp(8px, var(--overlay-x), 100% - var(--overlay-width) - 8px);
+  width: var(--overlay-width);
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  font-size: 1rem;
+  outline: none;
+}
+
+/* the overlay needs focus in the field, a form must be visible to receive it */
+:not(:focus-within) > .overlay:not(:has(form)) {
+  display: none;
+}

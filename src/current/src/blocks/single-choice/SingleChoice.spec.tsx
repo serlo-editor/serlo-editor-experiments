@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode } from "@editor/editor"
 import { record } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { mountEditorView } from "@editor/test-utils/mount-editor-view"
 
 import { SingleChoice } from "./SingleChoice.tsx"
@@ -13,9 +14,9 @@ test("learner radios omit draft options and save only the latest selection", () 
   const content = SingleChoice.createSnapshot({
     task: SingleChoice.fields.task.defaultValue(),
     options: [
-      { id: "four", text: "4", correct: false },
-      { id: "five", text: "5", correct: true },
-      { id: "draft", text: " ", correct: false },
+      { id: "four", text: inlineText("4"), correct: false, feedback: "" },
+      { id: "five", text: inlineText("5"), correct: true, feedback: "" },
+      { id: "draft", text: inlineText(" "), correct: false, feedback: "" },
     ],
   })
   const editor = new Editor({

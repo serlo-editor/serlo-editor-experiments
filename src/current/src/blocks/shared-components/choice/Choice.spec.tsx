@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 
 import { Editor, EditorMode } from "@editor/editor"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { mountEditorView } from "@editor/test-utils/mount-editor-view"
 
 import { SingleChoice } from "../../single-choice/SingleChoice.tsx"
@@ -15,8 +16,8 @@ test("restoring an option does not displace the current single-choice solution",
     initialContent: SingleChoice.createSnapshot({
       task: SingleChoice.fields.task.defaultValue(),
       options: [
-        { id: "old", text: "Alte Lösung", correct: true },
-        { id: "next", text: "Neue Lösung", correct: false },
+        { id: "old", text: inlineText("Alte Lösung"), correct: true, feedback: "Gut!" },
+        { id: "next", text: inlineText("Neue Lösung"), correct: false, feedback: "" },
       ],
     }),
   })
@@ -24,10 +25,10 @@ test("restoring an option does not displace the current single-choice solution",
 
   page.click('[aria-label="Antwort 1 löschen"]')
   page.click('[aria-label="Antwort 1: Falsch"]')
-  page.clickButton("Löschen rückgängig machen")
+  page.clickButton("Rückgängig machen")
 
   expect(editor.content.snapshot().options).toEqual([
-    { id: "old", text: "Alte Lösung", correct: false },
-    { id: "next", text: "Neue Lösung", correct: true },
+    { id: "old", text: inlineText("Alte Lösung"), correct: false, feedback: "Gut!" },
+    { id: "next", text: inlineText("Neue Lösung"), correct: true, feedback: "" },
   ])
 })

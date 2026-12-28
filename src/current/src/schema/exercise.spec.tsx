@@ -3,6 +3,7 @@ import { expect, expectTypeOf, test } from "bun:test"
 import { Editor, EditorContext, EditorMode } from "@editor/editor"
 import { describeWithStores } from "@editor/test-utils"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -15,9 +16,12 @@ import { BlockView, openRoot, type SnapshotOf, type StoredValueOf } from "./inde
 const product = {
   ...SingleChoice.defaultValue(),
   id: "product",
-  options: [{ id: "forty-two", text: "42", correct: true }],
+  options: [{ id: "forty-two", text: inlineText("42"), correct: true, feedback: "" }],
 }
-const withoutSolution = { ...product, options: [{ id: "forty-two", text: "42", correct: false }] }
+const withoutSolution = {
+  ...product,
+  options: [{ id: "forty-two", text: inlineText("42"), correct: false, feedback: "" }],
+}
 const submittedAnswer = {
   product: { type: "single-choice", selected: "forty-two" },
 } satisfies SnapshotOf<typeof arrangementAnswers>
@@ -65,7 +69,16 @@ test.each([
     expect(page.host.textContent.includes("Genau richtig!")).toBe(feedback)
 
     renderExerciseMarkup(empty)
-    expect(empty.snapshot()).toEqual({ content: product, answers: {}, feedbacks: {}, attempts: {} })
+    expect(empty.snapshot()).toEqual({
+      content: product,
+      answers: {},
+      feedbacks: {},
+      attempts: {},
+      answeredAt: {},
+    })
+    expect(renderExerciseMarkup(empty).includes("Noch keine Antwort")).toBe(
+      mode === EditorMode.GivingFeedback,
+    )
   } finally {
     editor.dispose()
     empty.dispose()
@@ -86,6 +99,7 @@ test("learner input is saved even when it cannot be evaluated", () => {
       answers: submittedAnswer,
       feedbacks: {},
       attempts: {},
+      answeredAt: { product: expect.any(Number) },
     })
   } finally {
     editor.dispose()
@@ -107,6 +121,7 @@ test("teacher input stores only teacher feedback, not the automatic result", () 
       answers: submittedAnswer,
       feedbacks: { product: SingleChoice.feedback.defaultValue() },
       attempts: {},
+      answeredAt: {},
     })
   } finally {
     editor.dispose()
@@ -127,6 +142,7 @@ test("learner review shows derived feedback without exposing edits or saving the
       answers: submittedAnswer,
       feedbacks: {},
       attempts: {},
+      answeredAt: {},
     })
   } finally {
     editor.dispose()

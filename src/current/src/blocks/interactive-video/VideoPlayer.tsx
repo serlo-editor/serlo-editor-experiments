@@ -9,6 +9,8 @@ export interface PlayerControls {
 type PlayerProps = {
   src: string
   controls: RefObject<PlayerControls | null>
+  /** Where a player that is still loading starts. Afterwards, use `controls.seek`. */
+  start?: number
   onTime(seconds: number): void
   onDuration(seconds: number): void
   onPlay(): void
@@ -86,7 +88,7 @@ interface YouTubeApi {
     target: HTMLElement,
     options: {
       videoId: string
-      playerVars: { playsinline: number; rel: number }
+      playerVars: { playsinline: number; rel: number; start: number }
       events: { onReady(): void }
     },
   ) => YouTubeInstance
@@ -124,13 +126,14 @@ function loadApi() {
 function YouTubePlayer({
   id,
   controls,
+  start = 0,
   onTime,
   onDuration,
   onPlay,
 }: Omit<PlayerProps, "src"> & { id: string }) {
   const host = useRef<HTMLDivElement>(null)
-  const callbacks = useRef({ onTime, onDuration, onPlay })
-  callbacks.current = { onTime, onDuration, onPlay }
+  const latest = useRef({ start, onTime, onDuration, onPlay })
+  latest.current = { start, onTime, onDuration, onPlay }
   useEffect(() => {
     let closed = false
     let player: YouTubeInstance | undefined
@@ -142,7 +145,7 @@ function YouTubePlayer({
         host.current.replaceChildren(target)
         const ready = new api.Player(target, {
           videoId: id,
-          playerVars: { playsinline: 1, rel: 0 },
+          playerVars: { playsinline: 1, rel: 0, start: Math.floor(latest.current.start) },
           events: {
             onReady: () => {
               if (closed) {
@@ -158,10 +161,10 @@ function YouTubePlayer({
               let wasPlaying = false
               timer = setInterval(() => {
                 const playing = ready.getPlayerState() === 1
-                if (playing && !wasPlaying) callbacks.current.onPlay()
+                if (playing && !wasPlaying) latest.current.onPlay()
                 wasPlaying = playing
-                callbacks.current.onDuration(ready.getDuration())
-                callbacks.current.onTime(ready.getCurrentTime())
+                latest.current.onDuration(ready.getDuration())
+                latest.current.onTime(ready.getCurrentTime())
               }, 250)
             },
           },

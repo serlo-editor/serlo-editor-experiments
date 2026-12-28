@@ -1,40 +1,47 @@
-.controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-bottom: 24px;
-  padding: 8px 12px;
+.learnerPane,
+.reviewPane {
+  padding: clamp(1.5rem, 4cqi, 4rem);
+}
+
+.learnerPane {
+  composes: theme from "../editor/SerloEditor.module.css";
+  background: var(--color-surface-subtle);
+}
+
+/* Fill the screen, so the action bar sits at its bottom. */
+.learnerContent {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.learnerContent > div {
+  grid-template-columns: minmax(0, 1fr);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.mode {
+  position: relative;
+  display: inline-block;
+}
+
+.mode select {
+  min-height: 36px;
+  padding: 6px 32px 6px 10px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface-subtle);
-  font-size: 0.875rem;
-}
-
-.label {
-  margin-right: 4px;
-  color: var(--color-text-muted);
-  font-weight: 700;
-}
-
-.controls button {
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
+  appearance: none;
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-weight: 700;
   cursor: pointer;
 }
 
-.controls button:hover,
-.controls button[aria-pressed="true"] {
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
-}
-
-.controls button[aria-pressed="true"] {
-  border-color: currentColor;
+.mode svg {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }

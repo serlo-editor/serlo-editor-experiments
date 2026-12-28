@@ -1,14 +1,21 @@
 import "prosekit/basic/style.css"
+import "./rich-content.css"
+import { renderStaticRichText } from "@editor/rich-text/static"
 import type { StoredRichText } from "@editor/schema/rich-text"
-import { Bold, Heading1, Heading2, Italic, List, ListOrdered, type LucideIcon } from "lucide-react"
-import {
-  elementFromNode,
-  type CommandAction,
-  type MarkAction,
-  type NodeAction,
-} from "prosekit/core"
+import { elementFromNode } from "prosekit/core"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
-import { useLayoutEffect, useRef } from "react"
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEventHandler,
+  type ReactNode,
+  type Ref,
+} from "react"
+
+import { LinkOverlay } from "./LinkOverlay.tsx"
+import { Toolbar } from "./Toolbar.tsx"
 
 import styles from "./RichTextField.module.css"
 
@@ -17,41 +24,68 @@ export function RichTextField({
   mode,
   label = "Text bearbeiten",
   autoFocus = false,
+  children,
 }: {
   value: StoredRichText
   mode: "edit" | "view"
   label?: string
   autoFocus?: boolean
+  /** Overlays with access to the ProseKit editor while editing. */
+  children?: ReactNode
 }) {
+  const [editingLink, setEditingLink] = useState(false)
   if (mode === "view") return <ReadOnlyText value={value} />
 
   return (
     <ProseKit editor={value.getEditor()}>
       <div className={styles.field}>
-        <Toolbar />
+        <Toolbar onEditLink={() => setEditingLink(true)} />
         <EditableText label={label} autoFocus={autoFocus} />
+        <LinkOverlay editing={editingLink} onEditingChange={setEditingLink} />
+        {children}
       </div>
     </ProseKit>
   )
 }
 
-function EditableText({ label, autoFocus }: { label: string; autoFocus: boolean }) {
+/** The text of the surrounding ProseKit editor, without the field and toolbar around it. */
+export function EditableText({
+  ref,
+  label,
+  autoFocus = false,
+  singleLine = false,
+  className = styles.content,
+  onKeyDownCapture,
+}: {
+  ref?: Ref<HTMLElement>
+  label: string
+  autoFocus?: boolean
+  singleLine?: boolean
+  className?: string | undefined
+  /** Runs before the editor handles the key. */
+  onKeyDownCapture?: KeyboardEventHandler<HTMLElement>
+}) {
   const host = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => host.current!, [])
   const editor = useProseKitEditor()
+  // a later change must not mount the editor again
+  const [focusOnMount] = useState(autoFocus)
 
   useLayoutEffect(() => {
     editor.mount(host.current)
-    if (autoFocus) host.current?.focus()
+    if (focusOnMount) host.current?.focus()
     return () => editor.unmount()
-  }, [editor, autoFocus])
+  }, [editor, focusOnMount])
 
   return (
     <div
       ref={host}
-      className={styles.content}
+      className={className}
       role="textbox"
-      aria-multiline="true"
+      aria-multiline={!singleLine}
       aria-label={label}
+      data-rich-text="edit"
+      onKeyDownCapture={onKeyDownCapture}
     />
   )
 }
@@ -61,63 +95,10 @@ function ReadOnlyText({ value }: { value: StoredRichText }) {
   const { doc } = value.getEditor().state
 
   useLayoutEffect(() => {
-    host.current?.replaceChildren(...elementFromNode(doc).childNodes)
+    const content = elementFromNode(doc)
+    renderStaticRichText(content)
+    host.current?.replaceChildren(...content.childNodes)
   }, [doc])
 
-  return <div ref={host} className={styles.readOnly} />
-}
-
-function Toolbar() {
-  const { marks, nodes, commands, mounted }: ToolbarEditor = useProseKitEditor({ update: true })
-
-  return (
-    <div className={styles.toolbar} role="toolbar" aria-label="Formatierung">
-      <div className={styles.toolGroup}>
-        {tool("Fett", Bold, marks.bold, commands.toggleBold)}
-        {tool("Kursiv", Italic, marks.italic, commands.toggleItalic)}
-      </div>
-      <div className={styles.toolGroup}>
-        {tool("Überschrift 1", Heading1, nodes.heading, commands.toggleHeading, { level: 1 })}
-        {tool("Überschrift 2", Heading2, nodes.heading, commands.toggleHeading, { level: 2 })}
-      </div>
-      <div className={styles.toolGroup}>
-        {tool("Nummerierte Liste", ListOrdered, nodes.list, commands.toggleList, {
-          kind: "ordered",
-        })}
-        {tool("Aufzählung", List, nodes.list, commands.toggleList, { kind: "bullet" })}
-      </div>
-      {tool("Lücke", null, marks.gap, commands.toggleGap)}
-    </div>
-  )
-
-  function tool(
-    label: string,
-    Icon: LucideIcon | null,
-    action: MarkAction | NodeAction | undefined,
-    command: CommandAction | undefined,
-    attrs?: { level: number } | { kind: string },
-  ) {
-    if (!action || !command) return null
-    return (
-      <button
-        type="button"
-        title={label}
-        aria-label={label}
-        aria-pressed={action.isActive(attrs)}
-        disabled={!mounted || !command.canExec(attrs)}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => command(attrs)}
-      >
-        {Icon ? <Icon size={16} aria-hidden="true" /> : label}
-      </button>
-    )
-  }
-}
-
-// ProseKit cannot infer which extensions a field's runtime schema enables.
-interface ToolbarEditor {
-  marks: Partial<Record<string, MarkAction>>
-  nodes: Partial<Record<string, NodeAction>>
-  commands: Partial<Record<string, CommandAction>>
-  mounted: boolean
+  return <div ref={host} className={styles.readOnly} data-rich-text="view" />
 }

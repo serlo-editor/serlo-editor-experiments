@@ -7,6 +7,7 @@ import {
   setWidth,
   testStory,
   waitForText,
+  switchMode,
 } from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/worksheet/Worksheet/OneExercise"
@@ -22,11 +23,11 @@ testStory(
     const learnerAnswer = `${content} ${exercise} label:nth-of-type(2) input`
 
     await clickInView(view, learnerAnswer)
-    await clickInView(view, `[data-story-mode="${EditorMode.EditingContent}"]`)
+    await switchMode(view, EditorMode.EditingContent)
     await setWidth(view, content, 1000)
     await replaceText(
       view,
-      `${content} [aria-label="Inhalt bearbeiten"] input[aria-label="Antwort 1"]`,
+      `${content} [aria-label="Inhalt bearbeiten"] [aria-label="Antwort 1"]`,
       "23",
     )
     await waitForText(view, `${preview} ${exercise} label`, "23")
@@ -40,7 +41,7 @@ testStory(
     await expectNoElement(view, `${preview} ${exercise} input:checked`)
     await waitForText(view, `${preview} ${exercise} label`, "23")
 
-    await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
+    await switchMode(view, EditorMode.Answering)
     await expectElement(view, `${learnerAnswer}:checked:enabled`)
     await expectNoElement(view, `${content} ${exercise} label:first-of-type input:checked`)
   },

@@ -4,15 +4,18 @@ import { array, exercise, string } from "@editor/schema"
 import {
   ChoiceAuthoring,
   ChoiceLearner,
-  choiceComment,
   choiceFields,
   isVisible,
 } from "../shared-components/choice/Choice.tsx"
+import {
+  ExerciseReview,
+  exerciseComment,
+} from "../shared-components/exercise-comment/ExerciseComment.tsx"
 
 export const MultipleChoice = exercise({
   unit: { type: "multiple-choice", fields: choiceFields },
   answer: { fields: { selected: array(string(), { defaultLength: 0 }) } },
-  feedback: { fields: { comment: choiceComment } },
+  feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ options }, { selected }) =>
     options.some((option) => isVisible(option) && selected.includes(option.id)),
   prepareEvaluation:
@@ -35,29 +38,31 @@ export const MultipleChoice = exercise({
     if (mode === EditorMode.EditingContent)
       return <ChoiceAuthoring task={unit.task} options={unit.options} />
 
-    const options = unit.options.snapshot().filter(isVisible)
+    const options = unit.options.children().filter((option) => isVisible(option.snapshot()))
     const selected = options.filter(({ id }) => answer?.selected.includes(id)).map(({ id }) => id)
 
     return (
-      <ChoiceLearner
-        task={unit.task}
-        options={options}
-        selected={selected}
-        automaticFeedback={automaticFeedback}
-        onSelect={
-          setAnswer &&
-          ((id, checked) =>
-            setAnswer({
-              selected: checked
-                ? [...selected, id]
-                : selected.filter((selectedId) => selectedId !== id),
-            }))
-        }
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: choiceComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <ChoiceLearner
+          task={unit.task}
+          options={options}
+          selected={selected}
+          automaticFeedback={automaticFeedback}
+          onSelect={
+            setAnswer &&
+            ((id, checked) =>
+              setAnswer({
+                selected: checked
+                  ? [...selected, id]
+                  : selected.filter((selectedId) => selectedId !== id),
+              }))
+          }
+        />
+      </ExerciseReview>
     )
   },
 })

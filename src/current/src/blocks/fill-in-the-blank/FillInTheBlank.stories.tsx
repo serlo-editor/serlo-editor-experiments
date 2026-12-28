@@ -12,19 +12,13 @@ const schemas = {
   feedbacksSchema: record(FillInTheBlank.feedback),
 }
 const content = SingleElement.createSnapshot({
-  policy: { type: "practice", retries: 1 },
+  policy: { type: "practice", retries: "unlimited" },
   element: geography,
 })
 const initialSnapshot = { content, answers: {}, feedbacks: {}, attempts: {} }
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.EditingContent,
-  initialSnapshot,
-})
-
-export const Answering = createEditorStory({
-  ...schemas,
-  mode: EditorMode.Answering,
   initialSnapshot,
 })

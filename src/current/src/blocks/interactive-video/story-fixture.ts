@@ -1,4 +1,5 @@
 import type { SnapshotOf } from "@editor/schema"
+import { inlineText } from "@editor/test-utils/inline-text"
 
 import { InteractiveVideo } from "./InteractiveVideo.tsx"
 
@@ -25,8 +26,8 @@ export const firstVideo = {
         type: "single-choice",
         task: prompt("Wie viel ist 2 + 3?"),
         options: [
-          { id: "optional-four", text: "4", correct: false },
-          { id: "optional-five", text: "5", correct: true },
+          { id: "optional-four", text: inlineText("4"), correct: false, feedback: "" },
+          { id: "optional-five", text: inlineText("5"), correct: true, feedback: "" },
         ],
       },
     },
@@ -40,8 +41,8 @@ export const firstVideo = {
         type: "single-choice",
         task: prompt("Wie viel ist 3 + 4?"),
         options: [
-          { id: "required-six", text: "6", correct: false },
-          { id: "required-seven", text: "7", correct: true },
+          { id: "required-six", text: inlineText("6"), correct: false, feedback: "" },
+          { id: "required-seven", text: inlineText("7"), correct: true, feedback: "" },
         ],
       },
     },

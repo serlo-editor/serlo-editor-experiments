@@ -17,24 +17,49 @@ const element = {
       },
     ],
   },
-  answers: ["San José", "San Jose", ""],
+  answers: [
+    { text: "San José", feedback: "" },
+    { text: "San Jose", feedback: "Richtig! Mit Akzent schreibt man die Stadt San José." },
+    { text: "", feedback: "" },
+  ],
+  comparison: "number",
 } satisfies SnapshotOf<typeof TextInput>
 
-const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 1 }, element })
+const content = SingleElement.createSnapshot({
+  policy: { type: "practice", retries: "unlimited" },
+  element,
+})
 const schemas = {
   schema: SingleElement,
   answersSchema: record(TextInput.answer),
   feedbacksSchema: record(TextInput.feedback),
 }
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.EditingContent,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })
 
-export const Answering = createEditorStory({
+export const Calculation = createEditorStory({
   ...schemas,
-  mode: EditorMode.Answering,
-  initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
+  mode: EditorMode.EditingContent,
+  initialSnapshot: {
+    content: SingleElement.createSnapshot({
+      policy: { type: "practice", retries: "unlimited" },
+      element: {
+        ...element,
+        task: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Wie viel ist 3 − 2?" }] },
+          ],
+        },
+        answers: [{ text: "1", feedback: "" }],
+      },
+    }),
+    answers: {},
+    feedbacks: {},
+    attempts: {},
+  },
 })

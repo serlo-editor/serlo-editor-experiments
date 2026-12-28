@@ -11,12 +11,14 @@ import {
   type StoredBlock,
   type StoredValueOf,
 } from "@editor/schema"
-import { Play, Plus, RotateCcw, Trash2 } from "lucide-react"
+import { ChevronDown, Play, Plus, RotateCcw, Trash2 } from "lucide-react"
 import {
   createElement,
   useContext,
   useEffect,
+  useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -34,6 +36,7 @@ import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import { SingleChoice } from "../single-choice/SingleChoice.tsx"
 import { TextInput } from "../text-input/TextInput.tsx"
+import { SelectedMark } from "./selected-mark-context.ts"
 import { VideoPlayer, type PlayerControls } from "./VideoPlayer.tsx"
 
 import styles from "./InteractiveVideo.module.css"
@@ -96,6 +99,7 @@ function Authoring({ value }: { value: Video }) {
   const [duration, setDuration] = useState(0)
   const [kind, setKind] = useState(0)
   const [selectedId, setSelectedId] = useState<string>()
+  const { setSelected } = useContext(SelectedMark)
   const src = value.src.get()
   const marks = value.marks.children()
   const sorted = [...marks].sort(
@@ -105,8 +109,12 @@ function Authoring({ value }: { value: Video }) {
   const selected = sorted[selectedIndex]
   const timestamp = Math.floor(time)
 
+  function selectId(id: string | undefined) {
+    setSelectedId(id)
+    setSelected(id === undefined ? undefined : { id })
+  }
   function select(mark: Mark) {
-    setSelectedId(mark.child.id)
+    selectId(mark.child.id)
     player.current?.seek(mark.time.get())
     player.current?.pause()
   }
@@ -120,7 +128,7 @@ function Authoring({ value }: { value: Video }) {
       required: false,
       child,
     })
-    setSelectedId(child.id)
+    selectId(child.id)
     player.current?.pause()
   }
 
@@ -178,17 +186,20 @@ function Authoring({ value }: { value: Video }) {
             }
           }}
         />
-        <select
-          aria-label="Art der Aufgabe"
-          value={kind}
-          onChange={(event) => setKind(Number(event.currentTarget.value))}
-        >
-          {choices.map(([label], index) => (
-            <option key={label} value={index}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <span className={styles.kind}>
+          <select
+            aria-label="Art der Aufgabe"
+            value={kind}
+            onChange={(event) => setKind(Number(event.currentTarget.value))}
+          >
+            {choices.map(([label], index) => (
+              <option key={label} value={index}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
         <button type="button" onClick={add}>
           <Plus size={20} aria-hidden="true" /> Bei {formatTime(time)} einfügen
         </button>
@@ -226,7 +237,7 @@ function Authoring({ value }: { value: Video }) {
               aria-label="Aufgabe löschen"
               onClick={() => {
                 value.marks.remove(marks.findIndex((mark) => mark.child.id === selected.child.id))
-                setSelectedId(undefined)
+                selectId(undefined)
               }}
             >
               <Trash2 size={18} aria-hidden="true" />
@@ -352,6 +363,8 @@ function Learner({ value }: { value: Video }) {
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [openedByAuthor, setOpenedByAuthor] = useState(false)
+  const { selected } = useContext(SelectedMark)
   const [reviewed, setReviewed] = useState<ReadonlySet<string>>(
     () =>
       new Set(
@@ -384,13 +397,33 @@ function Learner({ value }: { value: Video }) {
   function open(mark: Mark) {
     const first = blocker(mark.time.get())
     const target = first ? (marks.find((entry) => entry.child.id === first.child.id) ?? mark) : mark
-    lastTime.current = target.time.get()
-    opened.current = target.child.id
+    setOpenedByAuthor(false)
+    show(target)
+  }
+  function show(mark: Mark) {
+    lastTime.current = mark.time.get()
+    opened.current = mark.child.id
     setTime(lastTime.current)
     player.current?.seek(lastTime.current)
     player.current?.pause()
-    setOpenId(target.child.id)
+    setOpenId(mark.child.id)
   }
+  /** Authors see the exercise they selected, even behind unsolved required ones. */
+  const showSelected = useEffectEvent(() => {
+    if (!selected) return
+    const mark = marks.find((entry) => entry.child.id === selected.id)
+    if (mark) {
+      setOpenedByAuthor(true)
+      show(mark)
+    } else {
+      // The exercise belongs to another video, whose sheet covers the same screen.
+      opened.current = null
+      setOpenId(null)
+    }
+  })
+  // Edits remount the preview: reopen before paint, so the sheet does not flicker.
+  useLayoutEffect(() => showSelected(), [selected])
+
   function onTime(now: number) {
     if (opened.current) {
       player.current?.pause()
@@ -467,6 +500,7 @@ function Learner({ value }: { value: Video }) {
             <VideoPlayer
               src={src}
               controls={player}
+              start={time}
               onDuration={setDuration}
               onTime={onTime}
               onPlay={() => {
@@ -507,6 +541,7 @@ function Learner({ value }: { value: Video }) {
         <Sheet
           title={openMark.title.get() || "Aufgabe"}
           onClose={close}
+          takeFocus={!openedByAuthor}
           action={
             editor.mode === EditorMode.Answering &&
             openMark.required.get() &&
@@ -559,16 +594,20 @@ function Sheet({
   title,
   action,
   onClose,
+  takeFocus,
   children,
 }: {
   title: string
   action: string
   onClose(): void
+  /** False while the author works in the edit view, where focus has to stay. */
+  takeFocus: boolean
   children: ReactNode
 }) {
   const sheet = useRef<HTMLDivElement>(null)
   const previous = useRef<HTMLElement | null>(null)
   useEffect(() => {
+    if (!takeFocus) return
     previous.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     sheet.current?.focus()
     return () => previous.current?.focus()

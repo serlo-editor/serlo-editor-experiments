@@ -1,14 +1,16 @@
+import { EditorMode } from "@editor/editor"
 import {
   clickInView,
   expectNoElement,
   testStory,
   waitFor,
   waitForText,
+  switchMode,
 } from "@editor/test-utils/gallery-e2e"
 
 import { loadVideo } from "./video-e2e"
 
-const story = "blocks/interactive-video/InteractiveVideo/Answering"
+const story = "blocks/interactive-video/InteractiveVideo/Default"
 const video = "[data-editor-story-content] [data-id=video-one]"
 const dialog = `${video} [role=dialog]`
 const action = `${dialog} header button`
@@ -18,6 +20,7 @@ testStory(
   story,
   "required markers block seeking until their exercise is completed",
   async (view) => {
+    await switchMode(view, EditorMode.Answering)
     await loadVideo(view, `${video} video`)
     await seek(view, 4)
     await waitForText(view, dialog, "Wie viel ist 3 + 4?")

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode } from "@editor/editor"
 import type { SnapshotOf } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { mountEditorView } from "@editor/test-utils/mount-editor-view"
 import { flushSync } from "react-dom"
 
@@ -20,7 +21,7 @@ const schemas = { answersSchema: arrangementAnswers, feedbacksSchema: arrangemen
 test("checking a marker leaves an answered worksheet sibling unchecked", () => {
   const sibling = MultipleChoice.createSnapshot({
     task: MultipleChoice.fields.task.defaultValue(),
-    options: [{ id: "yes", text: "Ja", correct: true }],
+    options: [{ id: "yes", text: inlineText("Ja"), correct: true }],
   })
   const editor = new Editor({
     ...schemas,
@@ -107,6 +108,30 @@ test("adding, moving and removing a marker updates the learner timeline", () => 
   page.click('[aria-label="Aufgabe löschen"]')
   expect(preview.textContent).toContain("0 von 3 Aufgaben abgeschlossen")
   expect(preview.querySelector('[aria-label="Aufgabe bei 0:02"]')).toBeNull()
+})
+
+test("selecting an exercise opens it in the preview, also after edits, without taking focus", () => {
+  using page = mountEditorView(videoEditor(EditorMode.EditingContent))
+  const preview = page.control('[aria-label="Lernvorschau"]')
+  const select = '[aria-label="Inhalt bearbeiten"] [aria-label="Deine Gedanken bei 0:05"]'
+  const expectOpen = () => {
+    expect(preview.querySelector('[role="dialog"]')?.textContent).toContain("Was hast du gelernt?")
+    expect(preview.querySelector("video")?.currentTime).toBe(5)
+  }
+
+  page.click(select)
+  expectOpen()
+
+  const title = page.control<HTMLInputElement>('[aria-label="Titel der Aufgabe"]')
+  title.focus()
+  page.click('[aria-label="Inhalt bearbeiten"] [data-child-id] input[type="checkbox"]')
+  expectOpen()
+  expect(document.activeElement).toBe(title)
+
+  page.click('[aria-label="Lernvorschau"] [role="dialog"] header button')
+  expect(preview.querySelector('[role="dialog"]')).toBeNull()
+  page.click(select)
+  expectOpen()
 })
 
 function videoEditor(mode: EditorMode) {

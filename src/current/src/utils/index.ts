@@ -1,3 +1,4 @@
+export { evaluateArithmetic, isSameValue } from "./arithmetic.ts"
 export type { Branded } from "./branded.ts"
 export type { Guard } from "./guard.ts"
 export { isBoolean, isObject, isString } from "./guard.ts"
