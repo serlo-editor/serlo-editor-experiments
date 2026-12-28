@@ -22,7 +22,7 @@ test("restoring a removed accepted answer preserves its text", () => {
 
   page.click('[aria-label="Richtige Antwort 2 löschen"]')
   expect(page.host.querySelector(secondAnswer)).toBeNull()
-  page.clickButton("Löschen rückgängig machen")
+  page.clickButton("Rückgängig machen")
 
   expect(page.control<HTMLInputElement>(secondAnswer).value).toBe("San José, Costa Rica")
 })

@@ -24,7 +24,7 @@ test("restoring an option does not displace the current single-choice solution",
 
   page.click('[aria-label="Antwort 1 löschen"]')
   page.click('[aria-label="Antwort 1: Falsch"]')
-  page.clickButton("Löschen rückgängig machen")
+  page.clickButton("Rückgängig machen")
 
   expect(editor.content.snapshot().options).toEqual([
     { id: "old", text: "Alte Lösung", correct: false },

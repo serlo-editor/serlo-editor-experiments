@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react"
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
+import { ToastHostContext } from "../deletion-toast/DeletionToast.tsx"
 import { DeviceFrame } from "../device-frame/DeviceFrame.tsx"
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
 
@@ -8,6 +9,7 @@ import styles from "./SyncedEditorPreview.module.css"
 
 export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactNode] }) {
   const [previewVersion, setPreviewVersion] = useState(0)
+  const [toastHost, setToastHost] = useState<HTMLElement | null>(null)
   const authoring = useRef<HTMLElement>(null)
   const screen = useRef<HTMLDivElement>(null)
 
@@ -24,8 +26,9 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
           aria-label="Inhalt bearbeiten"
           data-scroll-sync-pane
         >
-          {children[0]}
+          <ToastHostContext value={toastHost}>{children[0]}</ToastHostContext>
         </section>
+        <div ref={setToastHost} role="status" className={styles.toasts} />
         <section className={styles.preview} aria-label="Vorschau">
           <header className={styles.header}>
             <h2>Vorschau</h2>

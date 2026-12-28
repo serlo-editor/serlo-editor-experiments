@@ -4,6 +4,7 @@ import { array, exercise, richText, string, type StoredValueOf } from "@editor/s
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
+import { DeletionToast } from "../shared-components/deletion-toast/DeletionToast.tsx"
 import {
   ExerciseReview,
   exerciseComment,
@@ -111,8 +112,9 @@ function Authoring({
       <fieldset className={styles.answers}>
         <legend className={styles.fieldLabel}>Richtige Antworten</legend>
         <p className={styles.hint}>
-          Jede dieser Eingaben wird als richtig gewertet. Groß- und Kleinschreibung zählt nicht.
-          Mehrfache und äußere Leerzeichen werden ignoriert.
+          Jede dieser Eingaben wird als richtig gewertet.
+          <br />
+          Groß- und Kleinschreibung und mehrfache Leerzeichen werden ignoriert.
         </p>
         <ul className={styles.rows}>
           {answers.map((answer, index) => (
@@ -150,19 +152,18 @@ function Authoring({
           <button type="button" ref={addButton} onClick={() => insert(answers.length)}>
             <Plus size={20} aria-hidden="true" /> Weitere Antwort hinzufügen
           </button>
-          {removed && (
-            <button
-              type="button"
-              onClick={() => {
-                insert(Math.min(removed.index, answers.length), removed.value)
-                setRemoved(undefined)
-              }}
-            >
-              Löschen rückgängig machen
-            </button>
-          )}
         </div>
       </fieldset>
+      {removed && (
+        <DeletionToast
+          deleted={removed}
+          onDismiss={setRemoved}
+          onUndo={() => {
+            insert(Math.min(removed.index, answers.length), removed.value)
+            setRemoved(undefined)
+          }}
+        />
+      )}
     </section>
   )
 }
