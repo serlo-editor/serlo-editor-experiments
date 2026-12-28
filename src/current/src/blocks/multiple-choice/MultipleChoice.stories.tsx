@@ -22,7 +22,10 @@ const element = {
   ],
 } satisfies SnapshotOf<typeof MultipleChoice>
 
-const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 1 }, element })
+const content = SingleElement.createSnapshot({
+  policy: { type: "practice", retries: "unlimited" },
+  element,
+})
 const schemas = {
   schema: SingleElement,
   answersSchema: record(MultipleChoice.answer),

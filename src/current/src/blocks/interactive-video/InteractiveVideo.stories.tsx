@@ -6,7 +6,7 @@ import { SingleElement } from "../single-element/SingleElement.tsx"
 import { firstVideo } from "./story-fixture.ts"
 
 const content = SingleElement.createSnapshot({
-  policy: { type: "practice", retries: 1 },
+  policy: { type: "practice", retries: "unlimited" },
   element: firstVideo,
 })
 const schemas = {

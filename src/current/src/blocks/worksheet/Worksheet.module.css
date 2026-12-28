@@ -124,7 +124,7 @@
 
 .insertion:hover > button,
 .insertion:focus-within > button,
-.insertion:last-child > button {
+.insertion:last-of-type > button {
   opacity: 1;
 }
 

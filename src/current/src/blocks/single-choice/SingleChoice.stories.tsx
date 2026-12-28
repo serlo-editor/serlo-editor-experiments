@@ -19,7 +19,10 @@ const element = {
   ],
 } satisfies SnapshotOf<typeof SingleChoice>
 
-const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 1 }, element })
+const content = SingleElement.createSnapshot({
+  policy: { type: "practice", retries: "unlimited" },
+  element,
+})
 const schemas = {
   schema: SingleElement,
   answersSchema: record(SingleChoice.answer),
