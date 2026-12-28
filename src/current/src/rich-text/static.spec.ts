@@ -45,11 +45,16 @@ test("spoilers start collapsed", () => {
   expect(details?.querySelector(".spoiler__content")?.textContent).toBe("Lösung")
 })
 
-test("removes script URLs from links", () => {
-  const root = render('<a href="javascript:alert(1)">a</a><a href="https://serlo.org">b</a>')
+test("opens links in a new tab without crawlers following and removes script URLs", () => {
+  const root = render(
+    '<a href="javascript:alert(1)">a</a><a href="serlo.org" target="_self" rel="author">b</a>',
+  )
+  const [script, link] = root.querySelectorAll("a")
 
-  expect([...root.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual([
-    null,
-    "https://serlo.org",
-  ])
+  expect(script?.hasAttribute("href")).toBe(false)
+  expect(link?.getAttribute("href")).toBe("https://serlo.org")
+  expect(link?.getAttribute("target")).toBe("_blank")
+  expect(link?.getAttribute("rel")?.split(" ")).toEqual(
+    expect.arrayContaining(["nofollow", "noopener"]),
+  )
 })

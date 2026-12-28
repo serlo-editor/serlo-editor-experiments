@@ -1,5 +1,5 @@
 import { renderEquationChain } from "./equation-chain.ts"
-import { isSafeLink } from "./link.ts"
+import { externalLinkAttributes, parseLink } from "./link.ts"
 import { renderMath } from "./math.ts"
 import { boxTypeLabel, createBoxIcon } from "./titled-block.ts"
 
@@ -10,7 +10,15 @@ import { boxTypeLabel, createBoxIcon } from "./titled-block.ts"
 export function renderStaticRichText(root: ParentNode) {
   // stored or pasted documents can contain any URL, including `javascript:` ones
   root.querySelectorAll("a").forEach((link) => {
-    if (!isSafeLink(link.getAttribute("href") ?? "")) link.removeAttribute("href")
+    // links recognized while typing are stored as typed, e.g. without "https://"
+    const href = parseLink(link.getAttribute("href") ?? "")
+    if (!href) {
+      link.removeAttribute("href")
+      return
+    }
+    link.setAttribute("href", href)
+    link.target = externalLinkAttributes.target
+    link.rel = externalLinkAttributes.rel
   })
 
   root.querySelectorAll<HTMLElement>("span.math").forEach((element) => {

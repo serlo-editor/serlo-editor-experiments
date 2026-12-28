@@ -6,6 +6,7 @@ import {
   expectNoElement,
   getRect,
   getStyle,
+  replaceText,
   testStory,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
@@ -53,6 +54,38 @@ testStory(story, "authors can build a box with a table and a formula", async (vi
   await clickInView(view, `${toolbar} button[popovertarget]`)
   await clickInView(view, `${toolbar} :popover-open button:last-child`)
   await expectNoElement(view, `${preview} table`)
+})
+
+testStory(story, "authors can insert, edit and remove a link", async (view) => {
+  const overlay = `${workspace} [role=group][aria-label="Link"]`
+  const input = `${overlay} input`
+  const link = `${preview} a[target=_blank][rel~=nofollow]`
+
+  await view.click(editor)
+  await clickInView(view, `${toolbar} [aria-label="Link"]`)
+  await expectElement(view, `${input}:focus`)
+  await view.type("javascript:alert(1)")
+  await view.press("Enter")
+  await waitForText(view, `${overlay} [role=alert]`, "kein gültiger Link")
+  await replaceText(view, input, "serlo.org")
+  await view.press("Enter")
+  await waitForText(view, `${link}[href="https://serlo.org"]`, "Link")
+  await waitForText(view, `${overlay} a[target=_blank]`, "https://serlo.org")
+
+  await clickInView(view, `${overlay} [aria-label="Link bearbeiten"]`)
+  await replaceText(view, input, "https://example.org")
+  await view.press("Enter")
+  await waitForText(view, `${link}[href="https://example.org"]`, "Link")
+
+  await clickInView(view, `${toolbar} [aria-label="Link"]`)
+  await view.press("Escape")
+  await expectNoElement(view, input)
+  await expectElement(view, `${editor}:focus`)
+
+  await clickInView(view, `${overlay} [aria-label="Link entfernen"]`)
+  await waitForText(view, `${preview} p`, "Link")
+  await expectNoElement(view, `${preview} a`)
+  await expectNoElement(view, overlay)
 })
 
 testStory(

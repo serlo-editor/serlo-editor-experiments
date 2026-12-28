@@ -4,8 +4,9 @@ import { renderStaticRichText } from "@editor/rich-text/static"
 import type { StoredRichText } from "@editor/schema/rich-text"
 import { elementFromNode } from "prosekit/core"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 
+import { LinkOverlay } from "./LinkOverlay.tsx"
 import { Toolbar } from "./Toolbar.tsx"
 
 import styles from "./RichTextField.module.css"
@@ -21,13 +22,15 @@ export function RichTextField({
   label?: string
   autoFocus?: boolean
 }) {
+  const [editingLink, setEditingLink] = useState(false)
   if (mode === "view") return <ReadOnlyText value={value} />
 
   return (
     <ProseKit editor={value.getEditor()}>
       <div className={styles.field}>
-        <Toolbar />
+        <Toolbar onEditLink={() => setEditingLink(true)} />
         <EditableText label={label} autoFocus={autoFocus} />
+        <LinkOverlay editing={editingLink} onEditingChange={setEditingLink} />
       </div>
     </ProseKit>
   )

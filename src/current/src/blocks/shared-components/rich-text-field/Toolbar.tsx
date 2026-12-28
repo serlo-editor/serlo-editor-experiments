@@ -1,4 +1,3 @@
-import { parseLink } from "@editor/rich-text/link"
 import {
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
@@ -39,7 +38,7 @@ const tableActions = [
 ]
 
 /** Each field only shows the tools its schema supports. */
-export function Toolbar() {
+export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
   const editor: ToolbarEditor = useProseKitEditor({ update: true })
   const { marks, nodes, commands, mounted } = editor
 
@@ -53,8 +52,8 @@ export function Toolbar() {
             label="Link"
             Icon={Link}
             pressed={marks.link.isActive()}
-            disabled={!mounted || (editor.state.selection.empty && !marks.link.isActive())}
-            onClick={() => editLink(editor)}
+            disabled={!mounted || !allowsLink(editor.state)}
+            onClick={onEditLink}
           />
         )}
       </div>
@@ -201,22 +200,11 @@ function TableMenu({ commands }: { commands: ToolbarEditor["commands"] }) {
   )
 }
 
-function editLink(editor: ToolbarEditor) {
-  const { state, commands } = editor
-  const link = state.selection.$from.marks().find((mark) => mark.type.name === "link")
-  const url = window
-    .prompt("Link (leer lassen zum Entfernen)", String(link?.attrs.href ?? ""))
-    ?.trim()
-  editor.focus()
-  if (url === undefined) return
-  const href = parseLink(url)
-  if (url !== "" && !href) {
-    window.alert("Das ist kein gültiger Link.")
-    return
-  }
-  commands.expandLink?.()
-  if (href && url !== "") commands.addLink?.({ href })
-  else commands.removeLink?.()
+/** Without a selection, a link text is inserted, which code blocks and block media do not allow. */
+function allowsLink({ selection, schema }: EditorState) {
+  const { parent } = selection.$from
+  const { link } = schema.marks
+  return !selection.empty || (parent.inlineContent && !!link && parent.type.allowsMarkType(link))
 }
 
 // ProseKit cannot infer which extensions a field's runtime schema enables.
@@ -226,5 +214,4 @@ interface ToolbarEditor {
   commands: Partial<Record<string, CommandAction>>
   mounted: boolean
   state: EditorState
-  focus: () => void
 }
