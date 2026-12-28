@@ -27,8 +27,9 @@
   box-sizing: border-box;
 }
 
-.gallery button,
-.gallery input {
+/* Zero-specificity scope, so component styles win over this reset. */
+:where(.gallery) button,
+:where(.gallery) input {
   font: inherit;
 }
 
