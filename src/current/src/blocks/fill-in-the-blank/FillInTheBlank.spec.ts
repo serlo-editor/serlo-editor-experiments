@@ -68,6 +68,35 @@ test("accepts further correct answers of a gap", () => {
   expect(check("Limón")).toMatchObject({ result: { correct: false } })
 })
 
+test("accepts calculations with the same value unless the gap forbids it", () => {
+  const check = (attrs: { acceptsSameValue?: boolean }, value: string) =>
+    inspectExercise(FillInTheBlank, {
+      unit: {
+        ...geography,
+        content: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "0,5",
+                  marks: [{ type: "gap", attrs: { id: "half", ...attrs } }],
+                },
+              ],
+            },
+          ],
+        },
+      },
+      answer: { values: { half: value } },
+    })
+
+  expect(check({}, "1/2")).toMatchObject({ result: { correct: true } })
+  expect(check({}, "1/3")).toMatchObject({ result: { correct: false } })
+  expect(check({ acceptsSameValue: false }, "1/2")).toMatchObject({ result: { correct: false } })
+})
+
 test("ignores removed gaps and whitespace-only answers when deciding whether to check", () => {
   expect(
     inspectExercise(FillInTheBlank, {

@@ -27,7 +27,8 @@ export function FieldOverlay({
   })
 
   return (
-    <div ref={overlay} className={styles.overlay} role="group" aria-label={label}>
+    // focusable, as clicks on its padding, or on any button in Safari, would otherwise blur the field
+    <div ref={overlay} className={styles.overlay} role="group" aria-label={label} tabIndex={-1}>
       {children}
     </div>
   )

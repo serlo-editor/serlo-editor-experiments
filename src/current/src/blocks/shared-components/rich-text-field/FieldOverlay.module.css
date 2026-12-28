@@ -11,6 +11,7 @@
   background: var(--color-surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
   font-size: 1rem;
+  outline: none;
 }
 
 /* the overlay needs focus in the field, a form must be visible to receive it */

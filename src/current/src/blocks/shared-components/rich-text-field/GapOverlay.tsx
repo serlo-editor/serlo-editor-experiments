@@ -1,4 +1,5 @@
-import { findGap, setGapAlternatives } from "@editor/rich-text/gaps"
+import { findGap, updateGap } from "@editor/rich-text/gaps"
+import { evaluateArithmetic } from "@editor/utils"
 import { Plus } from "lucide-react"
 import { useEditor as useProseKitEditor } from "prosekit/react"
 import { useLayoutEffect, useRef } from "react"
@@ -8,7 +9,7 @@ import { FieldOverlay } from "./FieldOverlay.tsx"
 
 import styles from "./GapOverlay.module.css"
 
-/** Edits further correct answers of the gap at the selection. */
+/** Edits which answers are correct besides the solution of the gap at the selection. */
 export function GapOverlay() {
   const editor = useProseKitEditor({ update: true })
   const list = useRef<HTMLUListElement>(null)
@@ -22,7 +23,7 @@ export function GapOverlay() {
   })
 
   if (!gap) return null
-  const { alternatives } = gap
+  const { solution, alternatives, acceptsSameValue } = gap
 
   return (
     <FieldOverlay label="Weitere richtige Antworten" position={gap.from}>
@@ -34,6 +35,16 @@ export function GapOverlay() {
           editor.focus()
         }}
       >
+        {evaluateArithmetic(solution) !== undefined && (
+          <label className={styles.sameValue}>
+            <input
+              type="checkbox"
+              checked={acceptsSameValue}
+              onChange={(event) => update({ acceptsSameValue: event.currentTarget.checked })}
+            />
+            Mathematisch gleichwertige Ausdrücke als gültige Antwort
+          </label>
+        )}
         {alternatives.length > 0 && (
           <ul ref={list}>
             {alternatives.map((text, index) => (
@@ -75,7 +86,11 @@ export function GapOverlay() {
   }
 
   function save(alternatives: string[]) {
-    editor.view.dispatch(setGapAlternatives(editor.state, alternatives))
+    update({ alternatives })
+  }
+
+  function update(changes: Parameters<typeof updateGap>[1]) {
+    editor.view.dispatch(updateGap(editor.state, changes))
   }
 
   function focusTag(index: number) {

@@ -114,3 +114,33 @@ testStory(story, "authors add further correct answers to the gap at the cursor",
   await expectNoElement(view, answer(1))
   await expectElement(view, `${textbox}:focus`)
 })
+
+testStory(
+  story,
+  "equivalent calculations count for a number until authors turn it off",
+  async (view) => {
+    const checkbox = `${authoring} [aria-label="Weitere richtige Antworten"] input[type=checkbox]`
+
+    await clickInView(view, `${textbox} [data-gap-id=city]`)
+    await expectNoElement(view, checkbox)
+    await view.press("End")
+    await view.type(" 12")
+    for (let i = 0; i < 2; i++) await view.press("ArrowLeft", { modifiers: ["Shift"] })
+    await view.evaluate(
+      "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+    )
+    await clickInView(view, `${toggle}[aria-pressed=false]:enabled`)
+    await expectElement(view, `${checkbox}:checked`)
+
+    await switchMode(view, EditorMode.Answering)
+    await clickInView(view, `${content} ${gap(3)}`)
+    await view.type("3 * 4")
+    await clickInView(view, `${content} footer button`)
+    await expectElement(view, `${content} [data-result=Richtig] ${gap(3)}`)
+
+    await switchMode(view, EditorMode.EditingContent)
+    await clickInView(view, `${textbox} [data-gap]:last-of-type`)
+    await clickInView(view, checkbox)
+    await expectElement(view, `${checkbox}:not(:checked)`)
+  },
+)

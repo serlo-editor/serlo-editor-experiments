@@ -15,7 +15,10 @@ test.each([
   {
     name: "gap",
     marks: { gap: true },
-    mark: { type: "gap", attrs: { id: "gap-1", alternatives: ["Marker"] } },
+    mark: {
+      type: "gap",
+      attrs: { id: "gap-1", alternatives: ["Marker"], acceptsSameValue: false },
+    },
   },
 ])("imports $name marks only when enabled", ({ marks, mark }) => {
   const defaultContent = {

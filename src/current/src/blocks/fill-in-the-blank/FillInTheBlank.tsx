@@ -1,6 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
 import { exercise, record, string, type StoredValueOf } from "@editor/schema"
+import { isSameValue } from "@editor/utils"
 import { useId, useMemo } from "react"
 
 import {
@@ -25,9 +26,11 @@ export const FillInTheBlank = exercise({
     () => {
       const gaps = readGaps(gapDocument(content))
       const results = new Map<string, GapResult>(
-        gaps.map(({ id, solution, alternatives }) => {
+        gaps.map(({ id, solution, alternatives, acceptsSameValue }) => {
           const answer = normalize(answerFor(values, id))
-          const correct = [solution, ...alternatives].some((text) => normalize(text) === answer)
+          const correct = [solution, ...alternatives].some(
+            (text) => normalize(text) === answer || (acceptsSameValue && isSameValue(text, answer)),
+          )
           return [id, answer === "" ? "Fehlt" : correct ? "Richtig" : "Falsch"]
         }),
       )

@@ -14,6 +14,23 @@
   list-style: none;
 }
 
+.sameValue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.sameValue input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-accent);
+}
+
 .add {
   display: inline-flex;
   align-items: center;

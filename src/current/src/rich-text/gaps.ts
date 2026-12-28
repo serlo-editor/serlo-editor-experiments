@@ -14,6 +14,8 @@ export interface GapRange {
   readonly solution: string
   /** Further correct answers besides the solution in the text. */
   readonly alternatives: readonly string[]
+  /** Whether calculations with the same value as an answer are correct as well, on by default. */
+  readonly acceptsSameValue: boolean
   readonly from: number
   readonly to: number
 }
@@ -28,10 +30,15 @@ export function findGap({ doc, selection }: EditorState): GapRange | undefined {
   return readGaps(doc).find((gap) => gap.from <= selection.from && selection.to <= gap.to)
 }
 
-export function setGapAlternatives(state: EditorState, alternatives: string[]): Transaction {
+/** Changes the accepted answers of the gap at the selection. */
+export function updateGap(
+  state: EditorState,
+  changes: Partial<Pick<GapRange, "alternatives" | "acceptsSameValue">>,
+): Transaction {
   const gap = findGap(state)
   if (!gap) return state.tr
-  const mark = state.schema.mark("gap", { id: gap.id, alternatives })
+  const { id, alternatives, acceptsSameValue } = gap
+  const mark = state.schema.mark("gap", { id, alternatives, acceptsSameValue, ...changes })
   return state.tr.addMark(gap.from, gap.to, mark)
 }
 
@@ -58,13 +65,18 @@ export function defineGap() {
     defineMarkSpec({
       name: "gap",
       inclusive: false,
-      attrs: { id: { default: null }, alternatives: { default: null } },
+      attrs: {
+        id: { default: null },
+        alternatives: { default: null },
+        acceptsSameValue: { default: true },
+      },
       parseDOM: [
         {
           tag: 'span[data-gap="true"]',
           getAttrs: (element) => ({
             id: element.getAttribute("data-gap-id"),
             alternatives: parseAlternatives(element.getAttribute("data-gap-alternatives")),
+            acceptsSameValue: element.getAttribute("data-gap-accepts-same-value") !== "false",
           }),
         },
       ],
@@ -75,6 +87,7 @@ export function defineGap() {
           "data-gap-id": mark.attrs.id,
           "data-gap-alternatives":
             mark.attrs.alternatives && JSON.stringify(mark.attrs.alternatives),
+          "data-gap-accepts-same-value": mark.attrs.acceptsSameValue === false ? "false" : null,
         },
         0,
       ],
@@ -157,7 +170,12 @@ function collectRanges(doc: Node): (GapRange & { mark: Mark })[] {
       while (reserved.has(id) || used.has(id))
     }
     used.add(id)
-    return { ...range, id, alternatives: markAlternatives(range.mark) }
+    return {
+      ...range,
+      id,
+      alternatives: markAlternatives(range.mark),
+      acceptsSameValue: range.mark.attrs.acceptsSameValue !== false,
+    }
   })
 }
 

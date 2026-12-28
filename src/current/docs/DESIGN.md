@@ -96,7 +96,7 @@ Marking a single correct answer clears the previous one. Multiple choice allows 
 
 ### Gaps and image drag and drop
 
-- **Fill in the blanks:** authors mark words in context. Show solutions as lavender inline marks. When learners type, an overlay below the gap at the cursor holds further correct answers as tags. For learners, replace marks in the sentence with empty, individually labeled inputs or dashed drop slots about 6rem wide. Activating a chip fills the first empty slot.
+- **Fill in the blanks:** authors mark words in context. Show solutions as lavender inline marks. When learners type, an overlay below the gap at the cursor holds further correct answers as tags and, for numbers, an option to accept equivalent calculations. For learners, replace marks in the sentence with empty, individually labeled inputs or dashed drop slots about 6rem wide. Activating a chip fills the first empty slot.
 - **Image drag and drop:** authors draw and move translucent zones, edit the selected zone’s title and answers in a lavender panel below, and control visibility. Scale zones with the image and preserve image detail through feedback. Learners can select a chip, then a target instead of dragging.
 - **Both drag variants:** let authors add answers as removable tags that stay editable. Put distractors in a separate panel. Mix them with correct answers in one wrapping pool without revealing which are which. Keep order stable during an attempt. Activating a placed chip returns it to the pool. Provide keyboard and non-drag paths for placement, removal and zone editing.
 
