@@ -21,5 +21,4 @@ const options = {
   },
 }
 
-export const Authoring = createEditorStory({ ...options, mode: EditorMode.EditingContent })
-export const Answering = createEditorStory({ ...options, mode: EditorMode.Answering })
+export const Default = createEditorStory({ ...options, mode: EditorMode.EditingContent })

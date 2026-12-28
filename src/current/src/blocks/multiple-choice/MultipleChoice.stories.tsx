@@ -32,7 +32,7 @@ const schemas = {
   feedbacksSchema: record(MultipleChoice.feedback),
 }
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.EditingContent,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },

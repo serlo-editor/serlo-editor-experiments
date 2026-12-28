@@ -67,7 +67,7 @@ export const MixedChoices = worksheetStory("mixed-choices", [
 ])
 export const MixedFreeText = worksheetStory("mixed-free-text", [introduction, exercise, freeText])
 export const MixedVideo = worksheetStory("mixed-video", [introduction, exercise, firstVideo])
-export const LongAuthoring = worksheetStory(
+export const Long = worksheetStory(
   "long-authoring",
   Array.from({ length: 12 }, (_, index) => ({ ...introduction, id: `text-${index}` })),
   EditorMode.EditingContent,

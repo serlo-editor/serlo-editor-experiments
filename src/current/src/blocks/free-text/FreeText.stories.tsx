@@ -30,13 +30,13 @@ const schemas = {
   feedbacksSchema: record(FreeText.feedback),
 }
 
-export const Answering = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.Answering,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })
 
-export const GivingFeedback = createEditorStory({
+export const SubmittedAnswer = createEditorStory({
   ...schemas,
   mode: EditorMode.GivingFeedback,
   initialSnapshot: {

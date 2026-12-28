@@ -1,13 +1,15 @@
 import { expect } from "bun:test"
 
+import { EditorMode } from "@editor/editor"
 import {
   clickInView,
   expectElement,
   expectNoElement,
   testStory,
+  switchMode,
 } from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/drag-and-drop-blanks/DragAndDropBlanks/Answering"
+const story = "blocks/drag-and-drop-blanks/DragAndDropBlanks/Default"
 const content = "[data-editor-story-content]"
 
 testStory(
@@ -28,6 +30,7 @@ testStory(
         `Array.from(document.querySelectorAll(${JSON.stringify(pool)})).filter(button => !button.hidden && button.textContent === "Hund").length`,
       )
 
+    await switchMode(view, EditorMode.Answering)
     await expectElement(view, pool)
     const initialDogs = await availableDogs()
     await placeDog()

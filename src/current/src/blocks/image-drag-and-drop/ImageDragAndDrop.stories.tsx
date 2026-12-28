@@ -6,7 +6,7 @@ import { SingleElement } from "../single-element/SingleElement.tsx"
 import { ImageDragAndDrop } from "./ImageDragAndDrop.tsx"
 import { imageExercise } from "./story-fixture.ts"
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   schema: SingleElement,
   answersSchema: record(ImageDragAndDrop.answer),
   feedbacksSchema: record(ImageDragAndDrop.feedback),

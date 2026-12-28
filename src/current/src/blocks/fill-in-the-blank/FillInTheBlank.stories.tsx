@@ -17,14 +17,8 @@ const content = SingleElement.createSnapshot({
 })
 const initialSnapshot = { content, answers: {}, feedbacks: {}, attempts: {} }
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.EditingContent,
-  initialSnapshot,
-})
-
-export const Answering = createEditorStory({
-  ...schemas,
-  mode: EditorMode.Answering,
   initialSnapshot,
 })

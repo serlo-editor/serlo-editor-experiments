@@ -2,7 +2,7 @@ import { expect } from "bun:test"
 
 import { clickInView, expectElement, testStory, waitForText } from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/multiple-choice/MultipleChoice/Authoring"
+const story = "blocks/multiple-choice/MultipleChoice/Default"
 const authoring = '[data-editor-story-content] [aria-label="Inhalt bearbeiten"]'
 
 testStory(

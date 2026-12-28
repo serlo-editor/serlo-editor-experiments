@@ -8,7 +8,7 @@ import {
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/rich-text/RichTextBlock/EmptyAuthoring"
+const story = "blocks/rich-text/RichTextBlock/Empty"
 const workspace = "[data-editor-story-content]"
 const editor = `${workspace} [aria-label="Inhalt bearbeiten"] [contenteditable=true]`
 const preview = `${workspace} [aria-label="Lernvorschau"]`
@@ -28,6 +28,6 @@ testStory(story, "authors can focus and format empty text", async (view) => {
   await view.type("Formatted heading")
   await waitForText(view, `${preview} h1 strong`, "Formatted heading")
 
-  await view.click("main")
+  await view.click("main h2")
   expect(await visibility()).toBe("hidden")
 })

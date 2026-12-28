@@ -24,13 +24,10 @@ const content = {
   },
 } satisfies SnapshotOf<typeof RichTextBlock>
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   schema: SingleElement,
   initialContent: { ...SingleElement.defaultValue(), element: content },
   mode: EditorMode.EditingContent,
 })
 
-export const EmptyAuthoring = createEditorStory({
-  schema: SingleElement,
-  mode: EditorMode.EditingContent,
-})
+export const Empty = createEditorStory({ schema: SingleElement, mode: EditorMode.EditingContent })

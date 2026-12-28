@@ -4,24 +4,27 @@ import { modules } from "virtual:story-registry"
 import styles from "./gallery.module.css"
 
 type Story = { id: string; name: string; title: string; component: () => ReactNode }
-type StoryFile = { path: string; name: string; stories: Story[] }
+type StoryFile = { path: string; name: string; single: boolean; stories: Story[] }
 
 const storyFiles: StoryFile[] = modules.map(({ file, exports }) => {
   const path = file.replace(/\.stories\.tsx$/, "")
   const name = displayName(path.slice(path.lastIndexOf("/") + 1))
-  const stories = Object.entries(exports)
-    .filter((entry): entry is [string, () => ReactNode] => typeof entry[1] === "function")
+  const components = Object.entries(exports).filter(
+    (entry): entry is [string, () => ReactNode] => typeof entry[1] === "function",
+  )
+  const single = components.length === 1
+  const stories = components
     .map(([exportName, component]) => {
       const storyName = displayName(exportName)
       return {
         id: `${path}/${exportName}`,
         name: storyName,
-        title: `${name} / ${storyName}`,
+        title: single ? name : `${name} / ${storyName}`,
         component,
       }
     })
     .sort((a, b) => a.id.localeCompare(b.id, "en"))
-  return { path, name, stories }
+  return { path, name, single, stories }
 })
 const stories = storyFiles.flatMap((file) => file.stories)
 
@@ -37,22 +40,47 @@ function Navigation({ files, active }: { files: StoryFile[]; active: string | un
     <ul className={styles.navigationList}>
       {files.map((file) => (
         <li key={file.path}>
-          <h2>{file.name}</h2>
-          <ul className={styles.navigationList}>
-            {file.stories.map((story) => (
-              <li key={story.id}>
-                <a
-                  aria-current={story.id === active ? "page" : undefined}
-                  href={`?story=${encodeURIComponent(story.id)}`}
-                >
-                  {story.name}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <h2>
+            <StoryLink
+              story={file.stories[0]}
+              current={file.single && file.stories[0]?.id === active}
+            >
+              {file.name}
+            </StoryLink>
+          </h2>
+          {!file.single && (
+            <ul className={styles.navigationList}>
+              {file.stories.map((story) => (
+                <li key={story.id}>
+                  <StoryLink story={story} current={story.id === active}>
+                    {story.name}
+                  </StoryLink>
+                </li>
+              ))}
+            </ul>
+          )}
         </li>
       ))}
     </ul>
+  )
+}
+
+function StoryLink({
+  story,
+  current,
+  children,
+}: {
+  story: Story | undefined
+  current: boolean
+  children: ReactNode
+}) {
+  return (
+    <a
+      aria-current={current ? "page" : undefined}
+      href={story && `?story=${encodeURIComponent(story.id)}`}
+    >
+      {children}
+    </a>
   )
 }
 
@@ -107,12 +135,9 @@ export default function Gallery() {
     <div className={styles.gallery}>
       <aside className={styles.sidebar} aria-label="Stories">
         <h1 className={styles.eyebrow}>Serlo Editor</h1>
-        <label className={styles.searchLabel} htmlFor="story-search">
-          Search stories
-        </label>
         <input
-          id="story-search"
           type="search"
+          aria-label="Search stories"
           placeholder="Search stories…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -123,7 +148,9 @@ export default function Gallery() {
       </aside>
       <main className={styles.mainPane}>
         <header className={styles.mainHeader}>
-          <h2 className={styles.eyebrow}>{selected?.title ?? "Story not found"}</h2>
+          <div id="story-title-bar" className={styles.title}>
+            <h2 className={styles.eyebrow}>{selected?.title ?? "Story not found"}</h2>
+          </div>
           {selected && (
             <div className={styles.headerActions}>
               <button type="button" onClick={() => setReset((value) => value + 1)}>

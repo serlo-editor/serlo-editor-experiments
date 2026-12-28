@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react"
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
+import { DeviceFrame } from "../device-frame/DeviceFrame.tsx"
 import { mapScrollPosition, type AnchorPair } from "./scroll-position"
 
 import styles from "./SyncedEditorPreview.module.css"
@@ -37,17 +38,9 @@ export function SyncedEditorPreview({ children }: { children: [ReactNode, ReactN
               <RotateCcw size={20} aria-hidden="true" />
             </button>
           </header>
-          <div className={styles.device}>
-            <div
-              ref={screen}
-              className={styles.screen}
-              role="region"
-              aria-label="Lernvorschau"
-              data-scroll-sync-pane
-            >
-              <Fragment key={previewVersion}>{children[1]}</Fragment>
-            </div>
-          </div>
+          <DeviceFrame screenRef={screen}>
+            <Fragment key={previewVersion}>{children[1]}</Fragment>
+          </DeviceFrame>
         </section>
       </div>
     </div>
