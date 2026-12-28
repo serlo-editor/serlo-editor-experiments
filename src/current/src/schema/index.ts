@@ -12,3 +12,5 @@ export type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "
 
 export type { TaggedObjectDefinition } from "./tagged-object.ts"
 export { openRoot } from "./open-root.ts"
+export { createItems } from "./snapshot-error.ts"
+export { validate } from "./validate.ts"

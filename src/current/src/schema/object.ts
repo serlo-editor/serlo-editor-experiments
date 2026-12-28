@@ -1,3 +1,6 @@
+import { isObject } from "@editor/utils"
+
+import { atPath } from "./snapshot-error.ts"
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
 
@@ -22,10 +25,11 @@ export function object<Schemas extends ObjectFields>(
     },
 
     create(store, snapshot) {
+      if (!isObject(snapshot)) throw new TypeError("Expected object.")
       const fields = Object.fromEntries(
         Object.entries(schemas).map(([key, schema]) => {
           const value = snapshot[key as keyof typeof snapshot]
-          return [key, schema.create(store, value)]
+          return [key, atPath(key, () => schema.create(store, value))]
         }),
       )
       return store.map.create(fields)

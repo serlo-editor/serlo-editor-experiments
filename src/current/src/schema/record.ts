@@ -1,3 +1,6 @@
+import { isObject } from "@editor/utils"
+
+import { atPath } from "./snapshot-error.ts"
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
 
@@ -17,9 +20,10 @@ export function record<ChildSchema extends AnySchema>(
     defaultValue: () => ({}),
 
     create(store, snapshots) {
+      if (!isObject(snapshots)) throw new TypeError("Expected object.")
       const refs = Object.fromEntries(
         Object.entries(snapshots).map(([key, snapshot]) => {
-          return [key, childSchema.create(store, snapshot)]
+          return [key, atPath(key, () => childSchema.create(store, snapshot))]
         }),
       )
       return store.map.create(refs)

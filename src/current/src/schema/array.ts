@@ -1,3 +1,4 @@
+import { createItems } from "./snapshot-error.ts"
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
 
@@ -23,7 +24,7 @@ export function array<ChildSchema extends AnySchema>(
     defaultValue: () => Array.from({ length: defaultLength }, () => childSchema.defaultValue()),
 
     create(store, snapshots) {
-      const refs = snapshots.map((snapshot) => childSchema.create(store, snapshot))
+      const refs = createItems(snapshots, (snapshot) => childSchema.create(store, snapshot))
       return store.array.create(refs)
     },
 

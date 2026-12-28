@@ -1,3 +1,5 @@
+import { isObject } from "@editor/utils"
+
 import type { StoredTaggedObject, TaggedObjectDefinition } from "./tagged-object.ts"
 import type { Schema, SnapshotOf, StoredValueOf } from "./types.ts"
 
@@ -28,6 +30,7 @@ export function discriminatedUnion<
     defaultValue: () => firstDefinition.defaultValue() as SnapshotOf<Definitions[number]>,
 
     create(store, snapshot) {
+      if (!isObject(snapshot)) throw new TypeError("Expected object.")
       return select(snapshot.type).create(store, snapshot)
     },
     bind(store, ref) {

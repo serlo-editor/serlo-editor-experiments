@@ -1,4 +1,4 @@
-import { array, count, object, type Schema, type StoredValue } from "@editor/schema"
+import { array, count, createItems, object, type Schema, type StoredValue } from "@editor/schema"
 
 import {
   arrangementElement,
@@ -6,7 +6,8 @@ import {
   type StoredElement,
 } from "../arrangement/element.ts"
 
-const entries = array(object({ position: count(), child: arrangementElement }))
+const position = count()
+const entries = array(object({ position, child: arrangementElement }))
 
 interface WorksheetItems extends StoredValue<readonly ElementSnapshot[]> {
   children(): StoredElement[]
@@ -20,9 +21,14 @@ export const worksheetItems: Schema<readonly ElementSnapshot[], WorksheetItems> 
   defaultValue: () => [arrangementElement.defaultValue()],
 
   create(store, snapshot) {
-    return entries.create(
-      store,
-      snapshot.map((child, position) => ({ position, child })),
+    // Create entries by hand so that error paths match the snapshot, which has no entries.
+    return store.array.create(
+      createItems(snapshot, (child, index) =>
+        store.map.create({
+          position: position.create(store, index),
+          child: arrangementElement.create(store, child),
+        }),
+      ),
     )
   },
 

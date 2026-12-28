@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { openRoot } from "@editor/schema"
+import { openRoot, validate } from "@editor/schema"
 import { describeWithStores } from "@editor/test-utils"
 
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
@@ -30,4 +30,15 @@ describeWithStores("worksheet items", (getStore) => {
 
     expect(items.snapshot()).toEqual([inserted, text])
   })
+})
+
+test("reports paths as they appear in the worksheet JSON", () => {
+  const choice = {
+    ...MultipleChoice.defaultValue(),
+    options: [{ id: "a", text: 1, correct: true }],
+  }
+
+  expect(validate(worksheetItems, [RichTextBlock.defaultValue(), choice])).toEqual([
+    { path: "[1].options[0].text", message: "Expected string cell." },
+  ])
 })
