@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
@@ -40,16 +40,18 @@ export const TextInput = exercise({
       return <Authoring task={unit.task} answers={unit.answers} />
 
     return (
-      <Learner
-        task={unit.task}
-        value={answer?.value ?? ""}
-        automaticFeedback={automaticFeedback}
-        onChange={setAnswer && ((value) => setAnswer({ value }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <Learner
+          task={unit.task}
+          value={answer?.value ?? ""}
+          automaticFeedback={automaticFeedback}
+          onChange={setAnswer && ((value) => setAnswer({ value }))}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -170,15 +172,11 @@ function Learner({
   value,
   automaticFeedback,
   onChange,
-  comment,
-  startFeedback,
 }: {
   task: StoredValueOf<typeof taskSchema>
   value: string
   automaticFeedback: { correct: boolean } | undefined
   onChange: ((value: string) => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
 }) {
   const title = useId()
   return (
@@ -222,7 +220,6 @@ function Learner({
             ? "🥳 Genau richtig!"
             : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }

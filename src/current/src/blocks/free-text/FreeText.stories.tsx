@@ -50,5 +50,6 @@ export const SubmittedAnswer = createEditorStory({
     },
     feedbacks: {},
     attempts: {},
+    answeredAt: { "essay-answer": new Date("2026-12-01T10:30").getTime() },
   },
 })

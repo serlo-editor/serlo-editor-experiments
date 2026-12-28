@@ -4,7 +4,7 @@ import { exercise, record, string, type StoredValueOf } from "@editor/schema"
 import { useId, useMemo } from "react"
 
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { gapDocument, gapText } from "../shared-components/rich-text-field/definition.ts"
@@ -38,16 +38,18 @@ export const FillInTheBlank = exercise({
     if (mode === EditorMode.EditingContent) return <Authoring content={unit.content} />
 
     return (
-      <Learner
-        content={unit.content}
-        values={answer?.values}
-        automaticFeedback={automaticFeedback}
-        onChange={setAnswer && ((values) => setAnswer({ values }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <Learner
+          content={unit.content}
+          values={answer?.values}
+          automaticFeedback={automaticFeedback}
+          onChange={setAnswer && ((values) => setAnswer({ values }))}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -82,15 +84,11 @@ function Learner({
   values,
   automaticFeedback,
   onChange,
-  comment,
-  startFeedback,
 }: {
   content: StoredValueOf<typeof gapText>
   values: Values | undefined
   automaticFeedback: { correct: boolean; results: ReadonlyMap<string, GapResult> } | undefined
   onChange: ((values: Values) => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
 }) {
   const title = useId()
   const doc = content.getEditor().state.doc
@@ -150,7 +148,6 @@ function Learner({
             ? "🥳 Genau richtig!"
             : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }

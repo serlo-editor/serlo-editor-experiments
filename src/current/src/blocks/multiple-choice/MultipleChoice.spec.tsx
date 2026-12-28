@@ -24,7 +24,7 @@ const feedbacksSchema = record(MultipleChoice.feedback)
 
 useTestDom()
 
-test("checkbox input saves selected IDs, including when the last selection is cleared", () => {
+test("checkbox input saves selected IDs and the answer time, including when the last selection is cleared", () => {
   const editor = new Editor({
     mode: EditorMode.Answering,
     schema: MultipleChoice,
@@ -49,10 +49,12 @@ test("checkbox input saves selected IDs, including when the last selection is cl
     expect(editor.snapshot().answers).toEqual({
       [content.id]: { type: "multiple-choice", selected: ["red"] },
     })
+    expect(editor.snapshot().answeredAt).toEqual({ [content.id]: expect.any(Number) })
     flushSync(() => checkbox.click())
     expect(editor.snapshot().answers).toEqual({
       [content.id]: { type: "multiple-choice", selected: [] },
     })
+    expect(editor.snapshot().answeredAt).toEqual({})
   } finally {
     root.unmount()
     editor.dispose()

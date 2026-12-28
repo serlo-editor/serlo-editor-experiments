@@ -6,7 +6,7 @@ import { useId, useState } from "react"
 
 import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
@@ -37,18 +37,25 @@ export const FreeText = exercise({
       return <Authoring task={unit.task} minLength={unit.minLength} />
 
     return (
-      <Learner
-        task={unit.task}
-        minLength={unit.minLength.get()}
-        value={answer?.value ?? ""}
-        submitted={answer?.submitted ?? false}
-        onAnswer={setAnswer && ((value) => setAnswer({ value, submitted: false }))}
-        onSubmit={setAnswer && (() => setAnswer({ value: answer?.value ?? "", submitted: true }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
+        start={
+          setFeedback && answer?.submitted
+            ? () => setFeedback({ comment: exerciseComment.defaultValue() })
+            : undefined
         }
-      />
+      >
+        <Learner
+          task={unit.task}
+          minLength={unit.minLength.get()}
+          value={answer?.value ?? ""}
+          submitted={answer?.submitted ?? false}
+          onAnswer={setAnswer && ((value) => setAnswer({ value, submitted: false }))}
+          onSubmit={setAnswer && (() => setAnswer({ value: answer?.value ?? "", submitted: true }))}
+          answering={mode === EditorMode.Answering}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -117,8 +124,7 @@ function Learner({
   submitted,
   onAnswer,
   onSubmit,
-  comment,
-  startFeedback,
+  answering,
 }: {
   task: StoredValueOf<typeof taskSchema>
   minLength: number
@@ -126,8 +132,7 @@ function Learner({
   submitted: boolean
   onAnswer: ((value: string) => void) | undefined
   onSubmit: (() => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
+  answering: boolean
 }) {
   const title = useId()
   const countId = useId()
@@ -159,11 +164,7 @@ function Learner({
       <p id={countId} className={styles.counter} aria-live="polite">
         {missing > 0 ? `Noch ${missing} Zeichen` : `${length} Zeichen`}
       </p>
-      <ExerciseComment
-        comment={comment}
-        start={startFeedback && submitted ? startFeedback : undefined}
-      />
-      {(submitted || onSubmit) && (
+      {answering && (submitted || onSubmit) && (
         <div className={styles.action} data-submitted={submitted || undefined}>
           {submitted ? (
             <p role="status" className={styles.receipt}>

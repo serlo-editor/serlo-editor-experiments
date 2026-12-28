@@ -102,7 +102,14 @@ export function exercise<
         mode,
         answer,
         setAnswer(fields) {
-          if (editor.mode === mode) answers.set(id, { ...fields, type: unit.type })
+          if (editor.mode !== mode) return
+          const next = { ...fields, type: unit.type }
+          const complete = hasAnswer(value.snapshot(), next)
+          editor.batch(() => {
+            answers.set(id, next)
+            if (complete) editor.answeredAt.set(id, Date.now())
+            else editor.answeredAt.remove(id)
+          })
         },
       })
     }

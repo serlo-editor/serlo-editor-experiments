@@ -1,3 +1,48 @@
+.info {
+  margin: 0 0 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.time {
+  position: relative;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.time:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 50%;
+  padding: 0.25rem 0.625rem;
+  border-radius: 8px;
+  background: var(--color-text);
+  color: var(--color-surface);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+/* A tap focuses the time, so the exact date also opens without a mouse. */
+.time:is(:hover, :focus) .tooltip {
+  visibility: visible;
+}
+
+/* As wide as the phone that shows the answering view. */
+.box {
+  max-width: 27rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 16px;
+}
+
 .comment {
   display: grid;
   gap: 0.5rem;
@@ -5,26 +50,35 @@
   font-size: 1rem;
 }
 
-.start {
+.received {
+  composes: comment;
+  padding: 1rem 1.25rem;
+  margin-top: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+}
+
+/* Doubled class: wins over the button styles of an interactive video around it. */
+.start.start {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
-  padding: 0.5rem;
-  margin-top: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  margin-top: 1.5rem;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-family: inherit;
   font-size: 1rem;
   font-weight: 700;
-  text-align: start;
   cursor: pointer;
 }
 
-.start:hover {
-  background: var(--color-surface-subtle);
+.start.start:hover {
+  background: var(--color-primary-hover);
 }
 
 .start:focus-visible {
@@ -34,5 +88,4 @@
 
 .start svg {
   flex: none;
-  color: var(--color-accent);
 }

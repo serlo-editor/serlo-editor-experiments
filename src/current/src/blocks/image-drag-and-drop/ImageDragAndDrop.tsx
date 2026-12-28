@@ -12,7 +12,6 @@ import {
   richText,
   string,
   type SnapshotOf,
-  type StoredValueOf,
 } from "@editor/schema"
 import { Plus, Search, Trash2, Upload } from "lucide-react"
 import { useId, useRef, useState, type DragEvent, type PointerEvent } from "react"
@@ -20,7 +19,7 @@ import { useId, useRef, useState, type DragEvent, type PointerEvent } from "reac
 import { chipSchema, idSchema, type Chip } from "../common/definitions.ts"
 import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../shared-components/rich-text-field/definition.ts"
@@ -129,16 +128,18 @@ export const ImageDragAndDrop = exercise({
   render({ mode, unit, answer, feedback, automaticFeedback, setAnswer, setFeedback }) {
     if (mode === EditorMode.EditingContent) return <Authoring unit={unit} />
     return (
-      <Learner
-        unit={unit}
-        placements={answer?.placements ?? {}}
-        automaticFeedback={automaticFeedback}
-        onChange={setAnswer && ((placements) => setAnswer({ placements }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <Learner
+          unit={unit}
+          placements={answer?.placements ?? {}}
+          automaticFeedback={automaticFeedback}
+          onChange={setAnswer && ((placements) => setAnswer({ placements }))}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -459,15 +460,11 @@ function Learner({
   placements,
   automaticFeedback,
   onChange,
-  comment,
-  startFeedback,
 }: {
   unit: Unit
   placements: Placements
   automaticFeedback: Evaluation | undefined
   onChange: ((placements: Placements) => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
 }) {
   const title = useId()
   const [picked, setPicked] = useState<string>()
@@ -605,7 +602,6 @@ function Learner({
             ? "Genau richtig!"
             : "Deine Antworten sind noch nicht ganz richtig.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }

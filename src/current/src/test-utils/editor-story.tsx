@@ -1,10 +1,16 @@
 import { Editor, EditorMode, SerloEditor, type EditorOptions } from "@editor/editor"
 import type { AnySchema, BlockDefinition } from "@editor/schema"
 import { ChevronDown } from "lucide-react"
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
 import { DeviceFrame } from "../blocks/shared-components/device-frame/DeviceFrame.tsx"
+import {
+  addFallbackAnswers,
+  addFallbackFeedbacks,
+  removeAnswers,
+  removeFeedbacks,
+} from "./fallback-responses.ts"
 
 import styles from "./editor-story.module.css"
 
@@ -64,13 +70,30 @@ function StoryContent({ editor }: { editor: Editor }) {
 
 function StoryModeSelect({ editor }: { editor: Editor }) {
   const mode = useSyncExternalStore(editor.subscribe, () => editor.mode)
+  const answerIds = useRef<string[]>([])
+  const feedbackIds = useRef<string[]>([])
+
+  /** Feedback modes always have something to show. Examples never pass for one's own input. */
+  function switchMode(next: EditorMode) {
+    removeFeedbacks(editor, feedbackIds.current)
+    feedbackIds.current = []
+    if (next === EditorMode.GivingFeedback || next === EditorMode.ViewingFeedback) {
+      answerIds.current.push(...addFallbackAnswers(editor))
+    } else {
+      removeAnswers(editor, answerIds.current)
+      answerIds.current = []
+    }
+    if (next === EditorMode.ViewingFeedback) feedbackIds.current = addFallbackFeedbacks(editor)
+    editor.setMode(next)
+  }
+
   const select = (
     <span className={styles.mode}>
       <select
         aria-label="Story mode"
         data-story-mode
         value={mode}
-        onChange={(event) => editor.setMode(event.currentTarget.value as EditorMode)}
+        onChange={(event) => switchMode(event.currentTarget.value as EditorMode)}
       >
         {Object.values(EditorMode).map((value) => (
           <option key={value} value={value}>

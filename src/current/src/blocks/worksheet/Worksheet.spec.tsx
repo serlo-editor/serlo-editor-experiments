@@ -41,6 +41,7 @@ test("a text-only worksheet defaults to unlimited practice and renders without l
       answers: {},
       feedbacks: {},
       attempts: {},
+      answeredAt: {},
     })
   } finally {
     root.unmount()
@@ -75,6 +76,7 @@ test("review locks unanswered exercises too; continuing and reopening only lock 
       answers,
       feedbacks: {},
       attempts: { first: 1 },
+      answeredAt: { first: expect.any(Number) },
     })
 
     flushSync(() => page.input("second").click())

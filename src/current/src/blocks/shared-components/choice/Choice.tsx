@@ -6,7 +6,6 @@ import { useId, useLayoutEffect, useRef, useState } from "react"
 
 import { idSchema } from "../../common/definitions.ts"
 import { ExerciseBadge } from "../exercise-badge/ExerciseBadge.tsx"
-import { ExerciseComment, exerciseComment } from "../exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../rich-text-field/definition.ts"
 import { RichTextField } from "../rich-text-field/RichTextField.tsx"
 
@@ -17,11 +16,9 @@ export const choiceFields = {
   task: richText({ definition: proseRichTextDefinition }),
   options: array(optionSchema),
 }
-export const choiceComment = exerciseComment
 
 type Task = StoredValueOf<typeof choiceFields.task>
 type Option = ReturnType<typeof optionSchema.defaultValue>
-type Comment = StoredValueOf<typeof choiceComment>
 
 export function ChoiceLearner({
   single = false,
@@ -30,8 +27,6 @@ export function ChoiceLearner({
   selected,
   automaticFeedback,
   onSelect,
-  comment,
-  startFeedback,
 }: {
   single?: boolean
   task: Task
@@ -39,8 +34,6 @@ export function ChoiceLearner({
   selected: readonly string[]
   automaticFeedback?: { correct: boolean; incorrectSelections: ReadonlySet<string> } | undefined
   onSelect?: ((id: string, checked: boolean) => void) | undefined
-  comment: Comment | undefined
-  startFeedback?: (() => void) | undefined
 }) {
   const title = useId()
   return (
@@ -89,7 +82,6 @@ export function ChoiceLearner({
             ? "🥳 Genau richtig!"
             : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }

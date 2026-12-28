@@ -16,7 +16,7 @@ testStory(
   "reviewers write formatted feedback that learners can read but not edit",
   async (view) => {
     await waitForText(view, content, "Gemeinsam füreinander einstehen.")
-    await clickInView(view, `${content} section button`)
+    await clickInView(view, `${content} button`)
     const comment = `${content} [role=textbox][aria-label="Rückmeldung"]`
     await expectElement(view, `${comment}:focus`)
     await clickInView(view, `${content} button[aria-label="Fett"]`)

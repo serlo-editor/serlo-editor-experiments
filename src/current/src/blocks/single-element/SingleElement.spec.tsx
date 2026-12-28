@@ -43,7 +43,13 @@ test("single text renders without controls or learner writes", () => {
 
   expect(page.host.textContent).toBe("Einleitung")
   expect(page.host.querySelector("footer, button")).toBeNull()
-  expect(editor.snapshot()).toEqual({ content, answers: {}, feedbacks: {}, attempts: {} })
+  expect(editor.snapshot()).toEqual({
+    content,
+    answers: {},
+    feedbacks: {},
+    attempts: {},
+    answeredAt: {},
+  })
 })
 
 test("single exercise retains its answer and final feedback on reload after exhaustion", () => {
@@ -77,6 +83,7 @@ test("single exercise retains its answer and final feedback on reload after exha
     answers: { [exercise.id]: { type: "multiple-choice", selected: ["correct-option"] } },
     feedbacks: {},
     attempts: { [exercise.id]: 2 },
+    answeredAt: { [exercise.id]: expect.any(Number) },
   })
 
   const reopened = new Editor({ ...schemas, mode: EditorMode.Answering, initialSnapshot: saved })

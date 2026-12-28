@@ -33,6 +33,7 @@ test("policy edits survive reopening the document without changing learner data"
       },
     },
     attempts: { [exercise.id]: 2 },
+    answeredAt: { [exercise.id]: 1 },
   } satisfies Parameters<typeof open>[0]
   const policies = [
     { type: "submission" },

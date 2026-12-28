@@ -103,6 +103,14 @@ test("draft is not submitted, and local receipt persists without an attempt or g
   expect(reload.host.querySelector("textarea[readonly]")).not.toBeNull()
   expect(reload.host.textContent).toContain("Danke für deine Antwort!")
   expect(reopened.snapshot().attempts).toEqual({})
+
+  flushSync(() => reopened.setMode(EditorMode.GivingFeedback))
+  expect(reload.host.textContent).toContain("Rückmeldung schreiben")
+  expect(reload.host.textContent).toMatch(/Von Schülerin .+ abgeschickt/)
+
+  flushSync(() => reopened.setMode(EditorMode.ViewingFeedback))
+  expect(reload.host.textContent).not.toContain("Danke für deine Antwort!")
+  expect(reload.host.textContent).not.toContain("Danke für deine Antwort!")
 })
 
 test("mixed worksheet checks only automatic responses while submitted free text stays locked", () => {

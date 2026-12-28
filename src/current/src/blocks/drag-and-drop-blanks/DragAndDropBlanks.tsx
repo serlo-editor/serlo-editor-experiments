@@ -6,7 +6,7 @@ import { useId, useMemo, useState, type DragEvent } from "react"
 
 import { chipSchema, type Chip } from "../common/definitions.ts"
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { gapDocument, gapText } from "../shared-components/rich-text-field/definition.ts"
@@ -105,18 +105,20 @@ export const DragAndDropBlanks = exercise({
       return <Authoring content={unit.content} distractors={unit.distractors} />
 
     return (
-      <Learner
+      <ExerciseReview
         exerciseId={unit.id}
-        content={unit.content}
-        distractors={unit.distractors.snapshot()}
-        placements={answer?.placements ?? {}}
-        automaticFeedback={automaticFeedback}
-        onChange={setAnswer && ((placements) => setAnswer({ placements }))}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <Learner
+          exerciseId={unit.id}
+          content={unit.content}
+          distractors={unit.distractors.snapshot()}
+          placements={answer?.placements ?? {}}
+          automaticFeedback={automaticFeedback}
+          onChange={setAnswer && ((placements) => setAnswer({ placements }))}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -220,8 +222,6 @@ function Learner({
   placements,
   automaticFeedback,
   onChange,
-  comment,
-  startFeedback,
 }: {
   exerciseId: string
   content: StoredValueOf<typeof gapText>
@@ -229,8 +229,6 @@ function Learner({
   placements: Placements
   automaticFeedback: Evaluation | undefined
   onChange: ((placements: Placements) => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
 }) {
   const title = useId()
   const doc = content.getEditor().state.doc
@@ -390,7 +388,6 @@ function Learner({
             ? "Genau richtig!"
             : "Deine Antworten sind noch nicht ganz richtig.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }
