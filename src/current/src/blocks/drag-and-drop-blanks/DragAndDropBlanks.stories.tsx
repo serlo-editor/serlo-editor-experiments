@@ -12,7 +12,7 @@ const options = {
   feedbacksSchema: record(DragAndDropBlanks.feedback),
   initialSnapshot: {
     content: SingleElement.createSnapshot({
-      policy: { type: "practice", retries: 1 },
+      policy: { type: "practice", retries: "unlimited" },
       element: duplicateLabels,
     }),
     answers: {},

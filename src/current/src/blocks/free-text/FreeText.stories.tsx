@@ -20,7 +20,10 @@ export const element = {
   minLength: 10,
 } satisfies SnapshotOf<typeof FreeText>
 
-const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 0 }, element })
+const content = SingleElement.createSnapshot({
+  policy: { type: "practice", retries: "unlimited" },
+  element,
+})
 const schemas = {
   schema: SingleElement,
   answersSchema: record(FreeText.answer),

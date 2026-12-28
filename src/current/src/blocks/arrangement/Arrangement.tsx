@@ -54,8 +54,8 @@ export function Arrangement<Root extends BlockDefinition>({
       <div className={styles.workspace} data-story-fit>
         <SyncedEditorPreview>
           <div className={styles.authoring}>
-            {hasInteractiveItems && <PolicyField policy={policy} />}
             {authoring}
+            {hasInteractiveItems && <PolicyField policy={policy} />}
           </div>
           <Preview schema={schema} snapshot={snapshot} />
         </SyncedEditorPreview>

@@ -20,7 +20,10 @@ const element = {
   answers: ["San José", "San Jose", ""],
 } satisfies SnapshotOf<typeof TextInput>
 
-const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 1 }, element })
+const content = SingleElement.createSnapshot({
+  policy: { type: "practice", retries: "unlimited" },
+  element,
+})
 const schemas = {
   schema: SingleElement,
   answersSchema: record(TextInput.answer),
