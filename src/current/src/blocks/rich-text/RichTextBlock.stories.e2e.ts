@@ -8,6 +8,7 @@ import {
   getStyle,
   replaceText,
   testStory,
+  waitFor,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
@@ -34,6 +35,22 @@ testStory(story, "authors can focus and format empty text", async (view) => {
 
   await view.click("main h2")
   expect(await visibility()).toBe("hidden")
+})
+
+testStory(story, "Alt and a number switch the story mode while typing", async (view) => {
+  await view.click(editor)
+  for (const [key, expected] of [
+    ["2", "giving-feedback"],
+    ["3", "answering"],
+    ["4", "viewing-feedback"],
+    ["1", "editing-content"],
+  ] as const) {
+    // Option+number types a special character on macOS, so only `code` identifies the key.
+    await view.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "¡", code: "Digit${key}", altKey: true, bubbles: true, cancelable: true,
+    }))`)
+    await waitFor(view, `document.querySelector('[data-story-mode]').value === "${expected}"`)
+  }
 })
 
 testStory(story, "authors can build a box with a table and a formula", async (view) => {

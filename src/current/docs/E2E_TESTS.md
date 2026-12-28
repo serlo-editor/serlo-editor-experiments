@@ -2,7 +2,7 @@
 
 ## Add a story
 
-In `src/**/*.stories.tsx`, export each scenario as a named React component function, e.g. `export function Default()`. The gallery treats every exported function as a story. Keep helpers and fixtures private. Add another story only for different starting content, not for another mode: switch modes with the select in the title bar, or in tests with `switchMode(view, mode)`. A file with a single story appears in the sidebar under its file name only.
+In `src/**/*.stories.tsx`, export each scenario as a named React component function, e.g. `export function Default()`. The gallery treats every exported function as a story. Keep helpers and fixtures private. Add another story only for different starting content, not for another mode: switch modes with the select in the title bar or Alt/Option + 1–4, or in tests with `switchMode(view, mode)`. A file with a single story appears in the sidebar under its file name only.
 
 For the **story ID**, remove `src/` and `.stories.tsx` from the path, then append `/` and the export name. For [`RichTextBlock.stories.tsx`](../src/blocks/rich-text/RichTextBlock.stories.tsx), use `blocks/rich-text/RichTextBlock/Default` in both [`?story=`](http://localhost:3000/?story=blocks/rich-text/RichTextBlock/Default) and `testStory`.
 
