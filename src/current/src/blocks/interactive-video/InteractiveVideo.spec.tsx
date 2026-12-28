@@ -109,6 +109,30 @@ test("adding, moving and removing a marker updates the learner timeline", () => 
   expect(preview.querySelector('[aria-label="Aufgabe bei 0:02"]')).toBeNull()
 })
 
+test("selecting an exercise opens it in the preview, also after edits, without taking focus", () => {
+  using page = mountEditorView(videoEditor(EditorMode.EditingContent))
+  const preview = page.control('[aria-label="Lernvorschau"]')
+  const select = '[aria-label="Inhalt bearbeiten"] [aria-label="Deine Gedanken bei 0:05"]'
+  const expectOpen = () => {
+    expect(preview.querySelector('[role="dialog"]')?.textContent).toContain("Was hast du gelernt?")
+    expect(preview.querySelector("video")?.currentTime).toBe(5)
+  }
+
+  page.click(select)
+  expectOpen()
+
+  const title = page.control<HTMLInputElement>('[aria-label="Titel der Aufgabe"]')
+  title.focus()
+  page.click('[aria-label="Inhalt bearbeiten"] [data-child-id] input[type="checkbox"]')
+  expectOpen()
+  expect(document.activeElement).toBe(title)
+
+  page.click('[aria-label="Lernvorschau"] [role="dialog"] header button')
+  expect(preview.querySelector('[role="dialog"]')).toBeNull()
+  page.click(select)
+  expectOpen()
+})
+
 function videoEditor(mode: EditorMode) {
   return new Editor({
     ...schemas,

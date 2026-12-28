@@ -10,12 +10,14 @@ import {
   createElement,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react"
 
 import { InteractiveVideo } from "../interactive-video/InteractiveVideo.tsx"
+import { SelectedMark } from "../interactive-video/selected-mark-context.ts"
 import { SyncedEditorPreview } from "../shared-components/synced-editor-preview"
 import type { StoredElement } from "./element.ts"
 import { exerciseBlockSchema, type StoredExerciseBlock } from "./exercises.ts"
@@ -47,18 +49,22 @@ export function Arrangement<Root extends BlockDefinition>({
   emptyReading?: ReactNode
 }) {
   const { mode } = useEditor()
+  const [selected, setSelected] = useState<{ id: string }>()
+  const selectedMark = useMemo(() => ({ selected, setSelected }), [selected])
   const exercises = items.filter(exerciseBlockSchema.is)
   const hasInteractiveItems = exercises.length > 0 || items.some(InteractiveVideo.is)
   if (mode === EditorMode.EditingContent) {
     return (
       <div className={styles.workspace} data-story-fit>
-        <SyncedEditorPreview>
-          <div className={styles.authoring}>
-            {authoring}
-            {hasInteractiveItems && <PolicyField policy={policy} />}
-          </div>
-          <Preview schema={schema} snapshot={snapshot} />
-        </SyncedEditorPreview>
+        <SelectedMark value={selectedMark}>
+          <SyncedEditorPreview>
+            <div className={styles.authoring}>
+              {authoring}
+              {hasInteractiveItems && <PolicyField policy={policy} />}
+            </div>
+            <Preview schema={schema} snapshot={snapshot} />
+          </SyncedEditorPreview>
+        </SelectedMark>
       </div>
     )
   }

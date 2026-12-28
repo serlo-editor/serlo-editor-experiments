@@ -9,6 +9,8 @@
   border-radius: 2.5rem;
   background: var(--color-surface);
   container-type: inline-size;
+  /* Fixed content, like a sheet, covers this phone instead of the whole page. */
+  contain: layout;
 }
 
 .device::before,
