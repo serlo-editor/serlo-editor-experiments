@@ -1,0 +1,173 @@
+.controls {
+  composes: theme from "../editor/SerloEditor.module.css";
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  font-size: 1rem;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+}
+
+.form input,
+.form button {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.form button {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.form button:hover {
+  background: var(--color-primary-hover);
+}
+
+.form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 0;
+  color: #b91c1c;
+}
+
+.losses {
+  max-height: 240px;
+  margin: 8px 0 0;
+  overflow: auto;
+}
+
+.losses code {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* Looks similar to serlo.org. Values come from the Tailwind theme and components of the old
+   editor. The doubled class outweighs the styles of the editor. */
+.serlo {
+  --font-family: Karla, sans-serif;
+  --brand: #007ec1;
+  --brand-100: #eff7fb;
+  --brand-200: #d9ebf5;
+  --brand-400: #8ec5e2;
+}
+
+/* The editor sets its colors on nested elements, so inheriting them is not enough. */
+.serlo.serlo * {
+  --color-accent: var(--brand);
+  --color-accent-subtle: var(--brand-100);
+  --color-primary: var(--brand);
+  --color-primary-hover: #51a5d1;
+}
+
+/* Rich text is built outside React and has plain class names. */
+.serlo.serlo [data-rich-text] {
+  h1,
+  h2,
+  h3 {
+    line-height: 1.22;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid #d4d4d4;
+    font-size: 1.7rem;
+  }
+
+  h3 {
+    margin-bottom: 0;
+    font-size: 1.3125rem;
+  }
+
+  a[href] {
+    color: #0076b9;
+    text-decoration: none;
+  }
+
+  a[href]:hover {
+    text-decoration: underline;
+  }
+
+  :is(li, :global(.prosemirror-flat-list))::marker {
+    color: var(--brand-400);
+  }
+
+  table {
+    border: 3px solid var(--brand-200);
+  }
+
+  :is(td, th) {
+    border-color: var(--brand-200);
+    border-width: 0 3px 3px 0;
+  }
+
+  tr > :last-child {
+    border-right-width: 0;
+  }
+
+  tr:last-child > * {
+    border-bottom-width: 0;
+  }
+
+  th {
+    background: var(--brand-100);
+  }
+
+  :global(.spoiler),
+  :global(.box) {
+    border: 3px solid var(--brand-200);
+    border-radius: 0.5rem;
+  }
+
+  :global(.spoiler__title) {
+    border-bottom: 0;
+    background: var(--brand-100);
+    font-weight: 400;
+  }
+
+  details[open] > :global(.spoiler__title) {
+    background: var(--brand-200);
+  }
+
+  :global(.box__title) {
+    border-bottom: 0;
+    background: none;
+  }
+
+  :global(.box__badge) {
+    float: left;
+    margin: 0 0.4em 0 0;
+    color: var(--brand);
+    font-size: 1em;
+  }
+
+  :global(.box[data-box="attention"]) {
+    border-color: #fee2e2;
+  }
+
+  :global(.box[data-box="attention"] .box__badge) {
+    color: #7c2d12;
+  }
+}

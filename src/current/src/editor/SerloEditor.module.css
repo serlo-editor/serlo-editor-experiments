@@ -15,7 +15,7 @@
   --color-text: #202020;
   --color-text-muted: #757575;
   color: var(--color-text);
-  font-family: "Inclusive Sans", sans-serif;
+  font-family: var(--font-family, "Inclusive Sans", sans-serif);
   font-size: 1.125rem;
   line-height: 1.5;
 }

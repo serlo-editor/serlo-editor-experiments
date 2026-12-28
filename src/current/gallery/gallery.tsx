@@ -23,7 +23,10 @@ const storyOrder = [
 
 const storyFiles: StoryFile[] = modules.map(({ file, exports }) => {
   const path = file.replace(/\.stories\.tsx$/, "")
-  const name = displayName(path.slice(path.lastIndexOf("/") + 1))
+  const name =
+    typeof exports.title === "string"
+      ? exports.title
+      : displayName(path.slice(path.lastIndexOf("/") + 1))
   const components = Object.entries(exports).filter(
     (entry): entry is [string, () => ReactNode] => typeof entry[1] === "function",
   )
