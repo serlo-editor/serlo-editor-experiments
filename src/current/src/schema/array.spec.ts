@@ -8,10 +8,15 @@ import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 
 describeWithStores("array schemas", (getStore) => {
-  test("reads children and maps them with their indexes", () => {
+  test(".children() returns children in array order", () => {
     const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
 
     expect(root.children().map((child) => child.get())).toEqual(["Ada", "Grace"])
+  })
+
+  test(".map() passes each child and its index to the callback", () => {
+    const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
+
     expect(root.map((child, index) => `${index}: ${child.get()}`)).toEqual(["0: Ada", "1: Grace"])
   })
 
@@ -33,7 +38,7 @@ describeWithStores("array schemas", (getStore) => {
     expect(root.snapshot()).toEqual(["Grace"])
   })
 
-  test("binds a subclass", () => {
+  test(".snapshot() uses the array subclass override when opened as a root", () => {
     class Names extends array(string()) {
       override snapshot() {
         return super.snapshot().toReversed()
@@ -46,12 +51,12 @@ describeWithStores("array schemas", (getStore) => {
   })
 })
 
-test("array defaults to one child and supports zero", () => {
+test(".defaultValue() returns one child by default and none when defaultLength is zero", () => {
   expect(array(string()).defaultValue()).toEqual([""])
   expect(array(string(), { defaultLength: 0 }).defaultValue()).toEqual([])
 })
 
-test("array creates independent object defaults", () => {
+test(".defaultValue() creates a distinct default object for each child", () => {
   const defaults = array(object({ name: string() }), { defaultLength: 2 }).defaultValue()
 
   expect(defaults).toEqual([{ name: "" }, { name: "" }])
@@ -59,7 +64,7 @@ test("array creates independent object defaults", () => {
 })
 
 test.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
-  "array rejects an invalid default length: %s",
+  "array() throws RangeError for invalid defaultLength: %d",
   (defaultLength) => {
     expect(() => array(string(), { defaultLength })).toThrow(RangeError)
   },
