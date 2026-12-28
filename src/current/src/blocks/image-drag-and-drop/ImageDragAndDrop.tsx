@@ -1,5 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import { hasContent } from "@editor/rich-text/has-content"
+import { searchAndUploadPixabayImage } from "@editor/rich-text/pixabay-search"
+import { pickAndUploadImage } from "@editor/rich-text/upload-image"
 import {
   array,
   boolean,
@@ -12,7 +14,7 @@ import {
   type SnapshotOf,
   type StoredValueOf,
 } from "@editor/schema"
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Search, Trash2, Upload } from "lucide-react"
 import { useId, useRef, useState, type DragEvent, type PointerEvent } from "react"
 
 import { chipSchema, idSchema, type Chip } from "../common/definitions.ts"
@@ -246,19 +248,39 @@ function Authoring({ unit }: { unit: Unit }) {
       />
       <h3>Aufgabenstellung</h3>
       <RichTextField value={unit.task} mode="edit" />
-      <label className={styles.field}>
-        Bild
-        <span className={styles.hint}>
+      <div className={styles.field}>
+        <h3>Bild</h3>
+        <p className={styles.hint}>
           Link zu einem Bild. Ohne Bild wird eine leere Fläche verwendet.
-        </span>
-        <input
-          type="url"
-          aria-label="Link zum Bild"
-          placeholder="https://…"
-          value={unit.image.get()}
-          onChange={(event) => unit.image.set(event.currentTarget.value)}
-        />
-      </label>
+        </p>
+        <div className={styles.imageRow}>
+          <input
+            type="url"
+            aria-label="Link zum Bild"
+            placeholder="https://…"
+            value={unit.image.get()}
+            onChange={(event) => unit.image.set(event.currentTarget.value)}
+          />
+          <button
+            type="button"
+            onClick={async (event) => {
+              const found = await searchAndUploadPixabayImage(event.currentTarget.parentElement!)
+              if (found) unit.image.set(found)
+            }}
+          >
+            <Search aria-hidden="true" size={20} /> Suchen
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const uploaded = await pickAndUploadImage()
+              if (uploaded) unit.image.set(uploaded)
+            }}
+          >
+            <Upload aria-hidden="true" size={20} /> Hochladen
+          </button>
+        </div>
+      </div>
       <h3>Ablagezonen</h3>
       <p className={styles.hint}>
         Ziehe auf der Fläche, um eine Zone anzulegen, oder verschiebe eine bestehende Zone. Mit

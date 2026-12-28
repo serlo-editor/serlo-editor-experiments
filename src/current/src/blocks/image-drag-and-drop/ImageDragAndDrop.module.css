@@ -18,10 +18,49 @@
 }
 .field {
   display: grid;
-  gap: 0.4rem;
-  font-weight: 700;
+  gap: 0.25rem;
 }
-.field input,
+/* Direct children only: the image search dialog opens inside this row. */
+.imageRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.field .imageRow > input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  color: inherit;
+  font: inherit;
+  font-size: 1.125rem;
+  background: var(--color-surface);
+}
+.field .imageRow > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  background: transparent;
+  cursor: pointer;
+}
+.field .imageRow > button:hover {
+  background: var(--color-accent-subtle);
+}
+.field .imageRow > button svg {
+  color: var(--color-accent);
+}
 .coordinates input,
 .row input,
 .panelHeader input {
