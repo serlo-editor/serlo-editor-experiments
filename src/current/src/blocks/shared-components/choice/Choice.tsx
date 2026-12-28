@@ -62,7 +62,7 @@ export function ChoiceLearner({
             <label key={id} className={styles.card} data-result={result}>
               <span>
                 {text}
-                {result && <small className={styles.optionResult}>{result}</small>}
+                {result && <small className={styles.visuallyHidden}>{result}</small>}
               </span>
               <input
                 type={single ? "radio" : "checkbox"}

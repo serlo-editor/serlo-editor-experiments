@@ -87,22 +87,6 @@
   background: var(--color-surface);
   color: inherit;
 }
-.slot[data-result="Fehlt"] {
-  margin-bottom: 1.4rem;
-}
-.slot small {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  text-align: center;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-/* Color marks answered gaps. The label stays as their accessible description. */
-.slot:not([data-result="Fehlt"]) small {
-  display: none;
-}
 .placed,
 .chip {
   display: inline-flex;

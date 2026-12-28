@@ -74,23 +74,6 @@
   background: #fbf0e8;
 }
 
-.gap[data-result="Fehlt"] {
-  margin-bottom: 1.4rem;
-}
-
-.gap small {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-/* Color marks answered gaps. The label stays as their accessible description. */
-.gap:not([data-result="Fehlt"]) small {
-  display: none;
-}
-
 .result {
   margin: 1rem 0 0;
   font-size: 1.1rem;

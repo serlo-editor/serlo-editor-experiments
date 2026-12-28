@@ -136,7 +136,11 @@ function Learner({
                     )
                   }}
                 />
-                {result && <small id={description}>{result}</small>}
+                {result && (
+                  <small id={description} hidden>
+                    {result}
+                  </small>
+                )}
               </span>
             )
           }}
