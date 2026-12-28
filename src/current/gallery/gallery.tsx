@@ -126,10 +126,10 @@ export default function Gallery() {
           <h2 className={styles.eyebrow}>{selected?.title ?? "Story not found"}</h2>
           {selected && (
             <div className={styles.headerActions}>
-              <a href={`?story=${encodeURIComponent(selected.id)}&preview=true`}>Open preview ↗</a>
               <button type="button" onClick={() => setReset((value) => value + 1)}>
                 ↺ Reset story
               </button>
+              <a href={`?story=${encodeURIComponent(selected.id)}&preview=true`}>Open preview ↗</a>
             </div>
           )}
         </header>
