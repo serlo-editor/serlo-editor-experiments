@@ -7,7 +7,7 @@ import styles from "./gallery.module.css"
 type Story = { id: string; name: string; title: string; component: () => ReactNode }
 type StoryFile = { path: string; name: string; single: boolean; stories: Story[] }
 
-// Similar exercise types sit next to each other; unlisted stories follow alphabetically.
+// Group related exercise types first; the rest keep the registry's file order.
 const storyOrder = [
   "RichTextBlock",
   "SingleChoice",
@@ -70,7 +70,7 @@ function Navigation({ files, active }: { files: StoryFile[]; active: string | un
             </StoryLink>
           </h2>
           {!file.single && (
-            <ul className={styles.navigationList}>
+            <ul>
               {file.stories.map((story) => (
                 <li key={story.id}>
                   <StoryLink story={story} current={story.id === active}>
@@ -132,44 +132,26 @@ export default function Gallery() {
   const [search, setSearch] = useState("")
   const [reset, setReset] = useState(0)
   const selected = stories.find((story) => story.id === selectedId)
-  const query = search.toLowerCase()
-  const matches = storyFiles
-    .map((file) => ({
-      ...file,
-      stories: file.stories.filter(
-        (story) =>
-          story.id.toLowerCase().includes(query) || story.title.toLowerCase().includes(query),
-      ),
-    }))
-    .filter((file) => file.stories.length > 0)
-  const content = selected ? (
-    <StoryBoundary key={`${selected.id}:${reset}`}>
-      <selected.component />
-    </StoryBoundary>
-  ) : (
-    <p role="alert">{stories.length ? "Story not found." : "No stories found."}</p>
-  )
+  const matches = filterStories(search)
 
   return (
     <div className={styles.gallery}>
       <header className={styles.header}>
         <h1>Serlo Editor</h1>
         <div className={styles.headerContent}>
-          <div id="story-title-bar" className={styles.title}>
-            <h2>
-              <button
-                type="button"
-                ref={menuButton}
-                className={styles.menuButton}
-                title="Toggle sidebar"
-                aria-expanded={sidebarOpen}
-                onClick={() => setSidebarOpen((open) => !open)}
-              >
-                <Menu aria-hidden="true" size={16} strokeWidth={3} />
-                {selected?.title ?? "Story not found"}
-              </button>
-            </h2>
-          </div>
+          <h2 className={styles.title}>
+            <button
+              type="button"
+              ref={menuButton}
+              className={styles.menuButton}
+              title="Toggle sidebar"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen((open) => !open)}
+            >
+              <Menu aria-hidden="true" size={16} strokeWidth={3} />
+              {selected?.title ?? "Story not found"}
+            </button>
+          </h2>
           {selected && (
             <button
               type="button"
@@ -213,8 +195,27 @@ export default function Gallery() {
         </aside>
       )}
       <main className={styles.canvas} data-story-content>
-        {content}
+        {selected ? (
+          <StoryBoundary key={`${selected.id}:${reset}`}>
+            <selected.component />
+          </StoryBoundary>
+        ) : (
+          <p role="alert">{stories.length ? "Story not found." : "No stories found."}</p>
+        )}
       </main>
     </div>
   )
+}
+
+function filterStories(search: string) {
+  const query = search.toLowerCase()
+  return storyFiles
+    .map((file) => ({
+      ...file,
+      stories: file.stories.filter(
+        (story) =>
+          story.id.toLowerCase().includes(query) || story.title.toLowerCase().includes(query),
+      ),
+    }))
+    .filter((file) => file.stories.length > 0)
 }
