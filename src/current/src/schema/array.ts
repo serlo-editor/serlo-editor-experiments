@@ -1,3 +1,5 @@
+import type { DocumentStore, Ref } from "@editor/store/index.ts"
+
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
 
@@ -19,44 +21,52 @@ export function array<ChildSchema extends AnySchema>(
     throw new RangeError("Expected a non-negative integer array default length.")
   }
 
-  return {
-    defaultValue: () => Array.from({ length: defaultLength }, () => childSchema.defaultValue()),
+  return class {
+    static defaultValue() {
+      return Array.from({ length: defaultLength }, () => childSchema.defaultValue())
+    }
 
-    create(store, snapshots) {
+    static create(store: DocumentStore, snapshots: readonly SnapshotOf<ChildSchema>[]) {
       const refs = snapshots.map((snapshot) => childSchema.create(store, snapshot))
       return store.array.create(refs)
-    },
+    }
 
-    bind(store, ref) {
-      const children = () =>
-        store.array.get(ref).map((childRef) => childSchema.bind(store, childRef))
+    static bind(store: DocumentStore, ref: Ref) {
+      return new this(store, ref)
+    }
 
-      return {
-        get length() {
-          return store.array.get(ref).length
-        },
+    constructor(
+      private store: DocumentStore,
+      private ref: Ref,
+    ) {}
 
-        children,
+    children() {
+      return this.store.array
+        .get(this.ref)
+        .map((childRef) => childSchema.bind(this.store, childRef))
+    }
 
-        map(callback) {
-          return children().map((child, index) => callback(child, index))
-        },
+    get length() {
+      return this.children().length
+    }
 
-        remove(index) {
-          store.transact(() => store.array.remove(ref, index))
-        },
+    map<Result>(callback: (child: StoredValueOf<ChildSchema>, index: number) => Result): Result[] {
+      return this.children().map((child, index) => callback(child, index))
+    }
 
-        insert(index, snapshot) {
-          store.transact(() => {
-            const childRef = childSchema.create(store, snapshot)
-            store.array.insert(ref, index, childRef)
-          })
-        },
+    remove(index: number) {
+      this.store.transact(() => this.store.array.remove(this.ref, index))
+    }
 
-        snapshot() {
-          return children().map((child) => toSnapshot(child))
-        },
-      }
-    },
+    insert(index: number, snapshot: SnapshotOf<ChildSchema>) {
+      this.store.transact(() => {
+        const childRef = childSchema.create(this.store, snapshot)
+        this.store.array.insert(this.ref, index, childRef)
+      })
+    }
+
+    snapshot() {
+      return this.children().map((child) => toSnapshot(child))
+    }
   }
 }
