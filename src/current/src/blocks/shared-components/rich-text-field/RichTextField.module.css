@@ -52,7 +52,14 @@
 }
 
 .toolbar > .gapButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid #b6bdeb;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
   font: inherit;
   font-weight: 700;
   font-size: 0.875rem;
@@ -95,6 +102,16 @@
 .toolbar button[aria-pressed="true"] {
   background: var(--color-accent-subtle);
   color: var(--color-accent);
+}
+
+.toolbar > .gapButton:enabled:hover:not([aria-pressed="true"]) {
+  background: #e6e8fb;
+}
+
+.toolbar > .gapButton[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
 }
 
 .content [data-gap] {

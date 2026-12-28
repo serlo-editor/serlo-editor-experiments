@@ -19,6 +19,7 @@ import {
   Sigma,
   SquareChartGantt,
   Table,
+  TextCursorInput,
   Trash2,
   Video,
 } from "lucide-react"
@@ -141,7 +142,14 @@ function ToolButton({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
     >
-      {Icon ? <Icon size={16} aria-hidden="true" /> : label}
+      {Icon ? (
+        <Icon size={16} aria-hidden="true" />
+      ) : (
+        <>
+          <TextCursorInput size={16} aria-hidden="true" />
+          {label}
+        </>
+      )}
     </button>
   )
 }

@@ -75,7 +75,6 @@ const toggleGap: Command = (state, dispatch) => {
   if (
     !type ||
     !(selection instanceof TextSelection) ||
-    selection.empty ||
     !selection.$from.sameParent(selection.$to) ||
     !selection.$from.parent.type.allowsMarkType(type)
   ) {
