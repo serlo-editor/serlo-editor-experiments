@@ -82,7 +82,13 @@
   flex-basis: 100%;
 }
 
-.settings :focus-visible {
+.policy :is(select, input):focus {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
+  outline: none;
+}
+
+.settings summary:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

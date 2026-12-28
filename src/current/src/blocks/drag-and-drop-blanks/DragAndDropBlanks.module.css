@@ -108,6 +108,11 @@
   color: inherit;
   font: inherit;
 }
+.addRow input:focus {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
+  outline: none;
+}
 .addRow button {
   display: grid;
   flex-shrink: 0;
@@ -136,7 +141,7 @@
   min-height: 2.4rem;
   max-width: 100%;
   margin: 0.2rem 0.25rem;
-  vertical-align: middle;
+  vertical-align: baseline;
   border: 1px dashed #9ca3af;
   border-radius: 8px;
 }
@@ -144,11 +149,13 @@
   border-style: solid;
   border-color: transparent;
 }
-.slot[data-result="Richtig"] {
+.slot[data-result="Richtig"] .placed {
   border-color: #b7dfa0;
   background: #f1fce9;
 }
-.slot:is([data-result="Falsch"], [data-result="Fehlt"]) {
+/* An empty gap has no badge to color. */
+.slot[data-result="Falsch"] .placed,
+.slot[data-result="Fehlt"] {
   border-color: #ecc7ae;
   background: #fbf0e8;
 }
@@ -178,15 +185,21 @@
   background: var(--color-surface);
   color: inherit;
 }
-.slot:has(small) {
+.slot[data-result="Fehlt"] {
   margin-bottom: 1.4rem;
 }
 .slot small {
   position: absolute;
   top: 100%;
+  right: 0;
   left: 0;
+  text-align: center;
   font-size: 0.875rem;
   font-weight: 700;
+}
+/* Color marks answered gaps. The label stays as their accessible description. */
+.slot:not([data-result="Fehlt"]) small {
+  display: none;
 }
 .placed,
 .chip {
@@ -224,7 +237,7 @@
   display: none;
 }
 .tag button:focus-visible,
-.addRow :is(input, button):focus-visible,
+.addRow button:focus-visible,
 .slot :is(select, button):focus-visible,
 .chip:focus-visible {
   outline: 2px solid var(--color-accent);

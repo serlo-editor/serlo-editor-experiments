@@ -68,20 +68,20 @@
   margin: 0.75rem 0 0;
   list-style: none;
 }
-.row,
-.response {
-  border: 1px solid var(--color-border-emphasized);
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
-}
 .row {
   display: flex;
   min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
   background: var(--color-surface);
 }
-.row:focus-within {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 1px var(--color-accent);
+.row:has(input:focus) {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
+}
+.row input:focus-visible,
+.response input:focus-visible {
+  outline: none;
 }
 .row input {
   flex: 1;
@@ -110,6 +110,9 @@
   color: inherit;
   cursor: pointer;
 }
+.row button {
+  color: var(--color-text-muted);
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -127,6 +130,9 @@
 .actions button:hover {
   background: var(--color-accent-subtle);
 }
+.row button:hover {
+  color: var(--color-text);
+}
 .learner {
   background: var(--color-surface);
   font-size: 1.25rem;
@@ -138,6 +144,12 @@
 .response {
   display: block;
   margin-top: 1.5rem;
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
+}
+.response:focus-within {
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
 }
 .response input {
   display: block;
@@ -164,9 +176,8 @@
 .result:empty {
   margin: 0;
 }
-.row :focus-visible,
-.actions :focus-visible,
-.response:focus-within {
+.row button:focus-visible,
+.actions :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

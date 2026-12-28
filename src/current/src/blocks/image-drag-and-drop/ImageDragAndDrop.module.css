@@ -80,6 +80,7 @@
 }
 .canvas {
   position: relative;
+  container-type: inline-size;
   width: 100%;
   overflow: hidden;
   background: #e8ecf8;
@@ -226,7 +227,7 @@
   align-content: flex-start;
   align-items: flex-start;
   gap: 0.25rem;
-  padding: 0.25rem;
+  padding: 0.125rem 0.25rem;
   border: 2px solid transparent;
   border-radius: 0.5rem;
 }
@@ -263,19 +264,29 @@
 }
 .targetTitle {
   position: absolute;
-  top: 0.25rem;
+  top: 0;
   left: 0.25rem;
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 0.875rem;
   color: white;
   text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
 }
-.placedChip {
+.target:has(.targetTitle) {
+  padding-top: 0.875rem;
+}
+/* Scales with the image, like the zones. */
+.target .placedChip {
   position: relative;
   z-index: 1;
-}
-.target:has(.targetTitle) .placedChip {
-  margin-top: 1.25rem;
+  min-height: max(24px, 2.2em);
+  max-width: 100%;
+  padding: 0 0.5em;
+  font-family: inherit;
+  font-size: clamp(0.75rem, 3cqi, 1.125rem);
+  line-height: 1.2;
+  color: inherit;
+  overflow-wrap: anywhere;
 }
 .srOnly {
   position: absolute;
@@ -291,13 +302,15 @@
 }
 .placedChip,
 .pool button {
-  min-height: 2.5rem;
   border: 1px solid #5364c8;
   border-radius: 2rem;
-  padding: 0.3rem 0.8rem;
   background: white;
-  font: inherit;
   cursor: pointer;
+}
+.pool button {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
 }
 .pool button[aria-pressed="true"] {
   background: #f4f4ff;
@@ -306,6 +319,12 @@
 :is(.exercise button, .exercise input):focus-visible {
   outline: 2px solid #5364c8;
   outline-offset: 3px;
+}
+:is(.coordinates, .row, .panelHeader) input:focus,
+.field .imageRow > input:focus {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
+  outline: none;
 }
 @container (max-width: 350px) {
   .coordinates {

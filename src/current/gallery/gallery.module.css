@@ -114,6 +114,8 @@
   overflow-wrap: anywhere;
 }
 
+.header select:focus-visible,
+.sidebar input:focus-visible,
 .sidebar nav :focus-visible {
   outline-offset: -2px;
 }

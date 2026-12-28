@@ -1,3 +1,5 @@
+import { expect } from "bun:test"
+
 import { EditorMode } from "@editor/editor"
 import { clickInView, expectElement, testStory, switchMode } from "@editor/test-utils/gallery-e2e"
 
@@ -21,6 +23,23 @@ testStory(
     await clickInView(view, star)
     await expectElement(view, earth)
     await expectElement(view, sun)
+
+    // Both planets share a small zone on the phone and must not spill out of it.
+    await clickInView(view, `${pool} button:nth-child(2)`)
+    await clickInView(view, planets)
+    expect(
+      await view.evaluate<boolean>(`(() => {
+        const inside = (a, b) =>
+          a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom
+        const chips = [...document.querySelectorAll('${content} button[aria-label$="zurücklegen"]')]
+        return chips.length === 3 && chips.every((chip) => {
+          const zone = chip.parentElement
+          const rect = zone.getBoundingClientRect()
+          return inside(chip.getBoundingClientRect(), rect) &&
+            inside(rect, zone.parentElement.getBoundingClientRect())
+        })
+      })()`),
+    ).toBe(true)
 
     await switchMode(view, EditorMode.GivingFeedback)
     await expectElement(view, `${planets}:disabled`)

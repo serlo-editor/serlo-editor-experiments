@@ -22,8 +22,9 @@
 .timeLabel {
   font-size: 0.875rem;
 }
-.author input:not([type="checkbox"]),
-.author select {
+/* Nested exercises bring their own field styles. */
+.author input:not([type="checkbox"], .nested *),
+.author select:not(.nested *) {
   min-width: 0;
   border: 1px solid var(--color-border-emphasized);
   border-radius: 8px;
@@ -31,8 +32,14 @@
   font: inherit;
   background: var(--color-surface);
 }
+.author input:not([type="checkbox"], .nested *):focus,
+.author select:not(.nested *):focus {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
+  outline: none;
+}
 .author button,
-.learner button {
+.learner button:not(:where([data-child-id] section *)) {
   cursor: pointer;
   border: 1px solid var(--color-border-emphasized);
   border-radius: 8px;
@@ -43,14 +50,13 @@
 }
 .author button:focus-visible,
 .learner button:focus-visible,
-.author input:focus-visible,
-.author select:focus-visible,
+.toggle input:focus-visible,
 .sheet:focus-visible {
   outline: 2px solid var(--color-accent, #5364c8);
   outline-offset: 3px;
 }
 .author button:disabled,
-.learner button:disabled {
+.learner button:not(:where([data-child-id] section *)):disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }

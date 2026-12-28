@@ -39,6 +39,7 @@
 }
 
 .gap {
+  position: relative;
   display: inline-block;
   max-width: 100%;
   margin: 0.2rem 0.25rem;
@@ -58,9 +59,9 @@
   font: inherit;
 }
 
-.gap input:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.gap input:focus {
+  box-shadow: 0 0 0 1px #bcbcc0;
+  outline: none;
 }
 
 .gap[data-result="Richtig"] input {
@@ -73,10 +74,21 @@
   background: #fbf0e8;
 }
 
+.gap[data-result="Fehlt"] {
+  margin-bottom: 1.4rem;
+}
+
 .gap small {
-  display: block;
+  position: absolute;
+  top: 100%;
+  left: 0;
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+/* Color marks answered gaps. The label stays as their accessible description. */
+.gap:not([data-result="Fehlt"]) small {
+  display: none;
 }
 
 .result {

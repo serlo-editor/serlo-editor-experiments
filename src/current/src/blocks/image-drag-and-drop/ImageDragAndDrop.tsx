@@ -148,6 +148,15 @@ type Unit = Parameters<typeof ImageDragAndDrop.render>[0]["value"]
 type Rect = Pick<Zone, "x" | "y" | "width" | "height">
 const oppositeEdge = { x: "width", y: "height", width: "x", height: "y" } as const
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+/** Zones grow with their answers, away from the nearer edge, so nothing leaves the image. */
+function targetStyle({ x, y, width, height }: Rect) {
+  return {
+    left: `${x}%`,
+    width: `${width}%`,
+    minHeight: `${height}%`,
+    ...(y + height / 2 > 50 ? { bottom: `${100 - y - height}%` } : { top: `${y}%` }),
+  }
+}
 function zoneStyle(rect: Rect) {
   return {
     left: `${rect.x}%`,
@@ -538,7 +547,7 @@ function Learner({
             data-visible={zonesVisible}
             data-targetable={Boolean(picked)}
             data-result={automaticFeedback?.results.get(zone.id)}
-            style={zoneStyle(zone)}
+            style={targetStyle(zone)}
             onDragOver={onChange ? allowChipDrop : undefined}
             onDrop={onChange ? (event) => receive(event, zone.id) : undefined}
           >
