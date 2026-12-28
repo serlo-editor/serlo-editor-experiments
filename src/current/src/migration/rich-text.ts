@@ -89,27 +89,28 @@ function convertBlank(node: Source, marks: Marks, report: ReportLoss): RichTextJ
   const answers = items(get(node, "correctAnswers"))
     .map((answer) => readString(answer, "answer"))
     .filter((answer) => answer.trim() !== "")
-  const [solution] = answers
+  const [solution, ...alternatives] = answers
   if (solution === undefined) {
     report(node, "Blank without a correct answer.")
     return []
   }
-  if (answers.length > 1) report(node, `Only "${solution}" counts as correct now.`)
-  if (get(node, "acceptMathEquivalents").value === true) {
-    report(node, "Mathematically equivalent answers no longer count as correct.")
+  const attrs = {
+    id: readString(node, "blankId") || crypto.randomUUID(),
+    alternatives,
+    // Old blanks without this setting accept equivalents as well.
+    acceptsSameValue: get(node, "acceptMathEquivalents").value !== false,
   }
-  const id = readString(node, "blankId") || crypto.randomUUID()
-  return [{ type: "text", text: solution, marks: [...marks, { type: "gap", attrs: { id } }] }]
+  return [{ type: "text", text: solution, marks: [...marks, { type: "gap", attrs }] }]
 }
 
 function convertLeaf(node: Source, marks: Marks, report: ReportLoss): RichTextJSON[] {
   const text = readString(node, "text")
   if (text === "") return []
-  if (get(node, "code").value === true) report(node, "Inline code formatting.")
   if (get(node, "color").value !== undefined) report(node, "Text color.")
   const bold = get(node, "strong").value === true ? [{ type: "bold" }] : []
   const italic = get(node, "em").value === true ? [{ type: "italic" }] : []
-  return [{ type: "text", text, marks: [...marks, ...bold, ...italic] }]
+  const code = get(node, "code").value === true ? [{ type: "code" }] : []
+  return [{ type: "text", text, marks: [...marks, ...bold, ...italic, ...code] }]
 }
 
 /** Content on serlo.org was linked by its ID, as in `/1555`, sometimes as `1555` or `\1555`. */
@@ -141,31 +142,68 @@ export function orParagraph(nodes: RichTextJSON[]): RichTextJSON[] {
   return nodes.length === 0 ? [paragraph([])] : nodes
 }
 
+const gapNodes = new Set([
+  "text",
+  "paragraph",
+  "heading",
+  "list",
+  "table",
+  "tableRow",
+  "tableCell",
+  "tableHeaderCell",
+])
+
 /** Reduces content to what texts with gaps support. */
 export function toGapContent(
   nodes: readonly RichTextJSON[],
   source: Source,
   report: ReportLoss,
 ): RichTextJSON[] {
-  return nodes.map((node): RichTextJSON => {
-    const { marks } = node
-    if (marks?.some(({ type }) => type === "link")) report(source, "Link in a text with blanks.")
-    const allowed = marks ? { marks: marks.filter(({ type }) => type !== "link") } : {}
+  return nodes.flatMap((node): RichTextJSON[] => {
+    const marks = node.marks?.filter(({ type }) => type !== "link" && type !== "code")
+    if (marks?.length !== node.marks?.length) {
+      report(source, "Link or inline code in a text with blanks.")
+    }
+    const allowed = marks ? { marks } : {}
     if (node.type === "math") {
       report(source, "Formula in a text with blanks, kept as TeX source.")
-      return { type: "text", text: `$${latexOf(node)}$`, ...allowed }
+      return [{ type: "text", text: `$${latexOf(node)}$`, ...allowed }]
+    }
+    if (!gapNodes.has(node.type)) {
+      report(source, `"${node.type}" in a text with blanks.`)
+      return []
     }
     const children = childrenOf(node)
-    return Object.assign(
-      {},
-      node,
-      allowed,
-      children.length > 0 && { content: toGapContent(children, source, report) },
-    )
+    const content = toGapContent(children, source, report)
+    const isCell = node.type === "tableCell" || node.type === "tableHeaderCell"
+    return [
+      Object.assign(
+        {},
+        node,
+        allowed,
+        children.length > 0 && { content: isCell ? orParagraph(content) : content },
+      ),
+    ]
   })
 }
 
-/** For fields without formatting, e.g. the options of a choice exercise. */
+/** For the options of choice exercises, which support formulas and inline code on a single line. */
+export function toOptionText(
+  nodes: readonly RichTextJSON[],
+  source: Source,
+  report: ReportLoss,
+): RichTextJSON {
+  const content = inlineLeaves(nodes).map((leaf): RichTextJSON => {
+    const marks = leaf.marks?.filter(({ type }) => type === "code") ?? []
+    if (marks.length !== (leaf.marks?.length ?? 0)) {
+      report(source, "Bold, italic or linked text in an answer option.")
+    }
+    return Object.assign({}, leaf, { marks })
+  })
+  return { type: "doc", content: [{ type: "inlineBlock", content }] }
+}
+
+/** For fields without formatting, e.g. the feedback for an answer. */
 export function toPlainText(
   nodes: readonly RichTextJSON[],
   source: Source,

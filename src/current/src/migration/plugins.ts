@@ -173,14 +173,13 @@ function convertImage(state: Source, report: ReportLoss): RichTextJSON[] {
   const caption = convertText(get(state, "caption", "state"), report)
   if (src === "") return caption
   for (const [key, message] of [
-    ["alt", "Alternative text of an image."],
     ["imageSource", "Source of an image."],
     ["licence", "License of an image."],
   ] as const) {
     if (readString(state, key).trim() !== "") report(get(state, key), message)
   }
   if (readString(state, "link", "href") !== "") report(get(state, "link"), "Link of an image.")
-  return [{ type: "image", attrs: { src } }, ...caption]
+  return [{ type: "image", attrs: { src, alt: readString(state, "alt") } }, ...caption]
 }
 
 /** Keeps what cannot be embedded as a link. */
@@ -198,7 +197,7 @@ function convertEmbed(
   return [href === null ? paragraph(plainText(src)) : linkParagraph(href, href)]
 }
 
-function convertTable(state: Source, context: Context): RichTextJSON {
+export function convertTable(state: Source, context: Context): RichTextJSON {
   const tableType = readString(state, "tableType")
   const headerRow = tableType !== "OnlyRowHeader"
   const headerColumn = tableType !== "OnlyColumnHeader" && tableType !== ""

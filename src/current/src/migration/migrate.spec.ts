@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test"
 
 import { validate } from "@editor/schema"
+import { inspectExercise } from "@editor/test-utils/inspect-exercise"
+import { loadExpressionEvaluator } from "@editor/utils/math-expression"
 
+import { TextInput } from "../blocks/text-input/TextInput.tsx"
 import { Worksheet } from "../blocks/worksheet/Worksheet.tsx"
 import { migrate } from "./migrate.ts"
 
@@ -38,7 +41,7 @@ test("converts formatting, links and formulas", () => {
     text(
       { type: "h", level: 2, children: [{ text: "Titel" }] },
       p(
-        { text: "a", strong: true, em: true },
+        { text: "a", strong: true, em: true, code: true },
         { type: "a", href: "/1555", children: [{ text: "b" }] },
         { type: "math", src: "x^2", inline: true, children: [{ text: "" }] },
         { text: "c\nd" },
@@ -58,7 +61,7 @@ test("converts formatting, links and formulas", () => {
     {
       type: "paragraph",
       content: [
-        { text: "a", marks: [{ type: "bold" }, { type: "italic" }] },
+        { text: "a", marks: [{ type: "bold" }, { type: "italic" }, { type: "code" }] },
         { text: "b", marks: [{ type: "link", attrs: { href: "https://serlo.org/1555" } }] },
         { type: "math", attrs: { latex: "x^2", display: false } },
         { text: "c" },
@@ -124,7 +127,13 @@ test("combines the task of an exercise with its interactive part", () => {
       plugin("scMcExercise", {
         isSingleChoice: true,
         answers: [
-          { content: text(p({ text: "yes" })), isCorrect: true, feedback: text(p({})) },
+          {
+            content: text(
+              p({ text: "yes", strong: true }, { type: "math", src: "x", inline: true }),
+            ),
+            isCorrect: true,
+            feedback: text(p({})),
+          },
           { content: text(p({ text: "no" })), isCorrect: false, feedback: text(p({ text: "?" })) },
         ],
       }),
@@ -134,8 +143,8 @@ test("combines the task of an exercise with its interactive part", () => {
         type: "input-string-normalized-match-challenge",
         unit: "km",
         answers: [
-          { value: "1", isCorrect: true },
-          { value: "2", isCorrect: false },
+          { value: "1", isCorrect: true, feedback: text(p({ text: "Super" })) },
+          { value: "2", isCorrect: false, feedback: text(p({ text: "Fast" })) },
         ],
       }),
     ),
@@ -147,23 +156,101 @@ test("combines the task of an exercise with its interactive part", () => {
       type: "single-choice",
       task: { content: [task] },
       options: [
-        { text: "yes", correct: true },
-        { text: "no", correct: false },
+        {
+          text: {
+            content: [{ content: [{ text: "yes" }, { type: "math", attrs: { latex: "x" } }] }],
+          },
+          correct: true,
+          feedback: "",
+        },
+        { correct: false, feedback: "?" },
       ],
     },
     {
       type: "text-input",
       task: { content: [task, { content: [{ text: "(km)" }] }] },
-      answers: ["1"],
+      answers: [{ text: "1", feedback: "Super" }],
+      comparison: "text",
     },
     { type: "free-text", task: { content: [task] }, minLength: 0 },
   ])
   expect(losses).toEqual([
     {
-      path: "state[0].state.interactive.state.answers[1].feedback",
+      path: "state[0].state.interactive.state.answers[0].content",
+      message: "Bold, italic or linked text in an answer option.",
+    },
+    {
+      path: "state[1].state.interactive.state.answers[1].feedback",
       message: "Feedback for an answer.",
     },
   ])
+})
+
+test("turns single choice with several correct answers into multiple choice", () => {
+  const answer = { content: text(p({ text: "a" })), isCorrect: true, feedback: text(p({})) }
+  const { items, losses } = migrateItems(
+    plugin("scMcExercise", { isSingleChoice: true, answers: [answer, answer] }),
+  )
+
+  expect(items).toMatchObject([{ type: "multiple-choice" }])
+  expect(losses).toHaveLength(1)
+})
+
+test.each([
+  ["input-number-exact-match-challenge", "1,5", "1.5", 1],
+  ["input-expression-equal-match-challenge", "2", "sqrt(4)", 0],
+  ["input-string-normalized-match-challenge", "ab", "AB", 0],
+])("accepts answers to %s", async (type, value, submission, lossCount) => {
+  await loadExpressionEvaluator()
+  const { items, losses } = migrateItems(
+    plugin("inputExercise", { type, unit: "", answers: [{ value, isCorrect: true }] }),
+  )
+
+  const [unit] = items
+  if (unit?.type !== "text-input") throw new Error("Expected a text input.")
+  const grade = (value: string) => inspectExercise(TextInput, { unit, answer: { value } })
+  expect(grade(submission)).toMatchObject({ result: { correct: true } })
+  expect(grade("7")).toMatchObject({ result: { correct: false } })
+  expect(losses).toHaveLength(lossCount)
+})
+
+test("keeps tables with blanks but not what they cannot contain", () => {
+  const cell = (content: object) => ({ content })
+  const { items, losses } = migrateItems(
+    plugin("blanksExercise", {
+      mode: "typing",
+      text: plugin("serloTable", {
+        tableType: "OnlyColumnHeader",
+        rows: [
+          { columns: [cell(text(p({ text: "x" }))), cell(plugin("image", { src: "a.png" }))] },
+          {
+            columns: [
+              cell(text(p({ type: "textBlank", blankId: "a", correctAnswers: [{ answer: "1" }] }))),
+              cell(text(p({}))),
+            ],
+          },
+        ],
+      }),
+    }),
+  )
+
+  expect(items).toMatchObject([
+    {
+      type: "fill-in-the-blank",
+      content: {
+        content: [
+          {
+            type: "table",
+            content: [
+              { content: [{ type: "tableHeaderCell" }, { type: "tableHeaderCell" }] },
+              { content: [{ content: [{ content: [{ text: "1" }] }] }, { type: "tableCell" }] },
+            ],
+          },
+        ],
+      },
+    },
+  ])
+  expect(losses.map(({ message }) => message)).toEqual(['"image" in a text with blanks.'])
 })
 
 test("puts the task in front of texts with blanks", () => {
@@ -177,6 +264,7 @@ test("puts the task in front of texts with blanks", () => {
             type: "textBlank",
             blankId: "sum",
             correctAnswers: [{ answer: "2" }, { answer: "zwei" }],
+            acceptMathEquivalents: false,
             children: [{ text: "" }],
           },
         ),
@@ -190,7 +278,15 @@ test("puts the task in front of texts with blanks", () => {
       {
         content: [
           { text: "1 + 1 = " },
-          { text: "2", marks: [{ type: "gap", attrs: { id: "sum" } }] },
+          {
+            text: "2",
+            marks: [
+              {
+                type: "gap",
+                attrs: { id: "sum", alternatives: ["zwei"], acceptsSameValue: false },
+              },
+            ],
+          },
         ],
       },
     ],
@@ -201,8 +297,7 @@ test("puts the task in front of texts with blanks", () => {
     { type: "drag-and-drop-blanks", content, distractors: [{ text: "3" }] },
   ])
   expect(losses.map(({ message }) => message)).toEqual([
-    'Only "2" counts as correct now.',
-    'Only "2" counts as correct now.',
+    "Only the first answer of each blank counts as correct for drag and drop.",
   ])
 })
 
@@ -221,7 +316,7 @@ test("converts drop zones from fractions to percent", () => {
           ],
         },
       ],
-      backgroundImage: plugin("image", { src: "a.png" }),
+      backgroundImage: plugin("image", { src: "a.png", alt: "A" }),
       dropzoneVisibility: "none",
       extraDraggableAnswers: [],
     }),
@@ -230,6 +325,7 @@ test("converts drop zones from fractions to percent", () => {
   expect(items).toMatchObject([
     {
       image: "a.png",
+      imageAlt: "A",
       zonesVisible: false,
       zones: [
         {

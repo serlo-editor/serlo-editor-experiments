@@ -4,6 +4,7 @@ import type { ElementSnapshot } from "../blocks/arrangement/element.ts"
 import {
   convertPlugin,
   convertReference,
+  convertTable,
   onlyNodes,
   toParts,
   wrap,
@@ -17,6 +18,7 @@ import {
   paragraph,
   plainText,
   toGapContent,
+  toOptionText,
   toPlainText,
 } from "./rich-text.ts"
 import { get, items, readNumber, readString, type Source } from "./source.ts"
@@ -98,35 +100,47 @@ function doc(nodes: RichTextJSON[]): RichTextJSON {
 function convertChoice(source: Source, task: RichTextJSON[], context: Context): ElementSnapshot {
   const { report, createId } = context
   const state = get(source, "state")
-  const options = items(get(state, "answers")).map((answer) => {
-    reportFeedback(answer, context)
+  const answers = items(get(state, "answers"))
+  const base = { id: createId(source), task: doc(task) }
+  const convertOption = (answer: Source) => {
     const content = get(answer, "content")
+    const nodes = onlyNodes(convertPlugin(content, context), content, context)
     return {
       id: createId(content),
-      text: convertPlainText(content, context),
-      correct: get(answer, "isCorrect").value === true,
+      text: toOptionText(nodes, content, report),
+      correct: isCorrect(answer),
     }
-  })
+  }
+
   const isSingle = get(state, "isSingleChoice").value === true
-  const correctCount = options.filter(({ correct }) => correct).length
-  if (isSingle && correctCount > 1) {
+  if (isSingle && answers.filter(isCorrect).length <= 1) {
+    const options = answers.map((answer) => ({
+      ...convertOption(answer),
+      feedback: convertPlainText(get(answer, "feedback"), context),
+    }))
+    return { type: "single-choice", ...base, options }
+  }
+  if (isSingle) {
     report(source, "Single choice with several correct answers became multiple choice.")
   }
-  return {
-    type: isSingle && correctCount <= 1 ? "single-choice" : "multiple-choice",
-    id: createId(source),
-    task: doc(task),
-    options,
-  }
+  for (const answer of answers) reportFeedback(answer, context)
+  return { type: "multiple-choice", ...base, options: answers.map(convertOption) }
+}
+
+const comparisons: Readonly<Record<string, string>> = {
+  "input-string-normalized-match-challenge": "text",
+  "input-expression-equal-match-challenge": "expression",
 }
 
 function convertInput(source: Source, task: RichTextJSON[], context: Context): ElementSnapshot {
   const { report, createId } = context
   const state = get(source, "state")
   const answers = items(get(state, "answers"))
-  for (const answer of answers) reportFeedback(answer, context)
-  if (readString(state, "type") !== "input-string-normalized-match-challenge") {
-    report(source, "Other spellings of the same number no longer count as correct.")
+  // Only accepted answers exist now, so there is no place for feedback on typical mistakes.
+  for (const answer of answers) if (!isCorrect(answer)) reportFeedback(answer, context)
+  const comparison = comparisons[readString(state, "type")] ?? "number"
+  if (comparison === "number") {
+    report(source, "Calculations with the same value, such as 2/2 for 1, count as correct now.")
   }
   const unit = readString(state, "unit").trim()
   return {
@@ -135,15 +149,23 @@ function convertInput(source: Source, task: RichTextJSON[], context: Context): E
     // There is no field for the unit, but learners need to know it.
     task: doc(unit === "" ? task : [...task, paragraph(plainText(`(${unit})`))]),
     answers: answers
-      .filter((answer) => get(answer, "isCorrect").value === true)
-      .map((answer) => readString(answer, "value")),
+      .filter(isCorrect)
+      .map((answer) => ({
+        text: readString(answer, "value"),
+        feedback: convertPlainText(get(answer, "feedback"), context),
+      })),
+    comparison,
   }
 }
 
-function reportFeedback(answer: Source, context: Context): void {
+function isCorrect(answer: Source): boolean {
+  return get(answer, "isCorrect").value === true
+}
+
+function reportFeedback(answer: Source, { report }: Context): void {
   const feedback = get(answer, "feedback")
   if (convertText(get(feedback, "state"), () => {}).length > 0) {
-    context.report(feedback, "Feedback for an answer.")
+    report(feedback, "Feedback for an answer.")
   }
 }
 
@@ -153,10 +175,13 @@ function convertBlanks(source: Source, context: Context): ElementSnapshot {
   const text = get(state, "text")
   const nodes =
     readString(text, "plugin") === "serloTable"
-      ? convertBlanksTable(text, context)
+      ? [convertTable(get(text, "state"), context)]
       : convertText(get(text, "state"), report)
   const base = { id: createId(source), content: doc(toGapContent(nodes, text, report)) }
   if (readString(state, "mode") !== "drag-and-drop") return { type: "fill-in-the-blank", ...base }
+  if (hasAlternatives(nodes)) {
+    report(text, "Only the first answer of each blank counts as correct for drag and drop.")
+  }
   return {
     type: "drag-and-drop-blanks",
     ...base,
@@ -167,15 +192,11 @@ function convertBlanks(source: Source, context: Context): ElementSnapshot {
   }
 }
 
-function convertBlanksTable(table: Source, { report }: Context): RichTextJSON[] {
-  report(table, "Table with blanks, its rows became paragraphs.")
-  return items(get(table, "state", "rows")).map((row) =>
-    paragraph(
-      items(get(row, "columns")).flatMap((column, index) => [
-        ...(index > 0 ? plainText(" | ") : []),
-        ...convertText(get(column, "content", "state"), report).flatMap(childrenOf),
-      ]),
-    ),
+function hasAlternatives(nodes: readonly RichTextJSON[]): boolean {
+  return nodes.some(
+    (node) =>
+      node.marks?.some(({ type, attrs }) => type === "gap" && attrs?.alternatives.length > 0) ||
+      hasAlternatives(childrenOf(node)),
   )
 }
 
@@ -197,6 +218,7 @@ function convertDropzones(source: Source, task: RichTextJSON[], context: Context
     id: createId(source),
     task: doc(task),
     image,
+    imageAlt: readString(state, "backgroundImage", "state", "alt"),
     zonesVisible: readString(state, "dropzoneVisibility") !== "none",
     zones: items(get(state, "answerZones")).map((zone) => ({
       id: createId(zone),

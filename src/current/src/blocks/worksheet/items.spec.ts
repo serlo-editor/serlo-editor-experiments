@@ -35,10 +35,10 @@ describeWithStores("worksheet items", (getStore) => {
 test("reports paths as they appear in the worksheet JSON", () => {
   const choice = {
     ...MultipleChoice.defaultValue(),
-    options: [{ id: "a", text: 1, correct: true }],
+    options: [{ ...MultipleChoice.defaultValue().options[0], correct: 1 }],
   }
 
   expect(validate(worksheetItems, [RichTextBlock.defaultValue(), choice])).toEqual([
-    { path: "[1].options[0].text", message: "Expected string cell." },
+    { path: "[1].options[0].correct", message: "Expected boolean cell." },
   ])
 })
