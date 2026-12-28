@@ -194,7 +194,7 @@ export function ChoiceAuthoring({
                     aria-label={`Antwort ${index + 1} löschen`}
                     onClick={() => remove(index)}
                   >
-                    <Trash2 aria-hidden="true" size={18} />
+                    <Trash2 aria-hidden="true" size={16} />
                   </button>
                 </div>
                 <div className={styles.correctnessSlot}>
