@@ -4,60 +4,93 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
 
-describeWithStores("string documents", (getStore) => {
-  test("read the initial value", () => {
-    const root = openRoot(getStore(), string(), "Ada")
+describe("string()", () => {
+  describeWithStores("documents", (getStore) => {
+    test("read the initial value", () => {
+      const root = openRoot(getStore(), string(), "Ada")
 
-    expect(root.get()).toBe("Ada")
+      expect(root.get()).toBe("Ada")
+    })
+
+    test("snapshot the edited value", () => {
+      const root = openRoot(getStore(), string(), "Ada")
+
+      root.set("Grace")
+
+      expect(root.snapshot()).toBe("Grace")
+    })
   })
 
-  test("snapshot the edited value", () => {
-    const root = openRoot(getStore(), string(), "Ada")
+  describe(".defaultValue()", () => {
+    test("returns an empty string by default", () => {
+      expect(string().defaultValue()).toBe("")
+    })
 
-    root.set("Grace")
+    test("returns a custom default", () => {
+      expect(string("Ada").defaultValue()).toBe("Ada")
+    })
 
-    expect(root.snapshot()).toBe("Grace")
+    test("computes a fresh default on each request", () => {
+      let next = 0
+      const schema = string(() => `option-${++next}`)
+
+      expect(next).toBe(0)
+      expect(schema.defaultValue()).toBe("option-1")
+      expect(schema.defaultValue()).toBe("option-2")
+    })
   })
 })
 
-describeWithStores("boolean documents", (getStore) => {
-  test("read the initial value", () => {
-    const root = openRoot(getStore(), boolean(), false)
+describe("boolean()", () => {
+  describeWithStores("documents", (getStore) => {
+    test("read the initial value", () => {
+      const root = openRoot(getStore(), boolean(), false)
 
-    expect(root.get()).toBe(false)
+      expect(root.get()).toBe(false)
+    })
+
+    test("snapshot the edited value", () => {
+      const root = openRoot(getStore(), boolean(), false)
+
+      root.set(true)
+
+      expect(root.snapshot()).toBe(true)
+    })
   })
 
-  test("snapshot the edited value", () => {
-    const root = openRoot(getStore(), boolean(), false)
-
-    root.set(true)
-
-    expect(root.snapshot()).toBe(true)
+  test(".defaultValue() returns false", () => {
+    expect(boolean().defaultValue()).toBe(false)
   })
 })
 
-describeWithStores("count documents", (getStore) => {
-  test.each([0, 1, Number.MAX_SAFE_INTEGER])("round-trip %s", (value) => {
-    const root = openRoot(getStore(), count(), value === 0 ? 1 : 0)
+describe("count()", () => {
+  describeWithStores("documents", (getStore) => {
+    test.each([0, 1, Number.MAX_SAFE_INTEGER])("round-trip %s", (value) => {
+      const root = openRoot(getStore(), count(), value === 0 ? 1 : 0)
 
-    root.set(value)
+      root.set(value)
 
-    expect(root.get()).toBe(value)
-    expect(root.snapshot()).toBe(value)
+      expect(root.get()).toBe(value)
+      expect(root.snapshot()).toBe(value)
+    })
+
+    for (const invalid of [-1, 0.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      test(`reject invalid count ${invalid} on creation`, () => {
+        expect(() => count().create(getStore(), invalid)).toThrow(TypeError)
+      })
+
+      test(`reject invalid count ${invalid} on writes without changing the value`, () => {
+        const root = openRoot(getStore(), count(), 2)
+
+        expect(() => root.set(invalid)).toThrow(TypeError)
+        expect(root.get()).toBe(2)
+      })
+    }
   })
 
-  for (const invalid of [-1, 0.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-    test(`reject invalid count ${invalid} on creation`, () => {
-      expect(() => count().create(getStore(), invalid)).toThrow(TypeError)
-    })
-
-    test(`reject invalid count ${invalid} on writes without changing the value`, () => {
-      const root = openRoot(getStore(), count(), 2)
-
-      expect(() => root.set(invalid)).toThrow(TypeError)
-      expect(root.get()).toBe(2)
-    })
-  }
+  test(".defaultValue() returns zero", () => {
+    expect(count().defaultValue()).toBe(0)
+  })
 })
 
 describe("literal()", () => {
@@ -106,31 +139,4 @@ describe("identifier()", () => {
     expect(first).not.toBe("")
     expect(schema.defaultValue()).not.toBe(first)
   })
-})
-
-describe("string().defaultValue()", () => {
-  test("returns an empty string by default", () => {
-    expect(string().defaultValue()).toBe("")
-  })
-
-  test("returns a custom default", () => {
-    expect(string("Ada").defaultValue()).toBe("Ada")
-  })
-
-  test("computes a fresh default on each request", () => {
-    let next = 0
-    const schema = string(() => `option-${++next}`)
-
-    expect(next).toBe(0)
-    expect(schema.defaultValue()).toBe("option-1")
-    expect(schema.defaultValue()).toBe("option-2")
-  })
-})
-
-test("boolean().defaultValue() returns false", () => {
-  expect(boolean().defaultValue()).toBe(false)
-})
-
-test("count().defaultValue() returns zero", () => {
-  expect(count().defaultValue()).toBe(0)
 })
