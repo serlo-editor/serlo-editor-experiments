@@ -10,7 +10,6 @@
   --color-border: #e5e5e5;
   --color-surface-subtle: #f8f8f8;
   --color-surface: #ffffff;
-  --color-focus: #4f5dbb;
   --color-error: #b91c1c;
   --color-error-subtle: #fee2e2;
   font-family: Karla, sans-serif;
@@ -31,7 +30,7 @@
 }
 
 .gallery :focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
