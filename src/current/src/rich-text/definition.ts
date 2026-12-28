@@ -6,17 +6,25 @@ import {
   union,
 } from "prosekit/core"
 import { defineBold } from "prosekit/extensions/bold"
+import { defineCodeBlock } from "prosekit/extensions/code-block"
 import { defineHeading } from "prosekit/extensions/heading"
 import { defineItalic } from "prosekit/extensions/italic"
+import { defineLink } from "prosekit/extensions/link"
 import { defineList } from "prosekit/extensions/list"
 import { defineParagraph } from "prosekit/extensions/paragraph"
+import { defineTable } from "prosekit/extensions/table"
 import { defineText } from "prosekit/extensions/text"
 
+import { defineEquationChain } from "./equation-chain.ts"
 import { defineGap } from "./gaps.ts"
+import { defineMath } from "./math.ts"
+import { defineGeogebra, defineImage, defineVideo } from "./media.ts"
+import { defineBox, defineSpoiler } from "./titled-block.ts"
 
 interface Marks {
   readonly bold?: boolean
   readonly italic?: boolean
+  readonly link?: boolean
   readonly gap?: boolean
 }
 
@@ -32,6 +40,15 @@ export interface BlockConfig {
     readonly heading?: boolean
     readonly orderedList?: boolean
     readonly bulletList?: boolean
+    readonly codeBlock?: boolean
+    /** Inline and display formulas, and chains of equation transformations. */
+    readonly math?: boolean
+    readonly spoiler?: boolean
+    readonly box?: boolean
+    readonly image?: boolean
+    readonly video?: boolean
+    readonly geogebra?: boolean
+    readonly table?: boolean
   }
 }
 
@@ -76,6 +93,7 @@ export function defineRichTextExtension(definition: RichTextDefinition): Extensi
   const marks = definition.config.marks
   if (marks?.bold) extensions.push(defineBold())
   if (marks?.italic) extensions.push(defineItalic())
+  if (marks?.link) extensions.push(defineLink())
   if (marks?.gap) extensions.push(defineGap())
 
   return union(extensions)
@@ -94,6 +112,14 @@ function defineBlockNodes(blocks: BlockConfig["blocks"]): Extension[] {
       defineNodeAttr({ type: "list", attr: "kind", default: bulletList ? "bullet" : "ordered" }),
     )
   }
+  if (blocks.codeBlock) extensions.push(defineCodeBlock())
+  if (blocks.math) extensions.push(defineMath(), defineEquationChain())
+  if (blocks.spoiler) extensions.push(defineSpoiler())
+  if (blocks.box) extensions.push(defineBox())
+  if (blocks.image) extensions.push(defineImage())
+  if (blocks.video) extensions.push(defineVideo())
+  if (blocks.geogebra) extensions.push(defineGeogebra())
+  if (blocks.table) extensions.push(defineTable())
 
   return extensions
 }

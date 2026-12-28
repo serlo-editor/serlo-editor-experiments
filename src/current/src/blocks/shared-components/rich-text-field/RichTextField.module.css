@@ -51,11 +51,41 @@
   cursor: pointer;
 }
 
-.toolbar > button {
+.toolbar > .gapButton {
   margin-left: auto;
   font: inherit;
   font-weight: 700;
   font-size: 0.875rem;
+}
+
+.toolbar .tableMenuButton {
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.tableMenu {
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(left);
+  min-width: 14rem;
+  margin: 4px 0 0;
+  padding: 4px;
+  position-try-fallbacks: flip-block, flip-inline;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.toolbar .tableMenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
 }
 
 .toolbar button:enabled:hover:not([aria-pressed="true"]) {

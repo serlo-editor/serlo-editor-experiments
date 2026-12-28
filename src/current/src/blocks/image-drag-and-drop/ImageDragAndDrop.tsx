@@ -1,4 +1,5 @@
 import { EditorMode } from "@editor/editor"
+import { hasContent } from "@editor/rich-text/has-content"
 import {
   array,
   boolean,
@@ -500,7 +501,7 @@ function Learner({
         Wähle eine Antwort und danach eine Zone, oder ziehe sie dorthin. Entferne Antworten mit
         „Zurücklegen“.
       </p>
-      {unit.task.getEditor().state.doc.textContent.trim() && (
+      {hasContent(unit.task.getEditor().state.doc) && (
         <div className={styles.prompt}>
           <RichTextField value={unit.task} mode="view" />
         </div>

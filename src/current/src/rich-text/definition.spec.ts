@@ -7,6 +7,11 @@ import { defineRichTextExtension, richTextDefinition } from "./definition.ts"
 test.each([
   { name: "bold", marks: { bold: true }, mark: { type: "bold" } },
   { name: "italic", marks: { italic: true }, mark: { type: "italic" } },
+  {
+    name: "link",
+    marks: { link: true },
+    mark: { type: "link", attrs: { href: "https://serlo.org", target: null, rel: null } },
+  },
   { name: "gap", marks: { gap: true }, mark: { type: "gap", attrs: { id: "gap-1" } } },
 ])("imports $name marks only when enabled", ({ marks, mark }) => {
   const defaultContent = {

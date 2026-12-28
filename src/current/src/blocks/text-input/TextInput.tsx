@@ -1,4 +1,5 @@
 import { EditorMode } from "@editor/editor"
+import { hasContent } from "@editor/rich-text/has-content"
 import { array, exercise, richText, string, type StoredValueOf } from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
@@ -194,7 +195,7 @@ function Learner({
         </span>
       </p>
       <p className={styles.hint}>Tippe deine Antwort in das Feld.</p>
-      {task.getEditor().state.doc.textContent.trim() && (
+      {hasContent(task.getEditor().state.doc) && (
         <div className={styles.prompt}>
           <RichTextField value={task} mode="view" />
         </div>

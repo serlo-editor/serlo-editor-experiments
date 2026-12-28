@@ -1,4 +1,5 @@
 import { useEditor } from "@editor/editor"
+import { hasContent } from "@editor/rich-text/has-content"
 import { array, boolean, object, richText, string, type StoredValueOf } from "@editor/schema"
 import { Circle, CircleCheck, Plus, Square, SquareCheck, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
@@ -49,7 +50,7 @@ export function ChoiceLearner({
         label={single ? "Single Choice" : "Multiple Choice"}
         help={single ? "Wähle die passende Antwort aus." : "Wähle alle passenden Antworten aus."}
       />
-      {task.getEditor().state.doc.textContent.trim() && (
+      {hasContent(task.getEditor().state.doc) && (
         <div className={styles.prompt}>
           <RichTextField value={task} mode="view" />
         </div>

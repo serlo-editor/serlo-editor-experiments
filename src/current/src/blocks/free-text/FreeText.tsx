@@ -1,4 +1,5 @@
 import { EditorMode } from "@editor/editor"
+import { hasContent } from "@editor/rich-text/has-content"
 import { count, exercise, richText, string, boolean, type StoredValueOf } from "@editor/schema"
 import { CheckCheck } from "lucide-react"
 import { useId, useState } from "react"
@@ -135,13 +136,10 @@ function Learner({
   const canEdit = Boolean(onAnswer) && !submitted
   const canSubmit = canEdit && length > 0 && missing === 0
 
-  const { doc } = task.getEditor().state
-  const hasTask = !(doc.childCount === 1 && doc.firstChild?.content.size === 0)
-
   return (
     <section aria-labelledby={title} className={styles.learner}>
       <ExerciseBadge id={title} label="Freitext" help="Schreibe deine Antwort in das Feld." />
-      {hasTask && (
+      {hasContent(task.getEditor().state.doc) && (
         <div className={styles.prompt}>
           <RichTextField value={task} mode="view" />
         </div>

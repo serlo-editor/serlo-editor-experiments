@@ -1,3 +1,4 @@
+import { hasContent } from "@editor/rich-text/has-content"
 import { richText, type StoredValueOf } from "@editor/schema"
 import { Plus } from "lucide-react"
 import { useState } from "react"
@@ -32,7 +33,7 @@ export function ExerciseComment({
       </button>
     )
   }
-  if (!comment || (!start && !comment.getEditor().state.doc.textContent.trim())) return null
+  if (!comment || (!start && !hasContent(comment.getEditor().state.doc))) return null
 
   return (
     <div className={styles.comment}>
