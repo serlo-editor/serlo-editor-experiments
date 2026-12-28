@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
@@ -29,7 +29,7 @@ describeWithStores("array schemas", (getStore) => {
     expect(root.snapshot()).toEqual(["Ada", "Lin", "Grace"])
   })
 
-  test(".remove() removes a child at the requested index", () => {
+  test(".remove() removes a child from the requested index", () => {
     const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
 
     root.remove(0)
@@ -51,16 +51,18 @@ describeWithStores("array schemas", (getStore) => {
   })
 })
 
-test(".defaultValue() returns one child by default and none when defaultLength is zero", () => {
-  expect(array(string()).defaultValue()).toEqual([""])
-  expect(array(string(), { defaultLength: 0 }).defaultValue()).toEqual([])
-})
+describe(".defaultValue()", () => {
+  test("returns one child by default and none when defaultLength is zero", () => {
+    expect(array(string()).defaultValue()).toEqual([""])
+    expect(array(string(), { defaultLength: 0 }).defaultValue()).toEqual([])
+  })
 
-test(".defaultValue() creates a distinct default object for each child", () => {
-  const defaults = array(object({ name: string() }), { defaultLength: 2 }).defaultValue()
+  test("creates a distinct default object for each child", () => {
+    const defaults = array(object({ name: string() }), { defaultLength: 2 }).defaultValue()
 
-  expect(defaults).toEqual([{ name: "" }, { name: "" }])
-  expect(defaults[0]).not.toBe(defaults[1])
+    expect(defaults).toEqual([{ name: "" }, { name: "" }])
+    expect(defaults[0]).not.toBe(defaults[1])
+  })
 })
 
 test.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
