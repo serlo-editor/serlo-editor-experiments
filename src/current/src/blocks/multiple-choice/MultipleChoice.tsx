@@ -38,7 +38,7 @@ export const MultipleChoice = exercise({
     if (mode === EditorMode.EditingContent)
       return <ChoiceAuthoring task={unit.task} options={unit.options} />
 
-    const options = unit.options.snapshot().filter(isVisible)
+    const options = unit.options.children().filter((option) => isVisible(option.snapshot()))
     const selected = options.filter(({ id }) => answer?.selected.includes(id)).map(({ id }) => id)
 
     return (

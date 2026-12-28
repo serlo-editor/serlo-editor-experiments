@@ -4,7 +4,15 @@ import { renderStaticRichText } from "@editor/rich-text/static"
 import type { StoredRichText } from "@editor/schema/rich-text"
 import { elementFromNode } from "prosekit/core"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEventHandler,
+  type ReactNode,
+  type Ref,
+} from "react"
 
 import { LinkOverlay } from "./LinkOverlay.tsx"
 import { Toolbar } from "./Toolbar.tsx"
@@ -40,24 +48,44 @@ export function RichTextField({
   )
 }
 
-function EditableText({ label, autoFocus }: { label: string; autoFocus: boolean }) {
+/** The text of the surrounding ProseKit editor, without the field and toolbar around it. */
+export function EditableText({
+  ref,
+  label,
+  autoFocus = false,
+  singleLine = false,
+  className = styles.content,
+  onKeyDownCapture,
+}: {
+  ref?: Ref<HTMLElement>
+  label: string
+  autoFocus?: boolean
+  singleLine?: boolean
+  className?: string | undefined
+  /** Runs before the editor handles the key. */
+  onKeyDownCapture?: KeyboardEventHandler<HTMLElement>
+}) {
   const host = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => host.current!, [])
   const editor = useProseKitEditor()
+  // a later change must not mount the editor again
+  const [focusOnMount] = useState(autoFocus)
 
   useLayoutEffect(() => {
     editor.mount(host.current)
-    if (autoFocus) host.current?.focus()
+    if (focusOnMount) host.current?.focus()
     return () => editor.unmount()
-  }, [editor, autoFocus])
+  }, [editor, focusOnMount])
 
   return (
     <div
       ref={host}
-      className={styles.content}
+      className={className}
       role="textbox"
-      aria-multiline="true"
+      aria-multiline={!singleLine}
       aria-label={label}
       data-rich-text="edit"
+      onKeyDownCapture={onKeyDownCapture}
     />
   )
 }

@@ -52,28 +52,24 @@
   background: var(--color-surface);
 }
 
-.answerField:has(input:focus) {
+.answerField:has(.answerText:focus-within) {
   border-color: var(--color-border-emphasized);
   box-shadow: 0 0 0 1px var(--color-border-emphasized);
 }
 
-.answerField input:focus-visible {
+.answerField .answerText:focus-visible {
   outline: none;
 }
 
-.answerField input {
-  width: 100%;
+.answerText {
+  flex: 1;
   min-width: 0;
   min-height: 44px;
   padding: 0.5rem 1rem;
-  color: inherit;
-  font: inherit;
-  background: transparent;
-  border: 0;
-  border-radius: inherit;
+  line-height: 1.75rem;
 }
 
-.answerField button,
+.answerField > button,
 .actions button {
   display: inline-flex;
   align-items: center;
@@ -89,9 +85,14 @@
   cursor: pointer;
 }
 
-.answerField button {
+.answerField > button {
   min-width: 44px;
   color: var(--color-text-muted);
+}
+
+/* like the toolbar of rich-text fields, tools keep their space while hidden */
+.answerField:not(:focus-within) > button[aria-pressed] {
+  visibility: hidden;
 }
 
 .actions button {
@@ -105,13 +106,18 @@
   color: var(--color-accent);
 }
 
-.answerField button:hover,
+.answerField > button:hover,
 .actions button:hover {
   background: var(--color-accent-subtle);
 }
 
-.answerField button:hover {
+.answerField > button:hover {
   color: var(--color-text);
+}
+
+.answerField > button[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
 }
 
 .correctnessSlot {
@@ -196,6 +202,10 @@
   box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
 }
 
+.cardText {
+  min-width: 0;
+}
+
 .card:has(:enabled) {
   cursor: pointer;
 }
@@ -223,7 +233,7 @@
   margin: 0;
 }
 
-.answerField button:focus-visible,
+.answerField > button:focus-visible,
 .actions :focus-visible,
 .correctness:has(:focus-visible),
 .card:has(:focus-visible) {

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 
@@ -17,7 +18,7 @@ const schemas = {
 }
 const exercise = MultipleChoice.createSnapshot({
   task: MultipleChoice.fields.task.defaultValue(),
-  options: [{ id: "correct-option", text: "Richtig", correct: true }],
+  options: [{ id: "correct-option", text: inlineText("Richtig"), correct: true }],
 })
 const practice = SingleElement.createSnapshot({
   policy: { type: "practice", retries: 1 },

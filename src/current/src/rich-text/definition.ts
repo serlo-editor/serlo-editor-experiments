@@ -32,6 +32,7 @@ interface Marks {
 
 export interface InlineConfig {
   readonly marks?: Marks
+  readonly math?: boolean
   readonly blocks?: never
 }
 
@@ -88,6 +89,7 @@ export function defineRichTextExtension(definition: RichTextDefinition): Extensi
         toDOM: () => ["span", { class: "inline-rich-text" }, 0],
       }),
     )
+    if (definition.config.math) extensions.push(defineMath())
   } else {
     extensions.push(...defineBlockNodes(definition.config.blocks))
   }

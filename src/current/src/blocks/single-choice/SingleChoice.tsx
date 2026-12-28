@@ -44,7 +44,7 @@ export const SingleChoice = exercise({
         <ChoiceLearner
           single
           task={unit.task}
-          options={unit.options.snapshot().filter(isVisible)}
+          options={unit.options.children().filter((option) => isVisible(option.snapshot()))}
           selected={answer?.selected ? [answer.selected] : []}
           automaticFeedback={automaticFeedback}
           onSelect={setAnswer && ((selected) => setAnswer({ selected }))}

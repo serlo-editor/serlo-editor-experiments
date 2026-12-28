@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
@@ -13,10 +14,10 @@ import { MultipleChoice } from "./MultipleChoice.tsx"
 const content = MultipleChoice.createSnapshot({
   task: MultipleChoice.fields.task.defaultValue(),
   options: [
-    { id: "red", text: "Rot", correct: true },
-    { id: "green", text: "Grün", correct: false },
-    { id: "blue", text: "Blau", correct: true },
-    { id: "draft", text: "  ", correct: true },
+    { id: "red", text: inlineText("Rot"), correct: true },
+    { id: "green", text: inlineText("Grün"), correct: false },
+    { id: "blue", text: inlineText("Blau"), correct: true },
+    { id: "draft", text: inlineText("  "), correct: true },
   ],
 })
 const answersSchema = record(MultipleChoice.answer)

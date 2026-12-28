@@ -119,6 +119,43 @@ export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
   }
 }
 
+/** The few tools of single-line answers, which have no toolbar. */
+export function InlineTools() {
+  const editor: ToolbarEditor = useProseKitEditor({ update: true })
+  const { marks, nodes, commands, mounted } = editor
+
+  return (
+    <>
+      {tool("Inline-Code", Code, marks.code, commands.toggleCode)}
+      {tool("Formel", Sigma, nodes.math, commands.toggleMath)}
+    </>
+  )
+
+  function tool(
+    label: string,
+    Icon: LucideIcon,
+    action: MarkAction | NodeAction | undefined,
+    command: CommandAction | undefined,
+  ) {
+    return (
+      action &&
+      command && (
+        <ToolButton
+          label={label}
+          Icon={Icon}
+          pressed={action.isActive()}
+          disabled={!mounted || !command.canExec()}
+          onClick={() => {
+            // a new formula only takes the focus from a focused editor, which keyboard users left
+            editor.focus()
+            command()
+          }}
+        />
+      )
+    )
+  }
+}
+
 function ToolButton({
   label,
   Icon,
@@ -215,5 +252,6 @@ interface ToolbarEditor {
   nodes: Partial<Record<string, NodeAction>>
   commands: Partial<Record<string, CommandAction>>
   mounted: boolean
+  focus: () => void
   state: EditorState
 }

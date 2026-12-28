@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test"
 
+import { inlineText } from "@editor/test-utils/inline-text"
 import { inspectExercise } from "@editor/test-utils/inspect-exercise"
 
 import { SingleChoice } from "./SingleChoice.tsx"
 
-const four = { id: "four", text: "4", correct: false }
-const five = { id: "five", text: "5", correct: true }
-const draft = { id: "draft", text: "  ", correct: true }
+const four = { id: "four", text: inlineText("4"), correct: false }
+const five = { id: "five", text: inlineText("5"), correct: true }
+const draft = { id: "draft", text: inlineText("  "), correct: true }
 const options = [four, five, draft]
 
 test.each([
@@ -27,6 +28,23 @@ test.each(["", "draft", "deleted"])(
     })
   },
 )
+
+test("grades an option that consists only of a formula", () => {
+  const formula = {
+    id: "formula",
+    text: {
+      type: "doc",
+      content: [{ type: "inlineBlock", content: [{ type: "math", attrs: { latex: "x^2" } }] }],
+    },
+    correct: true,
+  }
+  expect(
+    inspectExercise(SingleChoice, {
+      unit: { options: [four, formula] },
+      answer: { selected: "formula" },
+    }),
+  ).toMatchObject({ kind: "evaluated", result: { correct: true } })
+})
 
 test.each([
   { scenario: "no visible solution", options: [four, draft] },

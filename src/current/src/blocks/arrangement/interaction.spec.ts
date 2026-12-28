@@ -2,6 +2,7 @@ import { expect, spyOn, test } from "bun:test"
 
 import { Editor } from "@editor/editor"
 import { array, type SnapshotOf } from "@editor/schema"
+import { inlineText } from "@editor/test-utils/inline-text"
 
 import { FreeText } from "../free-text/FreeText.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
@@ -22,7 +23,7 @@ test("checks only eligible exercises and exhausts zero retries after one check",
       {
         ...SingleChoice.defaultValue(),
         id: "no-solution",
-        options: [{ id: "four", text: "4", correct: false }],
+        options: [{ id: "four", text: inlineText("4"), correct: false }],
       },
       { ...FreeText.defaultValue(), id: "open", minLength: 0 },
       task("exhausted"),

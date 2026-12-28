@@ -51,6 +51,10 @@
     border-radius: 0.25rem;
   }
 
+  .inline-rich-text {
+    display: block;
+  }
+
   .code-block {
     position: relative;
   }
