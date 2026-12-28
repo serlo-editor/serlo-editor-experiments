@@ -16,9 +16,17 @@
   color: var(--color-text-muted, #666);
   font-size: 0.875rem;
 }
+.authoring {
+  gap: 2rem;
+}
 .field {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.8rem;
+  min-width: 0;
+}
+/* Hints sit closer to their heading than to the controls below. */
+.field > h3 + .hint {
+  margin: -0.55rem 0 0.45rem;
 }
 /* Direct children only: the image search dialog opens inside this row. */
 .imageRow {
@@ -26,7 +34,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
 }
 .field .imageRow > input {
   flex: 1 1 10rem;
@@ -62,7 +69,6 @@
   color: var(--color-accent);
 }
 .coordinates input,
-.row input,
 .panelHeader input {
   box-sizing: border-box;
   min-width: 0;
@@ -143,8 +149,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.add,
-.panel button {
+.add {
   width: fit-content;
   min-height: 2rem;
   display: inline-flex;
@@ -157,7 +162,16 @@
   font: inherit;
   cursor: pointer;
 }
+.add[data-primary="true"] {
+  border-color: transparent;
+  color: white;
+  background: var(--color-primary);
+}
+.add[data-primary="true"]:hover {
+  background: var(--color-primary-hover);
+}
 .panel {
+  --tag-background: var(--color-surface);
   display: grid;
   gap: 0.8rem;
   min-width: 0;
@@ -165,6 +179,30 @@
   background: #f4f4ff;
   border: 0;
   border-radius: 0.75rem;
+}
+.remove {
+  display: grid;
+  flex: none;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 50%;
+  color: #737373;
+  background: transparent;
+  place-items: center;
+  cursor: pointer;
+}
+.remove:hover {
+  color: #262626;
+  background: #eef2ff;
+}
+.position summary {
+  width: fit-content;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.position .coordinates {
+  margin-top: 0.75rem;
 }
 .panelHeader {
   display: flex;
@@ -195,28 +233,6 @@
   display: grid;
   gap: 0.25rem;
   font-size: 0.875rem;
-}
-.panel fieldset {
-  display: grid;
-  gap: 0.6rem;
-  min-width: 0;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.3rem;
-}
-.row input {
-  grid-column: 1;
-  grid-row: 2;
-}
-.row button {
-  grid-column: 2;
-  grid-row: 2;
 }
 .prompt {
   font-size: 1.15rem;
@@ -282,6 +298,7 @@
   min-height: max(24px, 2.2em);
   max-width: 100%;
   padding: 0 0.5em;
+  border-radius: 0.5rem;
   font-family: inherit;
   font-size: clamp(0.75rem, 3cqi, 1.125rem);
   line-height: 1.2;
@@ -296,31 +313,47 @@
   clip-path: inset(50%);
 }
 .pool {
-  padding: 0.8rem;
-  background: #faf8f7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--color-border);
   border-radius: 0.75rem;
+  background: var(--color-surface-subtle, #faf8f7);
 }
 .placedChip,
 .pool button {
-  border: 1px solid #5364c8;
-  border-radius: 2rem;
-  background: white;
-  cursor: pointer;
+  border: 1px solid #bcbcc0;
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
+  color: inherit;
+  cursor: grab;
 }
 .pool button {
-  min-height: 2.5rem;
-  padding: 0.3rem 0.8rem;
+  max-width: 100%;
+  padding: 0.2rem 0.75rem;
   font: inherit;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pool button[hidden] {
+  display: none;
+}
+:is(.placedChip, .pool button):disabled {
+  cursor: default;
 }
 .pool button[aria-pressed="true"] {
   background: #f4f4ff;
   outline: 2px solid #5364c8;
 }
-:is(.exercise button, .exercise input):focus-visible {
+:is(.exercise button, .exercise input, .exercise summary):focus-visible {
   outline: 2px solid #5364c8;
   outline-offset: 3px;
 }
-:is(.coordinates, .row, .panelHeader) input:focus,
+:is(.coordinates, .panelHeader) input:focus,
 .field .imageRow > input:focus {
   border-color: var(--color-border-emphasized);
   box-shadow: 0 0 0 1px var(--color-border-emphasized);

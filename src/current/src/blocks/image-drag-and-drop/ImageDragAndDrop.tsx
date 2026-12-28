@@ -16,7 +16,10 @@ import {
 import { Plus, Search, Trash2, Upload } from "lucide-react"
 import { useId, useRef, useState, type DragEvent, type PointerEvent } from "react"
 
-import { chipSchema, idSchema, type Chip } from "../common/definitions.ts"
+import { chipsSchema, idSchema, type Chip } from "../common/definitions.ts"
+import { useShuffledChips } from "../common/use-shuffled-chips.ts"
+import { ChipsField } from "../shared-components/chips-field/ChipsField.tsx"
+import { DistractorsField } from "../shared-components/distractors-field/DistractorsField.tsx"
 import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
   ExerciseReview,
@@ -35,10 +38,9 @@ const zoneSchema = object({
   y: count(),
   width: count(),
   height: count(),
-  answers: array(chipSchema),
+  answers: chipsSchema,
 })
 const zonesSchema = array(zoneSchema, { defaultLength: 0 })
-const distractorsSchema = array(chipSchema, { defaultLength: 0 })
 const taskSchema = richText({ definition: proseRichTextDefinition })
 type Zone = SnapshotOf<typeof zoneSchema>
 type Placements = Readonly<Record<string, string>>
@@ -114,7 +116,7 @@ export const ImageDragAndDrop = exercise({
       image: string(),
       zonesVisible: boolean(),
       zones: zonesSchema,
-      distractors: distractorsSchema,
+      distractors: chipsSchema,
     },
   },
   answer: { fields: { placements: record(string()) } },
@@ -249,15 +251,17 @@ function Authoring({ unit }: { unit: Unit }) {
     setDraft(undefined)
   }
   return (
-    <section aria-labelledby={title} className={styles.exercise}>
+    <section aria-labelledby={title} className={`${styles.exercise} ${styles.authoring}`}>
       <ExerciseBadge
         id={title}
         authoring
         label="Drag & Drop Bild"
         help="Lernende ziehen Antworten auf Zonen im Bild."
       />
-      <h3>Aufgabenstellung</h3>
-      <RichTextField value={unit.task} mode="edit" />
+      <div className={styles.field}>
+        <h3>Aufgabenstellung</h3>
+        <RichTextField value={unit.task} mode="edit" />
+      </div>
       <div className={styles.field}>
         <h3>Bild</h3>
         <p className={styles.hint}>
@@ -291,175 +295,138 @@ function Authoring({ unit }: { unit: Unit }) {
           </button>
         </div>
       </div>
-      <h3>Ablagezonen</h3>
-      <p className={styles.hint}>
-        Ziehe auf der Fläche, um eine Zone anzulegen, oder verschiebe eine bestehende Zone. Mit
-        „Zone hinzufügen“ und den Positionsfeldern geht es auch per Tastatur.
-      </p>
-      <label className={styles.toggle}>
-        <input
-          type="checkbox"
-          checked={unit.zonesVisible.get()}
-          onChange={(event) => unit.zonesVisible.set(event.currentTarget.checked)}
-        />{" "}
-        Zonen für Lernende sichtbar
-      </label>
-      <div
-        ref={canvas}
-        className={`${styles.canvas} ${styles.editorCanvas}`}
-        onPointerDown={(event) => begin(event)}
-        onPointerMove={move}
-        onPointerUp={finish}
-        onPointerCancel={() => {
-          gesture.current = null
-          setDraft(undefined)
-        }}
-      >
-        {unit.image.get() ? (
-          <img className={styles.image} src={unit.image.get()} alt="" draggable={false} />
-        ) : (
-          <div className={styles.blank} />
-        )}
-        {zones.map((zone, index) => (
-          <button
-            key={zone.id}
-            type="button"
-            className={styles.authorZone}
-            data-selected={zone.id === selectedId}
-            style={zoneStyle(gesture.current?.id === zone.id && draft ? draft : zone.snapshot())}
-            onPointerDown={(event) => begin(event, zone)}
-            onClick={() => select(zone.id)}
-            aria-label={`Zone ${index + 1} ${zone.title.get()} bearbeiten`}
-          >
-            <span className={styles.zoneLabel}>
-              {index + 1}
-              {zone.title.get() ? ` · ${zone.title.get()}` : ""}
-            </span>
-          </button>
-        ))}
-        {gesture.current?.kind === "draw" && draft && (
-          <div className={styles.draft} style={zoneStyle(draft)} />
-        )}
-      </div>
-      <button
-        type="button"
-        className={styles.add}
-        onClick={() => create({ x: 10, y: 10, width: 25, height: 20 })}
-      >
-        <Plus size={18} /> Zone hinzufügen
-      </button>
-      {selected ? (
-        <div className={styles.panel} key={selected.id}>
-          <div className={styles.panelHeader}>
-            <span className={styles.zoneNumber}>{zones.indexOf(selected) + 1}</span>
-            <input
-              aria-label="Titel der Zone"
-              placeholder="Titel der Zone (optional)"
-              value={selected.title.get()}
-              onChange={(event) => selected.title.set(event.currentTarget.value)}
-            />
+      <div className={styles.field}>
+        <h3>Ablagezonen</h3>
+        <p className={styles.hint}>
+          Ziehe auf der Fläche, um eine Zone anzulegen, oder verschiebe eine bestehende Zone. Mit
+          „Zone hinzufügen“ und „Position und Größe“ geht es auch per Tastatur.
+        </p>
+        <label className={styles.toggle}>
+          <input
+            type="checkbox"
+            checked={unit.zonesVisible.get()}
+            onChange={(event) => unit.zonesVisible.set(event.currentTarget.checked)}
+          />{" "}
+          Zonen für Lernende sichtbar
+        </label>
+        <div
+          ref={canvas}
+          className={`${styles.canvas} ${styles.editorCanvas}`}
+          onPointerDown={(event) => begin(event)}
+          onPointerMove={move}
+          onPointerUp={finish}
+          onPointerCancel={() => {
+            gesture.current = null
+            setDraft(undefined)
+          }}
+        >
+          {unit.image.get() ? (
+            <img className={styles.image} src={unit.image.get()} alt="" draggable={false} />
+          ) : (
+            <div className={styles.blank} />
+          )}
+          {zones.map((zone, index) => (
             <button
+              key={zone.id}
               type="button"
-              aria-label="Zone löschen"
-              title="Zone löschen"
-              onClick={() => {
-                unit.zones.remove(zones.indexOf(selected))
-                select(undefined)
-              }}
+              className={styles.authorZone}
+              data-selected={zone.id === selectedId}
+              style={zoneStyle(gesture.current?.id === zone.id && draft ? draft : zone.snapshot())}
+              onPointerDown={(event) => begin(event, zone)}
+              onClick={() => select(zone.id)}
+              aria-label={`Zone ${index + 1} ${zone.title.get()} bearbeiten`}
             >
-              <Trash2 size={18} />
+              <span className={styles.zoneLabel}>
+                {index + 1}
+                {zone.title.get() ? ` · ${zone.title.get()}` : ""}
+              </span>
             </button>
-          </div>
-          <div className={styles.coordinates}>
-            {(["x", "y", "width", "height"] as const).map((field) => {
-              const minimum = field === "width" || field === "height" ? 4 : 0
-              const max = 100 - selected[oppositeEdge[field]].get()
-              return (
-                <label key={field}>
-                  {{ x: "Links", y: "Oben", width: "Breite", height: "Höhe" }[field]} (%)
-                  <input
-                    type="number"
-                    min={minimum}
-                    max={max}
-                    value={selected[field].get()}
-                    onChange={(event) => {
-                      const value = Number(event.currentTarget.value)
-                      if (!Number.isFinite(value)) return
-                      selected[field].set(Math.round(clamp(value, minimum, Math.max(minimum, max))))
-                    }}
-                  />
-                </label>
-              )
-            })}
-          </div>
-          <fieldset>
-            <legend>Richtige Antworten</legend>
-            <p className={styles.hint}>
-              Alle Antworten werden in dieser Zone erwartet. Leere Antworten zählen nicht.
-            </p>
-            {selected.answers.map((answer, index) => (
-              <label className={styles.row} key={answer.id}>
-                Antwort {index + 1}
-                <input
-                  value={answer.text.get()}
-                  onChange={(event) => answer.text.set(event.currentTarget.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && answer.text.get().trim()) {
-                      event.preventDefault()
-                      selected.answers.insert(index + 1, chipSchema.defaultValue())
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  aria-label={`Antwort ${index + 1} löschen`}
-                  onClick={() => selected.answers.remove(index)}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </label>
-            ))}
-            <button
-              type="button"
-              onClick={() =>
-                selected.answers.insert(selected.answers.length, chipSchema.defaultValue())
-              }
-            >
-              Neue Antwort hinzufügen
-            </button>
-          </fieldset>
+          ))}
+          {gesture.current?.kind === "draw" && draft && (
+            <div className={styles.draft} style={zoneStyle(draft)} />
+          )}
         </div>
-      ) : (
-        <p className={styles.hint}>Wähle eine Zone aus, um ihre Antworten zu bearbeiten.</p>
-      )}
-      <fieldset className={styles.panel}>
-        <legend>Zusätzliche Antworten</legend>
-        <p className={styles.hint}>Diese Antworten passen in keine Zone.</p>
-        {unit.distractors.map((item, index) => (
-          <label className={styles.row} key={item.id}>
-            Zusätzliche Antwort {index + 1}
-            <input
-              value={item.text.get()}
-              onChange={(event) => item.text.set(event.currentTarget.value)}
+        {selected ? (
+          <div className={styles.panel} key={selected.id}>
+            <div className={styles.panelHeader}>
+              <span className={styles.zoneNumber}>{zones.indexOf(selected) + 1}</span>
+              <input
+                aria-label="Titel der Zone"
+                placeholder="Titel der Zone (optional)"
+                value={selected.title.get()}
+                onChange={(event) => selected.title.set(event.currentTarget.value)}
+              />
+              <button
+                type="button"
+                aria-label="Zone löschen"
+                title="Zone löschen"
+                className={styles.remove}
+                onClick={() => {
+                  if (
+                    !window.confirm("Möchtest du diese Zone und ihre Antworten wirklich löschen?")
+                  )
+                    return
+                  unit.zones.remove(zones.indexOf(selected))
+                  select(undefined)
+                }}
+              >
+                <Trash2 size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <ChipsField
+              chips={selected.answers}
+              label="Richtige Antworten"
+              hint="Alle Antworten werden in dieser Zone erwartet."
+              empty="Noch keine richtigen Antworten."
+              inputLabel="Richtige Antwort"
+              placeholder="Eine richtige Antwort"
             />
-            <button
-              type="button"
-              aria-label={`Zusätzliche Antwort ${index + 1} löschen`}
-              onClick={() => unit.distractors.remove(index)}
-            >
-              <Trash2 size={16} />
-            </button>
-          </label>
-        ))}
+            <details className={styles.position}>
+              <summary>Position und Größe</summary>
+              <div className={styles.coordinates}>
+                {(["x", "y", "width", "height"] as const).map((field) => {
+                  const minimum = field === "width" || field === "height" ? 4 : 0
+                  const max = 100 - selected[oppositeEdge[field]].get()
+                  return (
+                    <label key={field}>
+                      {{ x: "Links", y: "Oben", width: "Breite", height: "Höhe" }[field]} (%)
+                      <input
+                        type="number"
+                        min={minimum}
+                        max={max}
+                        value={selected[field].get()}
+                        onChange={(event) => {
+                          const value = Number(event.currentTarget.value)
+                          if (!Number.isFinite(value)) return
+                          selected[field].set(
+                            Math.round(clamp(value, minimum, Math.max(minimum, max))),
+                          )
+                        }}
+                      />
+                    </label>
+                  )
+                })}
+              </div>
+            </details>
+          </div>
+        ) : (
+          zones.length > 0 && (
+            <p className={styles.hint}>Wähle eine Zone aus, um ihre Antworten zu bearbeiten.</p>
+          )
+        )}
         <button
           type="button"
-          onClick={() =>
-            unit.distractors.insert(unit.distractors.length, chipSchema.defaultValue())
-          }
+          className={styles.add}
+          data-primary={zones.length === 0}
+          onClick={() => create({ x: 10, y: 10, width: 25, height: 20 })}
         >
-          Neue zusätzliche Antwort hinzufügen
+          <Plus size={18} /> Zone hinzufügen
         </button>
-      </fieldset>
+      </div>
+      <DistractorsField
+        distractors={unit.distractors}
+        hint="Zusätzliche Antworten, die in keine Zone passen. Sie werden mit den richtigen Antworten gemischt angeboten."
+      />
     </section>
   )
 }
@@ -478,7 +445,7 @@ function Learner({
   const title = useId()
   const [picked, setPicked] = useState<string>()
   const zones = unit.zones.snapshot()
-  const chips = chipsFor(zones, unit.distractors.snapshot())
+  const chips = useShuffledChips(chipsFor(zones, unit.distractors.snapshot()))
   const valid = validImagePlacements(zones, chips, placements)
   const zonesVisible = unit.zonesVisible.get()
   function allowChipDrop(event: DragEvent) {

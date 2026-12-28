@@ -16,16 +16,24 @@ testStory(
     const earth = `${content} button[aria-label="Erde aus Zone 1 zurücklegen"]`
     const sun = `${content} button[aria-label="Sonne aus Zone 2 zurücklegen"]`
 
+    async function pick(text: string) {
+      await expectElement(view, `${pool} button`)
+      const index = await view.evaluate<number>(
+        `[...document.querySelectorAll('${pool} button')].findIndex((chip) => chip.textContent === "${text}")`,
+      )
+      await clickInView(view, `${pool} button:nth-child(${index + 1})`)
+    }
+
     await switchMode(view, EditorMode.Answering)
-    await clickInView(view, `${pool} button:nth-child(1)`)
+    await pick("Erde")
     await clickInView(view, planets)
-    await clickInView(view, `${pool} button:nth-child(3)`)
+    await pick("Sonne")
     await clickInView(view, star)
     await expectElement(view, earth)
     await expectElement(view, sun)
 
     // Both planets share a small zone on the phone and must not spill out of it.
-    await clickInView(view, `${pool} button:nth-child(2)`)
+    await pick("Jupiter")
     await clickInView(view, planets)
     expect(
       await view.evaluate<boolean>(`(() => {
