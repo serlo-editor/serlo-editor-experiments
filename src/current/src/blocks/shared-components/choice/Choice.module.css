@@ -47,13 +47,18 @@
   display: flex;
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--color-border-emphasized);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-surface);
 }
 
-.answerField:focus-within {
-  border-color: var(--color-accent);
+.answerField:has(input:focus) {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
+}
+
+.answerField input:focus-visible {
+  outline: none;
 }
 
 .answerField input {
@@ -86,6 +91,7 @@
 
 .answerField button {
   min-width: 44px;
+  color: var(--color-text-muted);
 }
 
 .actions button {
@@ -102,6 +108,10 @@
 .answerField button:hover,
 .actions button:hover {
   background: var(--color-accent-subtle);
+}
+
+.answerField button:hover {
+  color: var(--color-text);
 }
 
 .correctnessSlot {
@@ -219,7 +229,7 @@
   margin: 0;
 }
 
-.answerField :focus-visible,
+.answerField button:focus-visible,
 .actions :focus-visible,
 .correctness:has(:focus-visible),
 .card:has(:focus-visible) {
