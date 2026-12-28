@@ -15,6 +15,24 @@ describeWithStores("array schemas", (getStore) => {
     expect(root.map((child, index) => `${index}: ${child.get()}`)).toEqual(["0: Ada", "1: Grace"])
   })
 
+  test(".insert() inserts a child at the requested index", () => {
+    const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
+
+    root.insert(1, "Lin")
+
+    expect(root.length).toBe(3)
+    expect(root.snapshot()).toEqual(["Ada", "Lin", "Grace"])
+  })
+
+  test(".remove() removes a child at the requested index", () => {
+    const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
+
+    root.remove(0)
+
+    expect(root.length).toBe(1)
+    expect(root.snapshot()).toEqual(["Grace"])
+  })
+
   test("binds a subclass", () => {
     class Names extends array(string()) {
       override snapshot() {
@@ -25,24 +43,6 @@ describeWithStores("array schemas", (getStore) => {
     const root = openRoot(getStore(), Names, ["Ada", "Grace"])
 
     expect(root.snapshot()).toEqual(["Grace", "Ada"])
-  })
-
-  test("inserts a child at the requested index", () => {
-    const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
-
-    root.insert(1, "Lin")
-
-    expect(root.length).toBe(3)
-    expect(root.snapshot()).toEqual(["Ada", "Lin", "Grace"])
-  })
-
-  test("removes a child at the requested index", () => {
-    const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
-
-    root.remove(0)
-
-    expect(root.length).toBe(1)
-    expect(root.snapshot()).toEqual(["Grace"])
   })
 })
 
