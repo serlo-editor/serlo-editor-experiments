@@ -1,5 +1,13 @@
 import { useEditor } from "@editor/editor"
-import { array, boolean, object, richText, string, type StoredValueOf } from "@editor/schema"
+import {
+  array,
+  boolean,
+  identifier,
+  object,
+  richText,
+  string,
+  type StoredValueOf,
+} from "@editor/schema"
 import { Circle, CircleCheck, Plus, Square, SquareCheck, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
@@ -10,11 +18,7 @@ import { RichTextField } from "../rich-text-field/RichTextField.tsx"
 
 import styles from "./Choice.module.css"
 
-const optionSchema = object({
-  id: string(() => crypto.randomUUID()),
-  text: string(),
-  correct: boolean(),
-})
+const optionSchema = object({ id: identifier(), text: string(), correct: boolean() })
 export const choiceFields = {
   task: richText({ definition: proseRichTextDefinition }),
   options: array(optionSchema),
@@ -129,7 +133,7 @@ export function ChoiceAuthoring({
     const rows = options.children()
     const option = rows[index]
     if (!option) return
-    nextFocus.current = (rows[index + 1] ?? rows[index - 1])?.id.get() ?? ""
+    nextFocus.current = (rows[index + 1] ?? rows[index - 1])?.id ?? ""
     setRemoved({ index, option: option.snapshot() })
     options.remove(index)
   }
@@ -161,7 +165,7 @@ export function ChoiceAuthoring({
         <legend className={styles.fieldLabel}>Antworten</legend>
         <ul className={styles.rows}>
           {options.map((option, index) => {
-            const id = option.id.get()
+            const { id } = option
             const correct = option.correct.get()
             const CorrectIcon = single
               ? correct

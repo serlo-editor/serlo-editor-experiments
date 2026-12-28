@@ -1,6 +1,14 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
-import { array, exercise, object, record, string, type StoredValueOf } from "@editor/schema"
+import {
+  array,
+  exercise,
+  identifier,
+  object,
+  record,
+  string,
+  type StoredValueOf,
+} from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useMemo, useState, type DragEvent } from "react"
 
@@ -15,7 +23,7 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./DragAndDropBlanks.module.css"
 
-const distractor = object({ id: string(() => crypto.randomUUID()), text: string() })
+const distractor = object({ id: identifier(), text: string() })
 const distractorsSchema = array(distractor, { defaultLength: 0 })
 type Chip = { id: string; text: string }
 type Placements = Readonly<Record<string, string>>
@@ -136,7 +144,7 @@ function Authoring({
     const text = draft.trim()
     if (!text) return
     if (!distractors.map((item) => item.text.get()).includes(text))
-      distractors.insert(distractors.length, { id: crypto.randomUUID(), text })
+      distractors.insert(distractors.length, { ...distractor.defaultValue(), text })
     setDraft("")
   }
 
@@ -167,7 +175,7 @@ function Authoring({
             {distractors.map((item, index) => {
               const text = item.text.get()
               return (
-                <li className={styles.tag} key={item.id.get()}>
+                <li className={styles.tag} key={item.id}>
                   {text}
                   <button
                     type="button"

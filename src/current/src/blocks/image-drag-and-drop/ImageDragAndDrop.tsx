@@ -4,6 +4,7 @@ import {
   boolean,
   count,
   exercise,
+  identifier,
   object,
   record,
   richText,
@@ -24,19 +25,18 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./ImageDragAndDrop.module.css"
 
-const answerSchema = object({ id: string(() => crypto.randomUUID()), text: string() })
+const chipSchema = object({ id: identifier(), text: string() })
 const zoneSchema = object({
-  id: string(() => crypto.randomUUID()),
+  id: identifier(),
   title: string(),
   x: count(),
   y: count(),
   width: count(),
   height: count(),
-  answers: array(answerSchema),
+  answers: array(chipSchema),
 })
 const zonesSchema = array(zoneSchema, { defaultLength: 0 })
-const distractorSchema = object({ id: string(() => crypto.randomUUID()), text: string() })
-const distractorsSchema = array(distractorSchema, { defaultLength: 0 })
+const distractorsSchema = array(chipSchema, { defaultLength: 0 })
 const taskSchema = richText({ definition: proseRichTextDefinition })
 type Zone = {
   id: string
@@ -175,7 +175,7 @@ function Authoring({ unit }: { unit: Unit }) {
   }>(null)
   const canvas = useRef<HTMLDivElement>(null)
   const zones = unit.zones.children()
-  const selected = zones.find((zone) => zone.id.get() === selectedId)
+  const selected = zones.find((zone) => zone.id === selectedId)
   const point = (event: PointerEvent) => {
     const bounds = canvas.current!.getBoundingClientRect()
     return {
@@ -184,14 +184,9 @@ function Authoring({ unit }: { unit: Unit }) {
     }
   }
   function create(rect: Rect) {
-    const id = crypto.randomUUID()
-    unit.zones.insert(unit.zones.length, {
-      id,
-      title: "",
-      ...rect,
-      answers: [answerSchema.defaultValue()],
-    })
-    select(id)
+    const zone = { ...zoneSchema.defaultValue(), ...rect }
+    unit.zones.insert(unit.zones.length, zone)
+    select(zone.id)
   }
   function begin(event: PointerEvent, zone?: (typeof zones)[number]) {
     if (event.button !== 0) return
@@ -241,7 +236,7 @@ function Authoring({ unit }: { unit: Unit }) {
           height: Math.round(draft.height),
         })
       if (g.kind === "move") {
-        const zone = unit.zones.children().find((item) => item.id.get() === g.id)
+        const zone = unit.zones.children().find((item) => item.id === g.id)
         zone?.x.set(Math.round(draft.x))
         zone?.y.set(Math.round(draft.y))
       }
@@ -303,15 +298,13 @@ function Authoring({ unit }: { unit: Unit }) {
         )}
         {zones.map((zone, index) => (
           <button
-            key={zone.id.get()}
+            key={zone.id}
             type="button"
             className={styles.authorZone}
-            data-selected={zone.id.get() === selectedId}
-            style={zoneStyle(
-              gesture.current?.id === zone.id.get() && draft ? draft : zone.snapshot(),
-            )}
+            data-selected={zone.id === selectedId}
+            style={zoneStyle(gesture.current?.id === zone.id && draft ? draft : zone.snapshot())}
             onPointerDown={(event) => begin(event, zone)}
-            onClick={() => select(zone.id.get())}
+            onClick={() => select(zone.id)}
             aria-label={`Zone ${index + 1} ${zone.title.get()} bearbeiten`}
           >
             <span className={styles.zoneLabel}>
@@ -332,7 +325,7 @@ function Authoring({ unit }: { unit: Unit }) {
         <Plus size={18} /> Zone hinzufügen
       </button>
       {selected ? (
-        <div className={styles.panel} key={selected.id.get()}>
+        <div className={styles.panel} key={selected.id}>
           <div className={styles.panelHeader}>
             <span className={styles.zoneNumber}>{zones.indexOf(selected) + 1}</span>
             <input
@@ -381,7 +374,7 @@ function Authoring({ unit }: { unit: Unit }) {
               Alle Antworten werden in dieser Zone erwartet. Leere Antworten zählen nicht.
             </p>
             {selected.answers.map((answer, index) => (
-              <label className={styles.row} key={answer.id.get()}>
+              <label className={styles.row} key={answer.id}>
                 Antwort {index + 1}
                 <input
                   value={answer.text.get()}
@@ -389,7 +382,7 @@ function Authoring({ unit }: { unit: Unit }) {
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && answer.text.get().trim()) {
                       event.preventDefault()
-                      selected.answers.insert(index + 1, answerSchema.defaultValue())
+                      selected.answers.insert(index + 1, chipSchema.defaultValue())
                     }
                   }}
                 />
@@ -405,7 +398,7 @@ function Authoring({ unit }: { unit: Unit }) {
             <button
               type="button"
               onClick={() =>
-                selected.answers.insert(selected.answers.length, answerSchema.defaultValue())
+                selected.answers.insert(selected.answers.length, chipSchema.defaultValue())
               }
             >
               Neue Antwort hinzufügen
@@ -419,7 +412,7 @@ function Authoring({ unit }: { unit: Unit }) {
         <legend>Zusätzliche Antworten</legend>
         <p className={styles.hint}>Diese Antworten passen in keine Zone.</p>
         {unit.distractors.map((item, index) => (
-          <label className={styles.row} key={item.id.get()}>
+          <label className={styles.row} key={item.id}>
             Zusätzliche Antwort {index + 1}
             <input
               value={item.text.get()}
@@ -437,7 +430,7 @@ function Authoring({ unit }: { unit: Unit }) {
         <button
           type="button"
           onClick={() =>
-            unit.distractors.insert(unit.distractors.length, distractorSchema.defaultValue())
+            unit.distractors.insert(unit.distractors.length, chipSchema.defaultValue())
           }
         >
           Neue zusätzliche Antwort hinzufügen

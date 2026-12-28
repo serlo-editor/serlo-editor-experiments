@@ -1,4 +1,4 @@
-import { block, BlockView, type SnapshotOf, type StoredValueOf } from "@editor/schema"
+import { block, BlockView, identifier, type SnapshotOf, type StoredValueOf } from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
 import {
   Fragment,
@@ -245,7 +245,7 @@ function duplicateLeaf(
   if (snapshot.type === "drag-and-drop-blanks") {
     return DragAndDropBlanks.createSnapshot({
       content: duplicateGapText(snapshot.content),
-      distractors: snapshot.distractors.map(({ text }) => ({ id: crypto.randomUUID(), text })),
+      distractors: snapshot.distractors.map(withFreshId),
     })
   }
   if (snapshot.type === "image-drag-and-drop") {
@@ -253,12 +253,10 @@ function duplicateLeaf(
       task: snapshot.task,
       image: snapshot.image,
       zonesVisible: snapshot.zonesVisible,
-      zones: snapshot.zones.map((zone) => ({
-        ...zone,
-        id: crypto.randomUUID(),
-        answers: zone.answers.map(({ text }) => ({ id: crypto.randomUUID(), text })),
-      })),
-      distractors: snapshot.distractors.map(({ text }) => ({ id: crypto.randomUUID(), text })),
+      zones: snapshot.zones.map((zone) =>
+        withFreshId({ ...zone, answers: zone.answers.map(withFreshId) }),
+      ),
+      distractors: snapshot.distractors.map(withFreshId),
     })
   }
   if (snapshot.type === "text-input") {
@@ -268,8 +266,11 @@ function duplicateLeaf(
     return FreeText.createSnapshot({ task: snapshot.task, minLength: snapshot.minLength })
   }
   const choice = snapshot.type === "single-choice" ? SingleChoice : MultipleChoice
-  return choice.createSnapshot({
-    task: snapshot.task,
-    options: snapshot.options.map((option) => ({ ...option, id: crypto.randomUUID() })),
-  })
+  return choice.createSnapshot({ task: snapshot.task, options: snapshot.options.map(withFreshId) })
+}
+
+const nestedId = identifier()
+
+function withFreshId<T extends { id: string }>(snapshot: T): Omit<T, "id"> & { id: string } {
+  return { ...snapshot, id: nestedId.defaultValue() }
 }
