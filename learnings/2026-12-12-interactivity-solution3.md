@@ -20,7 +20,8 @@ The key simplification is that **reloading behaves like “Weiter bearbeiten”*
 ## 2. Authored policy and scope
 
 ```ts
-type ArrangementPolicy = { type: "practice"; retries: number | "unlimited" } | { type: "submission" }
+type ArrangementPolicy =
+  { type: "practice"; retries: number | "unlimited" } | { type: "submission" }
 ```
 
 Store the policy in authored arrangement content, not host configuration. A finite retry count is a non-negative integer. Zero retries means one initial evaluation. The default is practice with unlimited retries.
