@@ -3,9 +3,9 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array } from "./array.ts"
-import { mapSnapshot } from "./combinators.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
+import { mapSnapshot } from "./transformations.ts"
 
 const namesSchema = mapSnapshot(array(string()), {
   fromStored: (names) => ({ names }),
