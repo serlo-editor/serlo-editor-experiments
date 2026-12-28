@@ -7,6 +7,20 @@ import styles from "./gallery.module.css"
 type Story = { id: string; name: string; title: string; component: () => ReactNode }
 type StoryFile = { path: string; name: string; single: boolean; stories: Story[] }
 
+// Similar exercise types sit next to each other; unlisted stories follow alphabetically.
+const storyOrder = [
+  "RichTextBlock",
+  "SingleChoice",
+  "MultipleChoice",
+  "TextInput",
+  "FreeText",
+  "FillInTheBlank",
+  "DragAndDropBlanks",
+  "ImageDragAndDrop",
+  "InteractiveVideo",
+  "Worksheet",
+].map(displayName)
+
 const storyFiles: StoryFile[] = modules.map(({ file, exports }) => {
   const path = file.replace(/\.stories\.tsx$/, "")
   const name = displayName(path.slice(path.lastIndexOf("/") + 1))
@@ -27,7 +41,13 @@ const storyFiles: StoryFile[] = modules.map(({ file, exports }) => {
     .sort((a, b) => a.id.localeCompare(b.id, "en"))
   return { path, name, single, stories }
 })
+storyFiles.sort((a, b) => orderOf(a) - orderOf(b))
 const stories = storyFiles.flatMap((file) => file.stories)
+
+function orderOf({ name }: StoryFile) {
+  const index = storyOrder.indexOf(name)
+  return index === -1 ? storyOrder.length : index
+}
 
 function displayName(identifier: string) {
   return identifier
