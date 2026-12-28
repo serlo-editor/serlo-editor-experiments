@@ -38,6 +38,30 @@ test.each([
   }
 })
 
+test("authors describe an image with an alternative text that survives HTML", () => {
+  const options = {
+    definition: richTextDefinition.block({ blocks: { paragraph: true, image: true } }),
+  }
+  const editor = mountEditor(
+    createRichTextEditor({
+      ...options,
+      defaultContent: { type: "doc", content: [{ type: "image", attrs: { src: "a" } }] },
+    }),
+  )
+  try {
+    const input = editor.view.dom.querySelector<HTMLInputElement>('.media-card input[type="text"]')!
+    input.value = "Ein Dreieck"
+    input.dispatchEvent(new window.Event("input"))
+
+    const html = editor.getDocHTML()
+    expect(html).toContain('alt="Ein Dreieck"')
+    editor.setContent(html)
+    expect(editor.state.doc.firstChild?.attrs.alt).toBe("Ein Dreieck")
+  } finally {
+    editor.unmount()
+  }
+})
+
 test.each([
   ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"],
   ["https://youtu.be/dQw4w9WgXcQ", "dQw4w9WgXcQ"],

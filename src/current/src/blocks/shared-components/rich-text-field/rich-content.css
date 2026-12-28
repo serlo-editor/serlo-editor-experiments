@@ -598,12 +598,17 @@
     height: 1.75rem;
   }
 
-  .media-card__fields {
+  .media-card__fields,
+  .media-card__field {
     display: flex;
-    flex: 1;
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
+  }
+
+  .media-card__fields {
+    flex: 1;
+    gap: 0.4rem;
   }
 
   .media-card__label {

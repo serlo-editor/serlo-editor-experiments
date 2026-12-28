@@ -14,6 +14,7 @@ export function useTestDom() {
       "navigator",
       "Node",
       "HTMLElement",
+      "HTMLImageElement",
       "MutationObserver",
       "getComputedStyle",
       "requestAnimationFrame",

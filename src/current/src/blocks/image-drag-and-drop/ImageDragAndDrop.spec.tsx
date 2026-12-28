@@ -22,6 +22,7 @@ test("confirming the removal of an authored image zone removes it from the learn
   )
   const preview = '[aria-label="Lernvorschau"]'
   expect(page.control(`${preview} [aria-label="Zone 1: Planeten"]`)).toBeDefined()
+  expect(page.control(`${preview} img`).getAttribute("alt")).toBe(imageExercise.imageAlt)
 
   page.click('[aria-label="Zone 1 Planeten bearbeiten"]')
   window.confirm = () => false

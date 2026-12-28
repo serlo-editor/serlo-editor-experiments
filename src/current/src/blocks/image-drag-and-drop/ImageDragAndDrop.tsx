@@ -114,6 +114,7 @@ export const ImageDragAndDrop = exercise({
     fields: {
       task: taskSchema,
       image: string(),
+      imageAlt: string(),
       zonesVisible: boolean(),
       zones: zonesSchema,
       distractors: chipsSchema,
@@ -294,6 +295,14 @@ function Authoring({ unit }: { unit: Unit }) {
             <Upload aria-hidden="true" size={20} /> Hochladen
           </button>
         </div>
+        <label className={styles.imageRow}>
+          Alternativtext
+          <input
+            placeholder="Was zeigt das Bild?"
+            value={unit.imageAlt.get()}
+            onChange={(event) => unit.imageAlt.set(event.currentTarget.value)}
+          />
+        </label>
       </div>
       <div className={styles.field}>
         <h3>Ablagezonen</h3>
@@ -503,7 +512,12 @@ function Learner({
       )}
       <div className={styles.canvas}>
         {unit.image.get() ? (
-          <img className={styles.image} src={unit.image.get()} alt="" draggable={false} />
+          <img
+            className={styles.image}
+            src={unit.image.get()}
+            alt={unit.imageAlt.get()}
+            draggable={false}
+          />
         ) : (
           <div className={styles.blank} />
         )}
