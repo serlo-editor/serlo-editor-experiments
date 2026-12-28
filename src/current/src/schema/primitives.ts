@@ -1,7 +1,26 @@
 import { isBoolean, isString } from "@editor/utils"
 import type { Guard, Primitive } from "@editor/utils"
 
+import { immutable } from "./combinators.ts"
 import type { Schema, StoredValue } from "./types.ts"
+
+export function literal<Value extends Primitive>(value: Value) {
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new TypeError("Expected a finite literal number.")
+  }
+  return immutable(primitive("literal", (v): v is Value => v === value, value))
+}
+
+export function identifier() {
+  return immutable(
+    primitive(
+      "identifier",
+      isString,
+      () => crypto.randomUUID(),
+      (id) => id.length > 0,
+    ),
+  )
+}
 
 export function string(defaultValue: string | (() => string) = "") {
   return primitive("string", isString, defaultValue)

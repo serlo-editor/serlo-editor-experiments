@@ -2,26 +2,24 @@ import type { DocumentStore, Ref } from "@editor/store"
 import { isObject } from "@editor/utils"
 import type { ReactNode } from "react"
 
-import { object, type ObjectFields, type ObjectSnapshot, type StoredObject } from "./object.ts"
-import { string } from "./primitives.ts"
-import { taggedObject } from "./tagged-object.ts"
+import { extend } from "./combinators.ts"
+import type { ObjectFields, ObjectSnapshot } from "./object.ts"
+import { identifier } from "./primitives.ts"
+import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
 import type { Schema } from "./types.ts"
 
-export type BlockSnapshot<Type extends string, Fields extends ObjectFields> = {
-  readonly id: string
-  readonly type: Type
-} & ObjectSnapshot<Fields>
+type BlockFields<Fields extends ObjectFields> = Fields & { id: ReturnType<typeof identifier> }
+
+export type BlockSnapshot<Type extends string, Fields extends ObjectFields> = TaggedSnapshot<
+  Type,
+  BlockFields<Fields>
+>
 
 export type StoredBlock<
   Type extends string,
   Fields extends ObjectFields,
   Definition extends BlockDefinition<Type, Fields> = BlockDefinition<Type, Fields>,
-> = Omit<StoredObject<Fields>, "snapshot"> & {
-  readonly id: string
-  readonly type: Type
-  readonly definition: Definition
-  snapshot(): BlockSnapshot<Type, Fields>
-}
+> = StoredTaggedObject<Type, BlockFields<Fields>> & { readonly definition: Definition }
 
 export interface BlockDefinition<
   Type extends string = string,
@@ -53,48 +51,33 @@ export function block<const Type extends string, Fields extends ObjectFields>({
     if (Object.hasOwn(fields, key)) throw new TypeError(`Reserved block field: ${key}.`)
   }
 
-  const contentSchema = object<Fields>(fields)
-  const storageSchema = taggedObject<Type, Fields>({ type, fields: { ...fields, id: string() } })
+  const id = identifier()
+  const schema = taggedObject<Type, BlockFields<Fields>>({ type, fields: { ...fields, id } })
   const definition: BlockDefinition<Type, Fields> = {
-    type,
+    ...schema,
     fields,
     render,
     is(value): value is StoredBlock<Type, Fields, typeof definition> {
-      return storageSchema.is(value)
+      return schema.is(value)
     },
-
     defaultValue() {
-      return definition.createSnapshot(contentSchema.defaultValue())
+      return structuredClone(schema.defaultValue())
     },
-
     createSnapshot(content) {
-      return { ...structuredClone(content), id: crypto.randomUUID(), type }
+      return { ...structuredClone(content), id: id.defaultValue(), type }
     },
-
     create(store, snapshot) {
       if (!isObject(snapshot)) throw new TypeError("Expected block snapshot.")
-      if (!Object.hasOwn(snapshot, "id") || typeof snapshot.id !== "string" || !snapshot.id) {
-        throw new TypeError("Expected block ID.")
-      }
-      if (!Object.hasOwn(snapshot, "type") || snapshot.type !== type) {
-        throw new TypeError(`Expected block type: ${type}.`)
-      }
-      return storageSchema.create(store, snapshot)
+      if (!Object.hasOwn(snapshot, "id")) throw new TypeError("Expected block ID.")
+      if (!Object.hasOwn(snapshot, "type")) throw new TypeError(`Expected block type: ${type}.`)
+      return schema.create(store, snapshot)
     },
-
     bind(store, ref) {
-      const idRef = store.map.getField(ref, "id")
-      const id = idRef === undefined ? undefined : store.cell.get(idRef)
-      if (typeof id !== "string" || !id) throw new TypeError("Expected block ID.")
-      const tagged = storageSchema.bind(store, ref)
-      const content = contentSchema.bind(store, ref)
-      const snapshot = content.snapshot
-      return Object.assign(content, {
-        id,
-        type: tagged.type,
-        definition: this,
-        snapshot: () => ({ id, type: tagged.type, ...snapshot() }),
-      })
+      const value = extend(schema, { definition: this }).bind(store, ref)
+      // Validate identity on bind without forcing reads of the content fields.
+      void value.id
+      void value.type
+      return value
     },
   }
   return definition

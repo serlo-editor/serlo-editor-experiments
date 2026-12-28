@@ -1,32 +1,12 @@
 import { discriminatedUnion, record } from "@editor/schema"
 
-import { DragAndDropBlanks } from "../drag-and-drop-blanks/DragAndDropBlanks.tsx"
-import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
-import { FreeText } from "../free-text/FreeText.tsx"
-import { ImageDragAndDrop } from "../image-drag-and-drop/ImageDragAndDrop.tsx"
-import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
-import { SingleChoice } from "../single-choice/SingleChoice.tsx"
-import { TextInput } from "../text-input/TextInput.tsx"
+import { exerciseBlockDefinitions } from "./exercises.ts"
+
+const [first, ...rest] = exerciseBlockDefinitions
 
 export const arrangementAnswers = record(
-  discriminatedUnion([
-    MultipleChoice.answer,
-    SingleChoice.answer,
-    FillInTheBlank.answer,
-    FreeText.answer,
-    DragAndDropBlanks.answer,
-    ImageDragAndDrop.answer,
-    TextInput.answer,
-  ]),
+  discriminatedUnion([first.answer, ...rest.map((exercise) => exercise.answer)]),
 )
 export const arrangementFeedbacks = record(
-  discriminatedUnion([
-    MultipleChoice.feedback,
-    SingleChoice.feedback,
-    FillInTheBlank.feedback,
-    FreeText.feedback,
-    DragAndDropBlanks.feedback,
-    ImageDragAndDrop.feedback,
-    TextInput.feedback,
-  ]),
+  discriminatedUnion([first.feedback, ...rest.map((exercise) => exercise.feedback)]),
 )

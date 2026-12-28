@@ -1,9 +1,8 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
-import { openRoot } from "./open-root.ts"
-import { boolean, count, string } from "./primitives.ts"
+import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
 
 describeWithStores("primitive schemas", (getStore) => {
   test("reads and edits string documents", () => {
@@ -48,6 +47,52 @@ describeWithStores("primitive schemas", (getStore) => {
       expect(root.get()).toBe(2)
     })
   }
+})
+
+describe("literal", () => {
+  describeWithStores("binding", (getStore) => {
+    test("binds a literal as its fixed value", () => {
+      const schema = literal("choice")
+
+      expect(openRoot(getStore(), schema, schema.defaultValue())).toBe("choice")
+    })
+
+    test("rejects stored values that do not match the literal", () => {
+      const store = getStore()
+      const ref = store.root.getOrCreate(() => store.cell.create("toggle"))
+
+      expect(() => literal("choice").bind(store, ref)).toThrow(TypeError)
+    })
+  })
+
+  test.each([NaN, Infinity, -Infinity])("rejects non-finite numeric literal %s", (value) => {
+    expect(() => literal(value)).toThrow(TypeError)
+  })
+})
+
+describe("identifier", () => {
+  describeWithStores("binding", (getStore) => {
+    test("binds a supplied ID as a plain string", () => {
+      expect(openRoot(getStore(), identifier(), "saved-id")).toBe("saved-id")
+    })
+
+    test("rejects an empty ID on creation and binding", () => {
+      const store = getStore()
+      const schema = identifier()
+      const ref = store.root.getOrCreate(() => store.cell.create(""))
+
+      expect(() => schema.create(store, "")).toThrow(TypeError)
+      expect(() => schema.bind(store, ref)).toThrow(TypeError)
+    })
+  })
+
+  test("defaults are fresh, non-empty IDs", () => {
+    const schema = identifier()
+    const first = schema.defaultValue()
+
+    expect(first).not.toBe("")
+    expect(schema.defaultValue()).not.toBe(first)
+  })
 })
 
 test("primitive defaults are an empty string and false", () => {

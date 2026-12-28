@@ -1,11 +1,12 @@
 import type { Editor } from "@editor/editor"
-import type { SnapshotOf, StoredExercise } from "@editor/schema"
+import type { SnapshotOf } from "@editor/schema"
 
+import type { StoredExerciseBlock } from "./exercises.ts"
 import type { arrangementPolicy } from "./policy.ts"
 
 type PracticePolicy = Extract<SnapshotOf<typeof arrangementPolicy>, { type: "practice" }>
 type PracticeCheck = {
-  items: readonly StoredExercise[]
+  items: readonly StoredExerciseBlock[]
   editor: Pick<Editor, "answers" | "attempts">
   retries: PracticePolicy["retries"]
 }

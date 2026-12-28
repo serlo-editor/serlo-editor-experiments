@@ -1,6 +1,7 @@
 import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
+import { toSnapshot } from "./utils.ts"
 
-export interface StoredArray<ChildSchema extends AnySchema> extends StoredValue<
+interface StoredArray<ChildSchema extends AnySchema> extends StoredValue<
   readonly SnapshotOf<ChildSchema>[]
 > {
   readonly length: number
@@ -53,7 +54,7 @@ export function array<ChildSchema extends AnySchema>(
         },
 
         snapshot() {
-          return children().map((child) => child.snapshot())
+          return children().map((child) => toSnapshot(child))
         },
       }
     },

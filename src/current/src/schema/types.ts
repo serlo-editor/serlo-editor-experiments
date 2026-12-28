@@ -6,7 +6,10 @@ export interface StoredValue<Snapshot extends JSONValue = JSONValue> {
   snapshot(): Snapshot
 }
 
-export interface Schema<Snapshot extends JSONValue, BoundValue extends StoredValue<Snapshot>> {
+export interface Schema<
+  Snapshot extends JSONValue,
+  BoundValue extends StoredValue<Snapshot> | Snapshot,
+> {
   /** Builds a detached snapshot without creating stored nodes. */
   defaultValue(): Snapshot
 

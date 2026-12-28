@@ -23,6 +23,7 @@ describeWithStores("block schemas", (getStore) => {
 
     expect(value.id).toBe("saved-id")
     expect(value.type).toBe("choice")
+    expect(value.definition).toBe(choice)
     expect(value.question.get()).toBe("Which answer?")
     expect(value.snapshot()).toEqual(saved)
   })
