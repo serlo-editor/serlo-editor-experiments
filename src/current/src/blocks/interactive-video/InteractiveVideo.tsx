@@ -96,6 +96,7 @@ function Authoring({ value }: { value: Video }) {
   const [duration, setDuration] = useState(0)
   const [kind, setKind] = useState(0)
   const [selectedId, setSelectedId] = useState<string>()
+  const src = value.src.get()
   const marks = value.marks.children()
   const sorted = [...marks].sort(
     (a, b) => a.time.get() - b.time.get() || a.child.id.localeCompare(b.child.id),
@@ -137,15 +138,15 @@ function Authoring({ value }: { value: Video }) {
       <input
         id={srcId}
         type="url"
-        value={value.src.get()}
+        value={src}
         placeholder="https://…"
         onChange={(event) => value.src.set(event.currentTarget.value)}
       />
-      {value.src.get() && (
+      {src && (
         <>
           <div className={styles.player}>
             <VideoPlayer
-              src={value.src.get()}
+              src={src}
               controls={player}
               onTime={setTime}
               onDuration={setDuration}
@@ -455,15 +456,16 @@ function Learner({ value }: { value: Video }) {
   const hint = marks.find(
     (mark) => !mark.autoOpen.get() && mark.time.get() <= time && time < mark.time.get() + 3,
   )
+  const src = value.src.get()
 
   return (
     <section className={styles.learner} aria-label="Interaktives Video">
       <ExerciseBadge label="Interaktives Video" help="Das Video hält an und zeigt dir Aufgaben." />
-      {value.src.get() ? (
+      {src ? (
         <div className={styles.stage}>
           <div className={styles.player}>
             <VideoPlayer
-              src={value.src.get()}
+              src={src}
               controls={player}
               onDuration={setDuration}
               onTime={onTime}
@@ -587,13 +589,11 @@ function Sheet({
             onClose()
           }
           if (event.key !== "Tab") return
-          const controls = Array.from(
-            event.currentTarget.querySelectorAll<HTMLElement>(
-              'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [contenteditable="true"]',
-            ),
+          const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [contenteditable="true"]',
           )
-          const first = controls[0],
-            last = controls.at(-1)
+          const first = controls[0]
+          const last = controls[controls.length - 1]
           if (
             event.shiftKey &&
             (document.activeElement === first || document.activeElement === sheet.current)

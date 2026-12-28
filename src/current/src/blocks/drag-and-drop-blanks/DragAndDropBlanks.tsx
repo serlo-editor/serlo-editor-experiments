@@ -164,19 +164,22 @@ function Authoring({
         </p>
         {distractors.length ? (
           <ul className={styles.tags}>
-            {distractors.map((item, index) => (
-              <li className={styles.tag} key={item.id.get()}>
-                {item.text.get()}
-                <button
-                  type="button"
-                  aria-label={`${item.text.get()} entfernen`}
-                  title={`${item.text.get()} entfernen`}
-                  onClick={() => distractors.remove(index)}
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+            {distractors.map((item, index) => {
+              const text = item.text.get()
+              return (
+                <li className={styles.tag} key={item.id.get()}>
+                  {text}
+                  <button
+                    type="button"
+                    aria-label={`${text} entfernen`}
+                    title={`${text} entfernen`}
+                    onClick={() => distractors.remove(index)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         ) : (
           <p className={styles.empty}>Noch keine falschen Antworten.</p>

@@ -30,24 +30,26 @@ export const worksheetItems: Schema<readonly ElementSnapshot[], WorksheetItems> 
     const items = entries.bind(store, ref)
     function ordered() {
       return items
-        .map((entry) => ({ entry, id: entry.child.id }))
+        .map((entry) => entry)
         .sort((a, b) => {
-          return a.entry.position.get() - b.entry.position.get() || compareIds(a.id, b.id)
+          return a.position.get() - b.position.get() || compareIds(a.child.id, b.child.id)
         })
     }
 
     return {
-      children: () => ordered().map(({ entry }) => entry.child),
-      snapshot: () => ordered().map(({ entry }) => entry.child.snapshot()),
+      children: () => ordered().map((entry) => entry.child),
+      snapshot: () => ordered().map((entry) => entry.child.snapshot()),
 
       insert(beforeId, child) {
         const rows = ordered()
         const position =
-          beforeId === undefined ? rows.length : rows.findIndex(({ id }) => id === beforeId)
+          beforeId === undefined
+            ? rows.length
+            : rows.findIndex((entry) => entry.child.id === beforeId)
         if (position === -1) return
         store.transact(() => {
           items.insert(items.length, { position, child })
-          rows.forEach(({ entry }, index) => {
+          rows.forEach((entry, index) => {
             entry.position.set(index < position ? index : index + 1)
           })
         })
@@ -60,14 +62,14 @@ export const worksheetItems: Schema<readonly ElementSnapshot[], WorksheetItems> 
 
       move(id, direction) {
         const rows = ordered()
-        const index = rows.findIndex((row) => row.id === id)
+        const index = rows.findIndex((entry) => entry.child.id === id)
         const moving = rows[index]
         const neighbor = rows[index + direction]
         if (!moving || !neighbor) return
         rows[index] = neighbor
         rows[index + direction] = moving
         store.transact(() => {
-          rows.forEach(({ entry }, position) => entry.position.set(position))
+          rows.forEach((entry, position) => entry.position.set(position))
         })
       },
     }

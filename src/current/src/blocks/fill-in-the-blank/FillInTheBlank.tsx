@@ -110,7 +110,7 @@ function Learner({
         </span>
       </span>
       <p className={styles.instructions}>Tippe die richtigen Antworten in die Lücken</p>
-      <div className={styles.prompt}>
+      <div>
         <RichTextWithGaps
           doc={doc}
           gaps={gaps}

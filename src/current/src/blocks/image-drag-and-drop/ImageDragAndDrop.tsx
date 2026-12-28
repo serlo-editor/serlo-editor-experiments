@@ -84,10 +84,13 @@ function evaluateImagePlacements(
   for (const chip of chips) {
     const zoneId = valid[chip.id]
     if (!zoneId) continue
-    const counts = actual.get(zoneId) ?? new Map<string, number>()
+    let counts = actual.get(zoneId)
+    if (!counts) {
+      counts = new Map()
+      actual.set(zoneId, counts)
+    }
     const label = normalizeTextAnswer(chip.text)
     counts.set(label, (counts.get(label) ?? 0) + 1)
-    actual.set(zoneId, counts)
   }
   const results = new Map(
     zones.map((zone) => {
@@ -148,6 +151,7 @@ export const ImageDragAndDrop = exercise({
 
 type Unit = Parameters<typeof ImageDragAndDrop.render>[0]["value"]
 type Rect = Pick<Zone, "x" | "y" | "width" | "height">
+const oppositeEdge = { x: "width", y: "height", width: "x", height: "y" } as const
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 function zoneStyle(rect: Rect) {
   return {
@@ -352,14 +356,7 @@ function Authoring({ unit }: { unit: Unit }) {
           <div className={styles.coordinates}>
             {(["x", "y", "width", "height"] as const).map((field) => {
               const minimum = field === "width" || field === "height" ? 4 : 0
-              const max =
-                field === "x"
-                  ? 100 - selected.width.get()
-                  : field === "y"
-                    ? 100 - selected.height.get()
-                    : field === "width"
-                      ? 100 - selected.x.get()
-                      : 100 - selected.y.get()
+              const max = 100 - selected[oppositeEdge[field]].get()
               return (
                 <label key={field}>
                   {{ x: "Links", y: "Oben", width: "Breite", height: "Höhe" }[field]} (%)
@@ -470,6 +467,10 @@ function Learner({
   const zones = unit.zones.snapshot()
   const chips = chipsFor(zones, unit.distractors.snapshot())
   const valid = validImagePlacements(zones, chips, placements)
+  const zonesVisible = unit.zonesVisible.get()
+  function allowChipDrop(event: DragEvent) {
+    if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
+  }
   function place(chipId: string, zoneId?: string) {
     if (
       !onChange ||
@@ -530,17 +531,11 @@ function Learner({
           <div
             key={zone.id}
             className={styles.target}
-            data-visible={unit.zonesVisible.get()}
+            data-visible={zonesVisible}
             data-targetable={Boolean(picked)}
             data-result={automaticFeedback?.results.get(zone.id)}
             style={zoneStyle(zone)}
-            onDragOver={
-              onChange
-                ? (event) => {
-                    if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
-                  }
-                : undefined
-            }
+            onDragOver={onChange ? allowChipDrop : undefined}
             onDrop={onChange ? (event) => receive(event, zone.id) : undefined}
           >
             <button
@@ -551,7 +546,7 @@ function Learner({
               aria-label={`Zone ${index + 1}${zone.title ? `: ${zone.title}` : ""}`}
               aria-pressed={Boolean(picked)}
             >
-              {unit.zonesVisible.get() && zone.title && (
+              {zonesVisible && zone.title && (
                 <span className={styles.targetTitle}>{zone.title}</span>
               )}
               {picked && <span className={styles.srOnly}>Antwort hier ablegen</span>}
@@ -579,13 +574,7 @@ function Learner({
         role="group"
         aria-label="Antworten"
         className={styles.pool}
-        onDragOver={
-          onChange
-            ? (event) => {
-                if (event.dataTransfer.types.includes(dragType)) event.preventDefault()
-              }
-            : undefined
-        }
+        onDragOver={onChange ? allowChipDrop : undefined}
         onDrop={onChange ? (event) => receive(event) : undefined}
       >
         {chips.map((chip) => (

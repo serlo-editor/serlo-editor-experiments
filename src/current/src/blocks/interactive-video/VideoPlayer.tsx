@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react"
+import { useCallback, useEffect, useRef, type RefObject } from "react"
 
 export interface PlayerControls {
   play(): void
@@ -43,19 +43,23 @@ export function VideoPlayer({ src, ...props }: PlayerProps) {
 }
 
 function FilePlayer({ src, controls, onTime, onDuration, onPlay }: PlayerProps) {
+  const setVideo = useCallback(
+    (video: HTMLVideoElement | null) => {
+      controls.current = video && {
+        play: () => {
+          void video.play().catch(() => {})
+        },
+        pause: () => video.pause(),
+        seek: (time) => {
+          video.currentTime = time
+        },
+      }
+    },
+    [controls],
+  )
   return (
     <video
-      ref={(video) => {
-        controls.current = video && {
-          play: () => {
-            void video.play().catch(() => {})
-          },
-          pause: () => video.pause(),
-          seek: (time) => {
-            video.currentTime = time
-          },
-        }
-      }}
+      ref={setVideo}
       src={src}
       controls
       playsInline
@@ -114,7 +118,7 @@ function loadApi() {
     reject(new Error("YouTube konnte nicht geladen werden."))
   }
   document.head.append(script)
-  return apiPromise
+  return promise
 }
 
 function YouTubePlayer({

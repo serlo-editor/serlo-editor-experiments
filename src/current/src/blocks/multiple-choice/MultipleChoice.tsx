@@ -19,15 +19,17 @@ export const MultipleChoice = exercise({
     ({ options }, { selected }) =>
     () => {
       const selection = new Set(selected)
-      const visible = options.filter(isVisible)
-      return {
-        correct: visible.every((option) => option.correct === selection.has(option.id)),
-        incorrectSelections: new Set(
-          visible
-            .filter((option) => !option.correct && selection.has(option.id))
-            .map(({ id }) => id),
-        ),
+      const incorrectSelections = new Set<string>()
+      let correct = true
+
+      for (const option of options) {
+        if (!isVisible(option)) continue
+        const isSelected = selection.has(option.id)
+        if (option.correct !== isSelected) correct = false
+        if (!option.correct && isSelected) incorrectSelections.add(option.id)
       }
+
+      return { correct, incorrectSelections }
     },
   render({ mode, unit, answer, feedback, automaticFeedback, setAnswer, setFeedback }) {
     if (mode === EditorMode.EditingContent)

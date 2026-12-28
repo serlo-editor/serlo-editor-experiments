@@ -107,13 +107,12 @@ function measure(source: HTMLElement, target: HTMLElement, targetMax: number): A
   }
 
   const candidates: AnchorPair[] = []
-  const seen = new Set<string>()
   for (const element of source.querySelectorAll("[data-id]")) {
     const id = element.getAttribute("data-id")
-    if (id === null || seen.has(id)) continue
-    seen.add(id)
+    if (id === null) continue
     const match = targetById.get(id)
     if (!match) continue
+    targetById.delete(id)
     candidates.push({
       source: position(element, source, sourceMax),
       target: position(match, target, targetMax),

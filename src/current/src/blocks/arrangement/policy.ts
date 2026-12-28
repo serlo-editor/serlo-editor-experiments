@@ -35,8 +35,9 @@ interface StoredPolicy extends StoredValue<Policy> {
 export const arrangementPolicy: Schema<Policy, StoredPolicy> = {
   ...variants,
   bind(store, ref) {
+    const bound = variants.bind(store, ref)
     return {
-      snapshot: () => variants.bind(store, ref).snapshot(),
+      snapshot: () => bound.snapshot(),
       set(policy) {
         store.transact(() => {
           const retryRef =

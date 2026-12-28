@@ -20,7 +20,8 @@ export function remainingCharacters(value: string, minimum: number): number {
 }
 
 export function canSubmitFreeText(value: string, minimum: number): boolean {
-  return value.trim().length > 0 && remainingCharacters(value, minimum) === 0
+  const length = value.trim().length
+  return length > 0 && length >= minimum
 }
 
 export const FreeText = exercise({
@@ -93,9 +94,7 @@ function Authoring({
               const number = Number(text)
               if (text !== "" && Number.isSafeInteger(number) && number >= 0) minLength.set(number)
             }}
-            onBlur={() => {
-              setDraft(null)
-            }}
+            onBlur={() => setDraft(null)}
           />
           <span>Zeichen</span>
         </div>
@@ -126,9 +125,9 @@ function Learner({
   const title = useId()
   const countId = useId()
   const length = value.trim().length
-  const missing = remainingCharacters(value, minLength)
+  const missing = Math.max(0, minLength - length)
   const canEdit = Boolean(onAnswer) && !submitted
-  const canSubmit = canEdit && canSubmitFreeText(value, minLength)
+  const canSubmit = canEdit && length > 0 && missing === 0
 
   const { doc } = task.getEditor().state
   const hasTask = !(doc.childCount === 1 && doc.firstChild?.content.size === 0)
