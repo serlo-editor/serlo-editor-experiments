@@ -41,6 +41,33 @@ test("grades incorrect and incomplete gaps when one current gap has an answer", 
   })
 })
 
+test("accepts further correct answers of a gap", () => {
+  const unit = {
+    ...geography,
+    content: {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "San José",
+              marks: [{ type: "gap", attrs: { id: "city", alternatives: ["", "Chepe"] } }],
+            },
+          ],
+        },
+      ],
+    },
+  }
+  const check = (city: string) =>
+    inspectExercise(FillInTheBlank, { unit, answer: { values: { city } } })
+
+  expect(check(" chepe ")).toMatchObject({ result: { correct: true } })
+  expect(check("San José")).toMatchObject({ result: { correct: true } })
+  expect(check("Limón")).toMatchObject({ result: { correct: false } })
+})
+
 test("ignores removed gaps and whitespace-only answers when deciding whether to check", () => {
   expect(
     inspectExercise(FillInTheBlank, {

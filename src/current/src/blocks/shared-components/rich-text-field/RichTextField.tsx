@@ -4,7 +4,7 @@ import { renderStaticRichText } from "@editor/rich-text/static"
 import type { StoredRichText } from "@editor/schema/rich-text"
 import { elementFromNode } from "prosekit/core"
 import { ProseKit, useEditor as useProseKitEditor } from "prosekit/react"
-import { useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 import { LinkOverlay } from "./LinkOverlay.tsx"
 import { Toolbar } from "./Toolbar.tsx"
@@ -16,11 +16,14 @@ export function RichTextField({
   mode,
   label = "Text bearbeiten",
   autoFocus = false,
+  children,
 }: {
   value: StoredRichText
   mode: "edit" | "view"
   label?: string
   autoFocus?: boolean
+  /** Overlays with access to the ProseKit editor while editing. */
+  children?: ReactNode
 }) {
   const [editingLink, setEditingLink] = useState(false)
   if (mode === "view") return <ReadOnlyText value={value} />
@@ -31,6 +34,7 @@ export function RichTextField({
         <Toolbar onEditLink={() => setEditingLink(true)} />
         <EditableText label={label} autoFocus={autoFocus} />
         <LinkOverlay editing={editingLink} onEditingChange={setEditingLink} />
+        {children}
       </div>
     </ProseKit>
   )

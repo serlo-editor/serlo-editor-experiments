@@ -12,7 +12,11 @@ test.each([
     marks: { link: true },
     mark: { type: "link", attrs: { href: "https://serlo.org", target: null, rel: null } },
   },
-  { name: "gap", marks: { gap: true }, mark: { type: "gap", attrs: { id: "gap-1" } } },
+  {
+    name: "gap",
+    marks: { gap: true },
+    mark: { type: "gap", attrs: { id: "gap-1", alternatives: ["Marker"] } },
+  },
 ])("imports $name marks only when enabled", ({ marks, mark }) => {
   const defaultContent = {
     type: "doc",

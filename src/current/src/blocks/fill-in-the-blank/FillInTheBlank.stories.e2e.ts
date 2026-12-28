@@ -78,3 +78,39 @@ testStory(story, "authors can turn a word in a table cell into a gap", async (vi
   await view.type("Paris")
   await expectElement(view, `${content} td ${gap(3)}:focus`)
 })
+
+testStory(story, "authors add further correct answers to the gap at the cursor", async (view) => {
+  const overlay = `${authoring} [role=group][aria-label="Weitere richtige Antworten"]`
+  const answer = (index: number) =>
+    `${overlay} input[aria-label="Weitere richtige Antwort ${index}"]`
+  const add = `${overlay} > div > button`
+
+  await clickInView(view, `${textbox} strong`)
+  await expectNoElement(view, overlay)
+  await clickInView(view, `${textbox} [data-gap-id=city]`)
+  await clickInView(view, add)
+  await expectElement(view, `${answer(1)}:focus`)
+  await view.type("Cepe")
+  for (let i = 0; i < 3; i++) await view.press("ArrowLeft")
+  await view.type("h")
+  await view.press("Enter")
+  await expectElement(view, `${answer(2)}:focus`)
+  await view.press("Escape")
+  await expectElement(view, `${textbox}:focus`)
+  await expectNoElement(view, answer(2))
+  await expectElement(view, `${answer(1)}[value=Chepe]`)
+
+  await switchMode(view, EditorMode.Answering)
+  await clickInView(view, `${content} ${gap(1)}`)
+  await view.type("Costa Rica")
+  await clickInView(view, `${content} ${gap(2)}`)
+  await view.type("chepe")
+  await clickInView(view, `${content} footer button`)
+  await expectElement(view, `${content} [data-result=Richtig] ${gap(2)}`)
+
+  await switchMode(view, EditorMode.EditingContent)
+  await clickInView(view, `${textbox} [data-gap-id=city]`)
+  await clickInView(view, `${overlay} li button`)
+  await expectNoElement(view, answer(1))
+  await expectElement(view, `${textbox}:focus`)
+})
