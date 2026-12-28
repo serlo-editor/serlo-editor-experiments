@@ -1,4 +1,5 @@
-import { Component, useState, type ReactNode } from "react"
+import { Menu, RotateCcw, X } from "lucide-react"
+import { Component, useRef, useState, type ReactNode } from "react"
 import { modules } from "virtual:story-registry"
 
 import styles from "./gallery.module.css"
@@ -105,9 +106,9 @@ class StoryBoundary extends Component<{ children: ReactNode }, { error: Error | 
 }
 
 export default function Gallery() {
-  const params = new URLSearchParams(window.location.search)
-  const selectedId = params.get("story") ?? stories[0]?.id
-  const preview = params.get("preview") === "true"
+  const selectedId = new URLSearchParams(window.location.search).get("story") ?? stories[0]?.id
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [search, setSearch] = useState("")
   const [reset, setReset] = useState(0)
   const selected = stories.find((story) => story.id === selectedId)
@@ -129,40 +130,70 @@ export default function Gallery() {
     <p role="alert">{stories.length ? "Story not found." : "No stories found."}</p>
   )
 
-  if (preview) return <main className={styles.standalone}>{content}</main>
-
   return (
     <div className={styles.gallery}>
-      <aside className={styles.sidebar} aria-label="Stories">
-        <h1 className={styles.eyebrow}>Serlo Editor</h1>
-        <input
-          type="search"
-          aria-label="Search stories"
-          placeholder="Search stories…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <nav aria-label="Story navigation">
-          {matches.length ? <Navigation files={matches} active={selectedId} /> : <p>No matches.</p>}
-        </nav>
-      </aside>
-      <main className={styles.mainPane}>
-        <header className={styles.mainHeader}>
+      <header className={styles.header}>
+        <h1>Serlo Editor</h1>
+        <div className={styles.headerContent}>
           <div id="story-title-bar" className={styles.title}>
-            <h2 className={styles.eyebrow}>{selected?.title ?? "Story not found"}</h2>
+            <h2>
+              <button
+                type="button"
+                ref={menuButton}
+                className={styles.menuButton}
+                title="Toggle sidebar"
+                aria-expanded={sidebarOpen}
+                onClick={() => setSidebarOpen((open) => !open)}
+              >
+                <Menu aria-hidden="true" size={16} strokeWidth={3} />
+                {selected?.title ?? "Story not found"}
+              </button>
+            </h2>
           </div>
           {selected && (
-            <div className={styles.headerActions}>
-              <button type="button" onClick={() => setReset((value) => value + 1)}>
-                ↺ Reset story
-              </button>
-              <a href={`?story=${encodeURIComponent(selected.id)}&preview=true`}>Open preview ↗</a>
-            </div>
+            <button
+              type="button"
+              className={styles.resetButton}
+              onClick={() => setReset((value) => value + 1)}
+            >
+              <RotateCcw aria-hidden="true" size={16} />
+              Reset story
+            </button>
           )}
-        </header>
-        <div className={styles.canvas} data-story-content>
-          {content}
         </div>
+      </header>
+      {sidebarOpen && (
+        <aside className={styles.sidebar} aria-label="Stories">
+          <button
+            type="button"
+            className={styles.closeButton}
+            aria-label="Close sidebar"
+            title="Close sidebar"
+            onClick={() => {
+              setSidebarOpen(false)
+              menuButton.current?.focus()
+            }}
+          >
+            <X aria-hidden="true" size={16} strokeWidth={3} />
+          </button>
+          <nav aria-label="Story navigation">
+            {matches.length ? (
+              <Navigation files={matches} active={selectedId} />
+            ) : (
+              <p>No matches.</p>
+            )}
+          </nav>
+          <input
+            type="search"
+            aria-label="Filter stories"
+            placeholder="Filter stories…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </aside>
+      )}
+      <main className={styles.canvas} data-story-content>
+        {content}
       </main>
     </div>
   )

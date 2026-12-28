@@ -82,7 +82,5 @@ function StoryModeSelect({ editor }: { editor: Editor }) {
     </span>
   )
 
-  // The standalone preview has no title bar, so the select stays above the story there.
-  const titleBar = document.getElementById("story-title-bar")
-  return titleBar ? createPortal(select, titleBar) : select
+  return createPortal(select, document.getElementById("story-title-bar")!)
 }
