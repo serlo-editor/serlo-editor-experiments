@@ -1,16 +1,9 @@
 import { useEditor } from "@editor/editor"
-import {
-  array,
-  boolean,
-  identifier,
-  object,
-  richText,
-  string,
-  type StoredValueOf,
-} from "@editor/schema"
+import { array, boolean, object, richText, string, type StoredValueOf } from "@editor/schema"
 import { Circle, CircleCheck, Plus, Square, SquareCheck, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
+import { idSchema } from "../../common/definitions.ts"
 import { ExerciseBadge } from "../exercise-badge/ExerciseBadge.tsx"
 import { ExerciseComment, exerciseComment } from "../exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../rich-text-field/definition.ts"
@@ -18,7 +11,7 @@ import { RichTextField } from "../rich-text-field/RichTextField.tsx"
 
 import styles from "./Choice.module.css"
 
-const optionSchema = object({ id: identifier(), text: string(), correct: boolean() })
+const optionSchema = object({ id: idSchema, text: string(), correct: boolean() })
 export const choiceFields = {
   task: richText({ definition: proseRichTextDefinition }),
   options: array(optionSchema),

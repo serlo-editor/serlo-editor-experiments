@@ -1,17 +1,10 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
-import {
-  array,
-  exercise,
-  identifier,
-  object,
-  record,
-  string,
-  type StoredValueOf,
-} from "@editor/schema"
+import { array, exercise, object, record, string, type StoredValueOf } from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useMemo, useState, type DragEvent } from "react"
 
+import { idSchema } from "../common/definitions.ts"
 import {
   ExerciseComment,
   exerciseComment,
@@ -23,7 +16,7 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./DragAndDropBlanks.module.css"
 
-const distractor = object({ id: identifier(), text: string() })
+const distractor = object({ id: idSchema, text: string() })
 const distractorsSchema = array(distractor, { defaultLength: 0 })
 type Chip = { id: string; text: string }
 type Placements = Readonly<Record<string, string>>

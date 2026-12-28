@@ -4,7 +4,6 @@ import {
   boolean,
   count,
   exercise,
-  identifier,
   object,
   record,
   richText,
@@ -14,6 +13,7 @@ import {
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useRef, useState, type DragEvent, type PointerEvent } from "react"
 
+import { idSchema } from "../common/definitions.ts"
 import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
   ExerciseComment,
@@ -25,9 +25,9 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./ImageDragAndDrop.module.css"
 
-const chipSchema = object({ id: identifier(), text: string() })
+const chipSchema = object({ id: idSchema, text: string() })
 const zoneSchema = object({
-  id: identifier(),
+  id: idSchema,
   title: string(),
   x: count(),
   y: count(),

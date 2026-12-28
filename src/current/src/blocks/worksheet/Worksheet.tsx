@@ -1,4 +1,4 @@
-import { block, BlockView, identifier, type SnapshotOf, type StoredValueOf } from "@editor/schema"
+import { block, BlockView, type SnapshotOf, type StoredValueOf } from "@editor/schema"
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, type LucideIcon } from "lucide-react"
 import {
   Fragment,
@@ -14,6 +14,7 @@ import { Arrangement } from "../arrangement/Arrangement.tsx"
 import type { ElementSnapshot, StoredElement } from "../arrangement/element.ts"
 import type { exerciseBlockSchema } from "../arrangement/exercises.ts"
 import { arrangementPolicy } from "../arrangement/policy.ts"
+import { copyWithFreshId } from "../common/utils.ts"
 import { DragAndDropBlanks } from "../drag-and-drop-blanks/DragAndDropBlanks.tsx"
 import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
 import { FreeText } from "../free-text/FreeText.tsx"
@@ -245,7 +246,7 @@ function duplicateLeaf(
   if (snapshot.type === "drag-and-drop-blanks") {
     return DragAndDropBlanks.createSnapshot({
       content: duplicateGapText(snapshot.content),
-      distractors: snapshot.distractors.map(withFreshId),
+      distractors: snapshot.distractors.map(copyWithFreshId),
     })
   }
   if (snapshot.type === "image-drag-and-drop") {
@@ -254,9 +255,9 @@ function duplicateLeaf(
       image: snapshot.image,
       zonesVisible: snapshot.zonesVisible,
       zones: snapshot.zones.map((zone) =>
-        withFreshId({ ...zone, answers: zone.answers.map(withFreshId) }),
+        copyWithFreshId({ ...zone, answers: zone.answers.map(copyWithFreshId) }),
       ),
-      distractors: snapshot.distractors.map(withFreshId),
+      distractors: snapshot.distractors.map(copyWithFreshId),
     })
   }
   if (snapshot.type === "text-input") {
@@ -266,11 +267,8 @@ function duplicateLeaf(
     return FreeText.createSnapshot({ task: snapshot.task, minLength: snapshot.minLength })
   }
   const choice = snapshot.type === "single-choice" ? SingleChoice : MultipleChoice
-  return choice.createSnapshot({ task: snapshot.task, options: snapshot.options.map(withFreshId) })
-}
-
-const nestedId = identifier()
-
-function withFreshId<T extends { id: string }>(snapshot: T): Omit<T, "id"> & { id: string } {
-  return { ...snapshot, id: nestedId.defaultValue() }
+  return choice.createSnapshot({
+    task: snapshot.task,
+    options: snapshot.options.map(copyWithFreshId),
+  })
 }
