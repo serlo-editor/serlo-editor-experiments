@@ -22,6 +22,8 @@ export function testStory(
 }
 
 export async function clickInView(view: Bun.WebView, selector: string) {
+  // WebView also clicks disabled buttons, such as the toolbar while its editor mounts.
+  await waitFor(view, `${query(selector)}?.matches(":not(:disabled)")`)
   await view.scrollTo(selector, { timeout: 3000 })
   await view.click(selector, { timeout: 3000 })
 }
