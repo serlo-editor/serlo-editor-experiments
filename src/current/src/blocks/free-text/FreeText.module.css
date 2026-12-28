@@ -7,7 +7,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  width: fit-content;
   padding: 0.15rem 0.65rem;
   border: 1px solid #b9b9bd;
   border-radius: 999px;
@@ -93,7 +92,6 @@
   margin: 1.5rem 0;
 }
 .response {
-  display: block;
   border: 1px solid #bcbcc0;
   border-radius: 12px;
   box-shadow: 0 2px 4px rgb(0 0 0 / 10%);

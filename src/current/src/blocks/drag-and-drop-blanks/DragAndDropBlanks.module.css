@@ -3,7 +3,6 @@
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
-  width: fit-content;
   margin: 0;
   line-height: 1.3;
 }
@@ -43,10 +42,13 @@
   font-size: 1rem;
   font-weight: 700;
 }
-.hint {
-  margin: 0 0 1.25rem;
+.hint,
+.empty {
   color: var(--color-text-muted);
   font-size: 0.875rem;
+}
+.hint {
+  margin: 0 0 1.25rem;
 }
 .tags {
   display: flex;
@@ -84,8 +86,6 @@
 }
 .empty {
   margin: 0 0 1.5rem;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
 }
 .addLabel {
   display: block;
@@ -178,9 +178,6 @@
   background: var(--color-surface);
   color: inherit;
 }
-.slot select:disabled {
-  cursor: default;
-}
 .slot:has(small) {
   margin-bottom: 1.4rem;
 }
@@ -207,6 +204,7 @@
   overflow-wrap: anywhere;
   cursor: grab;
 }
+.slot select:disabled,
 .placed:disabled,
 .chip:disabled {
   cursor: default;

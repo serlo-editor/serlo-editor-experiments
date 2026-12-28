@@ -12,10 +12,7 @@
 }
 
 .worksheet > div:not([data-story-fit]) {
-  display: flex;
   flex: 1 0 auto;
-  flex-direction: column;
-  gap: 2.5rem;
   font-size: 1.25rem;
   line-height: 1.4;
   overflow-wrap: anywhere;

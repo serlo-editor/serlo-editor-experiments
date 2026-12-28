@@ -214,7 +214,6 @@
 .targetButton {
   position: absolute;
   inset: 0;
-  width: 100%;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -264,9 +263,6 @@
 .pool button[aria-pressed="true"] {
   background: #f4f4ff;
   outline: 2px solid #5364c8;
-}
-.pool button[hidden] {
-  display: none;
 }
 :is(.exercise button, .exercise input):focus-visible {
   outline: 2px solid #5364c8;

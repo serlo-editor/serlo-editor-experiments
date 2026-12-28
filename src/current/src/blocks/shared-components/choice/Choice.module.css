@@ -130,8 +130,7 @@
   color: #404040;
 }
 
-.correctness:has(:checked),
-.correctness:has(:checked):hover {
+.correctness:has(:checked) {
   background: #dcfce7;
   color: #14532d;
 }

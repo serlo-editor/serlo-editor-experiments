@@ -68,13 +68,16 @@
   margin: 0.75rem 0 0;
   list-style: none;
 }
+.row,
+.response {
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
+}
 .row {
   display: flex;
   min-width: 0;
-  border: 1px solid var(--color-border-emphasized);
-  border-radius: 12px;
   background: var(--color-surface);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
 }
 .row:focus-within {
   border-color: var(--color-accent);
@@ -135,9 +138,6 @@
 .response {
   display: block;
   margin-top: 1.5rem;
-  border: 1px solid var(--color-border-emphasized);
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
 }
 .response input {
   display: block;
