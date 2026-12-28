@@ -27,7 +27,7 @@ testStory(
     await setWidth(view, content, 1000)
     await replaceText(
       view,
-      `${content} [aria-label="Inhalt bearbeiten"] input[aria-label="Antwort 1"]`,
+      `${content} [aria-label="Inhalt bearbeiten"] [aria-label="Antwort 1"]`,
       "23",
     )
     await waitForText(view, `${preview} ${exercise} label`, "23")

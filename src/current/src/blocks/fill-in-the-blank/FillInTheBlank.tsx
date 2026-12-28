@@ -1,6 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
 import { exercise, record, string, type StoredValueOf } from "@editor/schema"
+import { isSameValue } from "@editor/utils"
 import { useId, useMemo } from "react"
 
 import {
@@ -8,6 +9,7 @@ import {
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { gapDocument, gapText } from "../shared-components/rich-text-field/definition.ts"
+import { GapOverlay } from "../shared-components/rich-text-field/GapOverlay.tsx"
 import { RichTextField } from "../shared-components/rich-text-field/RichTextField.tsx"
 import { RichTextWithGaps } from "../shared-components/rich-text-field/RichTextWithGaps.tsx"
 
@@ -24,12 +26,12 @@ export const FillInTheBlank = exercise({
     () => {
       const gaps = readGaps(gapDocument(content))
       const results = new Map<string, GapResult>(
-        gaps.map(({ id, solution }) => {
+        gaps.map(({ id, solution, alternatives, acceptsSameValue }) => {
           const answer = normalize(answerFor(values, id))
-          return [
-            id,
-            answer === "" ? "Fehlt" : answer === normalize(solution) ? "Richtig" : "Falsch",
-          ]
+          const correct = [solution, ...alternatives].some(
+            (text) => normalize(text) === answer || (acceptsSameValue && isSameValue(text, answer)),
+          )
+          return [id, answer === "" ? "Fehlt" : correct ? "Richtig" : "Falsch"]
         }),
       )
       return { correct: [...results.values()].every((result) => result === "Richtig"), results }
@@ -70,7 +72,9 @@ function Authoring({ content }: { content: StoredValueOf<typeof gapText> }) {
         </span>
       </span>
       <div className={styles.authoringField}>
-        <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
+        <RichTextField value={content} mode="edit" label="Lückentext bearbeiten">
+          <GapOverlay />
+        </RichTextField>
       </div>
     </section>
   )

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode } from "@editor/editor"
 import type { SnapshotOf } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { mountEditorView } from "@editor/test-utils/mount-editor-view"
 import { flushSync } from "react-dom"
 
@@ -20,7 +21,7 @@ const schemas = { answersSchema: arrangementAnswers, feedbacksSchema: arrangemen
 test("checking a marker leaves an answered worksheet sibling unchecked", () => {
   const sibling = MultipleChoice.createSnapshot({
     task: MultipleChoice.fields.task.defaultValue(),
-    options: [{ id: "yes", text: "Ja", correct: true }],
+    options: [{ id: "yes", text: inlineText("Ja"), correct: true }],
   })
   const editor = new Editor({
     ...schemas,

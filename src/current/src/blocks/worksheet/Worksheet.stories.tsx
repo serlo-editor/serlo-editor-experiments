@@ -1,6 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import type { SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
+import { inlineText } from "@editor/test-utils/inline-text"
 
 import { arrangementAnswers, arrangementFeedbacks } from "../arrangement/responses.ts"
 import { element as freeText } from "../free-text/FreeText.stories.tsx"
@@ -34,9 +35,9 @@ const exercise = {
     ],
   },
   options: [
-    { id: "two", text: "2", correct: true },
-    { id: "four", text: "4", correct: false },
-    { id: "seven", text: "7", correct: true },
+    { id: "two", text: inlineText("2"), correct: true },
+    { id: "four", text: inlineText("4"), correct: false },
+    { id: "seven", text: inlineText("7"), correct: true },
   ],
 } satisfies SnapshotOf<typeof MultipleChoice>
 
@@ -60,8 +61,8 @@ export const MixedChoices = worksheetStory("mixed-choices", [
       content: [{ type: "paragraph", content: [{ type: "text", text: "Wie viel ist 2 + 3?" }] }],
     },
     options: [
-      { id: "four", text: "4", correct: false },
-      { id: "five", text: "5", correct: true },
+      { id: "four", text: inlineText("4"), correct: false, feedback: "" },
+      { id: "five", text: inlineText("5"), correct: true, feedback: "" },
     ],
   } satisfies SnapshotOf<typeof SingleChoice>,
 ])

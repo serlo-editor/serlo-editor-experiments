@@ -54,7 +54,7 @@
   color: inherit;
   font: inherit;
 }
-.answers .tag input:focus {
+li.tag input:focus {
   outline: none;
 }
 .tag button {

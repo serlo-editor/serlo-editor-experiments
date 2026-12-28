@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 
 import { Editor, type EditorOptions } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
+import { inlineText } from "@editor/test-utils/inline-text"
 
 import { MultipleChoice } from "../multiple-choice/MultipleChoice.tsx"
 import { Worksheet } from "../worksheet/Worksheet.tsx"
@@ -15,7 +16,7 @@ const options = {
 test("policy edits survive reopening the document without changing learner data", () => {
   const exercise = MultipleChoice.createSnapshot({
     task: MultipleChoice.fields.task.defaultValue(),
-    options: [{ id: "two", text: "2", correct: true }],
+    options: [{ id: "two", text: inlineText("2"), correct: true }],
   })
   const initialSnapshot = {
     content: Worksheet.createSnapshot({

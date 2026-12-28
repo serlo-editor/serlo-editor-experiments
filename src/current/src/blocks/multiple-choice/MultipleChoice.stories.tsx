@@ -1,6 +1,7 @@
 import { EditorMode } from "@editor/editor"
 import { record, type SnapshotOf } from "@editor/schema"
 import { createEditorStory } from "@editor/test-utils/editor-story"
+import { inlineText } from "@editor/test-utils/inline-text"
 
 import { SingleElement } from "../single-element/SingleElement.tsx"
 import { MultipleChoice } from "./MultipleChoice.tsx"
@@ -15,10 +16,10 @@ const element = {
     ],
   },
   options: [
-    { id: "two", text: "2", correct: true },
-    { id: "four", text: "4", correct: false },
-    { id: "seven", text: "7", correct: true },
-    { id: "draft", text: "", correct: false },
+    { id: "two", text: inlineText("2"), correct: true },
+    { id: "four", text: inlineText("4"), correct: false },
+    { id: "seven", text: inlineText("7"), correct: true },
+    { id: "draft", text: inlineText(""), correct: false },
   ],
 } satisfies SnapshotOf<typeof MultipleChoice>
 

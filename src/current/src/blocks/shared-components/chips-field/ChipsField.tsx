@@ -51,25 +51,15 @@ export function ChipsField({
           {chips.map((chip, index) => {
             const text = chip.text.get()
             return (
-              <li className={styles.tag} key={chip.id}>
-                <input
-                  aria-label={`${inputLabel} ${index + 1}`}
-                  // Sizes the tag in browsers without `field-sizing`.
-                  size={Math.max(text.length, 1)}
-                  value={text}
-                  onChange={(event) => chip.text.set(event.currentTarget.value)}
-                  onBlur={() => removeIfEmpty(chip.id)}
-                  onKeyDown={onEnter(() => addInput.current?.focus())}
-                />
-                <button
-                  type="button"
-                  aria-label={`${text} entfernen`}
-                  title={`${text} entfernen`}
-                  onClick={() => chips.remove(index)}
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                </button>
-              </li>
+              <AnswerTag
+                key={chip.id}
+                label={`${inputLabel} ${index + 1}`}
+                text={text}
+                onChange={(text) => chip.text.set(text)}
+                onBlur={() => removeIfEmpty(chip.id)}
+                onEnter={() => addInput.current?.focus()}
+                onRemove={() => chips.remove(index)}
+              />
             )
           })}
         </ul>
@@ -87,7 +77,7 @@ export function ChipsField({
           placeholder={placeholder}
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={onEnter(add)}
+          onKeyDown={runOnEnter(add)}
         />
         <button
           type="button"
@@ -102,7 +92,46 @@ export function ChipsField({
   )
 }
 
-function onEnter(run: () => void) {
+/** An editable, removable answer in a list. */
+export function AnswerTag({
+  label,
+  text,
+  onChange,
+  onBlur,
+  onEnter,
+  onRemove,
+}: {
+  label: string
+  text: string
+  onChange: (text: string) => void
+  onBlur: () => void
+  onEnter: () => void
+  onRemove: () => void
+}) {
+  return (
+    <li className={styles.tag}>
+      <input
+        aria-label={label}
+        // Sizes the tag in browsers without `field-sizing`.
+        size={Math.max(text.length, 1)}
+        value={text}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        onBlur={onBlur}
+        onKeyDown={runOnEnter(onEnter)}
+      />
+      <button
+        type="button"
+        aria-label={`${text} entfernen`}
+        title={`${text} entfernen`}
+        onClick={onRemove}
+      >
+        <Trash2 size={16} aria-hidden="true" />
+      </button>
+    </li>
+  )
+}
+
+function runOnEnter(run: () => void) {
   return (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing || event.key !== "Enter") return
     event.preventDefault()

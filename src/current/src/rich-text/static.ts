@@ -1,3 +1,4 @@
+import { renderCodeBlock } from "./code-block.ts"
 import { renderEquationChain } from "./equation-chain.ts"
 import { externalLinkAttributes, parseLink } from "./link.ts"
 import { renderMath } from "./math.ts"
@@ -24,6 +25,8 @@ export function renderStaticRichText(root: ParentNode) {
   root.querySelectorAll<HTMLElement>("span.math").forEach((element) => {
     renderMath(element.dataset.latex ?? "", element, element.dataset.display === "true")
   })
+
+  root.querySelectorAll("pre").forEach(renderCodeBlock)
 
   root.querySelectorAll<HTMLElement>("div.equation-chain").forEach(renderEquationChain)
 

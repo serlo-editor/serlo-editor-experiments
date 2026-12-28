@@ -16,6 +16,7 @@ import {
   type LucideIcon,
   Shapes,
   Sigma,
+  SquareCode,
   SquareChartGantt,
   Table,
   TextCursorInput,
@@ -47,6 +48,7 @@ export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
       <div className={styles.toolGroup}>
         {tool("Fett", Bold, marks.bold, commands.toggleBold)}
         {tool("Kursiv", Italic, marks.italic, commands.toggleItalic)}
+        {tool("Inline-Code", Code, marks.code, commands.toggleCode)}
         {marks.link && (
           <ToolButton
             label="Link"
@@ -72,7 +74,7 @@ export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
         {tool("Box", SquareChartGantt, nodes.box, commands.toggleBox)}
       </div>
       <div className={styles.toolGroup}>
-        {tool("Code-Block", Code, nodes.codeBlock, commands.toggleCodeBlock)}
+        {tool("Code-Block", SquareCode, nodes.codeBlock, commands.toggleCodeBlock)}
         {tool("Formel", Sigma, nodes.math, commands.toggleMath)}
         {insertTool("Termumformung", Equal, commands.insertEquationChain)}
         {insertTool("Bild", Image, commands.insertImageCard)}
@@ -111,6 +113,43 @@ export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
           pressed={pressed}
           disabled={!mounted || !command.canExec(attrs)}
           onClick={() => command(attrs)}
+        />
+      )
+    )
+  }
+}
+
+/** The few tools of single-line answers, which have no toolbar. */
+export function InlineTools() {
+  const editor: ToolbarEditor = useProseKitEditor({ update: true })
+  const { marks, nodes, commands, mounted } = editor
+
+  return (
+    <>
+      {tool("Inline-Code", Code, marks.code, commands.toggleCode)}
+      {tool("Formel", Sigma, nodes.math, commands.toggleMath)}
+    </>
+  )
+
+  function tool(
+    label: string,
+    Icon: LucideIcon,
+    action: MarkAction | NodeAction | undefined,
+    command: CommandAction | undefined,
+  ) {
+    return (
+      action &&
+      command && (
+        <ToolButton
+          label={label}
+          Icon={Icon}
+          pressed={action.isActive()}
+          disabled={!mounted || !command.canExec()}
+          onClick={() => {
+            // a new formula only takes the focus from a focused editor, which keyboard users left
+            editor.focus()
+            command()
+          }}
         />
       )
     )
@@ -213,5 +252,6 @@ interface ToolbarEditor {
   nodes: Partial<Record<string, NodeAction>>
   commands: Partial<Record<string, CommandAction>>
   mounted: boolean
+  focus: () => void
   state: EditorState
 }

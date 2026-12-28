@@ -8,7 +8,9 @@ import {
 import { Check, ExternalLink, Pencil, Trash2 } from "lucide-react"
 import type { Transaction } from "prosekit/pm/state"
 import { useEditor as useProseKitEditor } from "prosekit/react"
-import { type FocusEvent, useId, useLayoutEffect, useRef, useState } from "react"
+import { type FocusEvent, useId, useRef, useState } from "react"
+
+import { FieldOverlay } from "./FieldOverlay.tsx"
 
 import styles from "./LinkOverlay.module.css"
 
@@ -21,24 +23,13 @@ export function LinkOverlay({
   onEditingChange: (editing: boolean) => void
 }) {
   const editor = useProseKitEditor({ update: true })
-  const overlay = useRef<HTMLDivElement>(null)
   const link = editor.mounted ? findLink(editor.state) : undefined
   const open = editor.mounted && (editing || link !== undefined)
-
-  // shortcut: only follows editor updates, observe the field's size if resizing while open matters
-  useLayoutEffect(() => {
-    const field = overlay.current?.offsetParent
-    if (!overlay.current || !field) return
-    const { left, bottom } = editor.view.coordsAtPos(link?.from ?? editor.state.selection.from)
-    const origin = field.getBoundingClientRect()
-    overlay.current.style.setProperty("--link-x", `${left - origin.left}px`)
-    overlay.current.style.setProperty("--link-y", `${bottom - origin.top}px`)
-  })
 
   if (!open) return null
 
   return (
-    <div ref={overlay} className={styles.overlay} role="group" aria-label="Link">
+    <FieldOverlay label="Link" position={link?.from ?? editor.state.selection.from}>
       {editing ? (
         <LinkForm
           href={link?.href ?? ""}
@@ -58,7 +49,7 @@ export function LinkOverlay({
           />
         )
       )}
-    </div>
+    </FieldOverlay>
   )
 
   function apply(transaction: Transaction) {

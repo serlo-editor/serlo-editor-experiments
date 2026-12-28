@@ -21,6 +21,14 @@ const modeLabels = {
   [EditorMode.ViewingFeedback]: "Viewing feedback",
 } satisfies Record<EditorMode, string>
 
+/** Alt/Option + 1–4 selects the mode at that position. */
+const modes = [
+  EditorMode.EditingContent,
+  EditorMode.GivingFeedback,
+  EditorMode.Answering,
+  EditorMode.ViewingFeedback,
+]
+
 export function createEditorStory<
   Schema extends BlockDefinition,
   Answers extends AnySchema,
@@ -87,6 +95,21 @@ function StoryModeSelect({ editor }: { editor: Editor }) {
     editor.setMode(next)
   }
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      // Option changes `key` on macOS (Option+1 types "¡"), so match the physical key.
+      const next = modes.find((_, index) => event.code === `Digit${index + 1}`)
+      if (!next) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (next !== mode) switchMode(next)
+    }
+    // Capturing keeps text and formula fields from handling the key first.
+    window.addEventListener("keydown", onKeyDown, { capture: true })
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true })
+  })
+
   const select = (
     <span className={styles.mode}>
       <select
@@ -95,7 +118,7 @@ function StoryModeSelect({ editor }: { editor: Editor }) {
         value={mode}
         onChange={(event) => switchMode(event.currentTarget.value as EditorMode)}
       >
-        {Object.values(EditorMode).map((value) => (
+        {modes.map((value) => (
           <option key={value} value={value}>
             {modeLabels[value]}
           </option>

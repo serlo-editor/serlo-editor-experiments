@@ -1,6 +1,7 @@
 import {
   defineCommands,
   defineKeymap,
+  defineNodeAttr,
   defineNodeSpec,
   defineNodeView,
   type Extension,
@@ -24,6 +25,13 @@ import { pickAndUploadImage } from "./upload-image.ts"
 export function defineImage(): Extension {
   return union(
     defineProseKitImage(),
+    // ProseKit's image renders all its attributes, so only parsing is needed
+    defineNodeAttr({
+      type: "image",
+      attr: "alt",
+      default: "",
+      parseDOM: (image) => image.getAttribute("alt") ?? "",
+    }),
     defineMediaCard("image", {
       label: "Bild",
       placeholder: "https://…/bild.jpg",
@@ -268,14 +276,24 @@ function createMediaCard(
   const dom = element("div", `media-card media-card--${node.type.name}`)
   dom.contentEditable = "false"
   const thumbnailBox = element("span", "media-card__thumbnail")
-  const fields = element("label", "media-card__fields")
+  const fields = element("div", "media-card__fields")
+  const linkField = element("label", "media-card__field")
   const input = element("input", "media-card__input")
   input.type = "url"
   input.placeholder = placeholder
   const hintText = element("span", "media-card__hint")
   const inputRow = element("span", "media-card__row")
   inputRow.append(input)
-  fields.append(element("span", "media-card__label", label), inputRow, hintText)
+  linkField.append(element("span", "media-card__label", label), inputRow, hintText)
+  fields.append(linkField)
+  const altInput = "alt" in node.attrs ? element("input", "media-card__input") : null
+  if (altInput) {
+    altInput.type = "text"
+    altInput.placeholder = "Was zeigt das Bild?"
+    const altField = element("label", "media-card__field")
+    altField.append(element("span", "media-card__label", "Alternativtext"), altInput)
+    fields.append(altField)
+  }
   const addAnother = addAnotherLabel ? element("button", "media-card__add") : null
   if (addAnother && addAnotherLabel) {
     addAnother.type = "button"
@@ -315,6 +333,9 @@ function createMediaCard(
   let shownThumbnail: string | null | undefined
   const render = () => {
     if (document.activeElement !== input && input.value !== src()) input.value = src()
+    if (altInput && document.activeElement !== altInput && altInput.value !== node.attrs.alt) {
+      altInput.value = node.attrs.alt
+    }
     showHint(hint(src()))
     const url = thumbnail(src())
     if (url === shownThumbnail) return
@@ -351,8 +372,16 @@ function createMediaCard(
     if (pos === undefined) return
     view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: input.value }))
   })
+  altInput?.addEventListener("input", () => {
+    const pos = getPos()
+    if (pos === undefined) return
+    view.dispatch(
+      view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, alt: altInput.value }),
+    )
+  })
   // Enter continues writing below the media
-  input.addEventListener("keydown", (event) => {
+  fields.addEventListener("keydown", (event) => {
+    if (event.target !== input && event.target !== altInput) return
     if (event.key !== "Enter") return
     event.preventDefault()
     const pos = getPos()

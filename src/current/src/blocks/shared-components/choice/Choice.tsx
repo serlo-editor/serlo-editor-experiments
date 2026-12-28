@@ -1,25 +1,47 @@
 import { useEditor } from "@editor/editor"
+import { createRichTextEditor, richTextDefinition, type RichTextJSON } from "@editor/rich-text"
 import { hasContent } from "@editor/rich-text/has-content"
-import { array, boolean, object, richText, string, type StoredValueOf } from "@editor/schema"
+import {
+  array,
+  boolean,
+  object,
+  richText,
+  string,
+  type SnapshotOf,
+  type StoredValueOf,
+} from "@editor/schema"
 import { Circle, CircleCheck, Plus, Square, SquareCheck, Trash2 } from "lucide-react"
+import { ProseKit } from "prosekit/react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
 import { idSchema } from "../../common/definitions.ts"
+import { AnswerFeedback } from "../answer-feedback/AnswerFeedback.tsx"
 import { DeletionToast } from "../deletion-toast/DeletionToast.tsx"
 import { ExerciseBadge } from "../exercise-badge/ExerciseBadge.tsx"
 import { proseRichTextDefinition } from "../rich-text-field/definition.ts"
-import { RichTextField } from "../rich-text-field/RichTextField.tsx"
+import { EditableText, RichTextField } from "../rich-text-field/RichTextField.tsx"
+import { InlineTools } from "../rich-text-field/Toolbar.tsx"
 
 import styles from "./Choice.module.css"
 
-const optionSchema = object({ id: idSchema, text: string(), correct: boolean() })
+const optionTextDefinition = richTextDefinition.inline({ marks: { code: true }, math: true })
+const optionTextSchema = createRichTextEditor({ definition: optionTextDefinition }).schema
+const optionFields = {
+  id: idSchema,
+  text: richText({ definition: optionTextDefinition }),
+  correct: boolean(),
+}
+const optionSchema = object(optionFields)
+const singleOptionSchema = object({ ...optionFields, feedback: string() })
 export const choiceFields = {
   task: richText({ definition: proseRichTextDefinition }),
   options: array(optionSchema),
 }
+export const singleChoiceFields = { ...choiceFields, options: array(singleOptionSchema) }
 
 type Task = StoredValueOf<typeof choiceFields.task>
-type Option = ReturnType<typeof optionSchema.defaultValue>
+type SingleOption = SnapshotOf<typeof singleOptionSchema>
+type StoredOption = StoredValueOf<typeof optionSchema>
 
 export function ChoiceLearner({
   single = false,
@@ -31,9 +53,11 @@ export function ChoiceLearner({
 }: {
   single?: boolean
   task: Task
-  options: readonly Pick<Option, "id" | "text">[]
+  options: readonly Pick<StoredOption, "id" | "text">[]
   selected: readonly string[]
-  automaticFeedback?: { correct: boolean; incorrectSelections: ReadonlySet<string> } | undefined
+  automaticFeedback?:
+    | { correct: boolean; incorrectSelections: ReadonlySet<string>; feedback?: string | undefined }
+    | undefined
   onSelect?: ((id: string, checked: boolean) => void) | undefined
 }) {
   const title = useId()
@@ -61,10 +85,10 @@ export function ChoiceLearner({
               : undefined
           return (
             <label key={id} className={styles.card} data-result={result}>
-              <span>
-                {text}
+              <div className={styles.cardText}>
+                <RichTextField value={text} mode="view" />
                 {result && <small className={styles.visuallyHidden}>{result}</small>}
-              </span>
+              </div>
               <input
                 type={single ? "radio" : "checkbox"}
                 name={single ? title : undefined}
@@ -79,9 +103,10 @@ export function ChoiceLearner({
       </fieldset>
       <p role="status" className={styles.result}>
         {automaticFeedback &&
-          (automaticFeedback.correct
-            ? "🥳 Genau richtig!"
-            : "🐸 Das stimmt leider noch nicht ganz.")}
+          (automaticFeedback.feedback ??
+            (automaticFeedback.correct
+              ? "🥳 Genau richtig!"
+              : "🐸 Das stimmt leider noch nicht ganz."))}
       </p>
     </section>
   )
@@ -94,15 +119,18 @@ export function ChoiceAuthoring({
 }: {
   single?: boolean
   task: Task
-  options: StoredValueOf<typeof choiceFields.options>
+  options:
+    | StoredValueOf<typeof choiceFields.options>
+    | StoredValueOf<typeof singleChoiceFields.options>
 }) {
   const editor = useEditor()
   const title = useId()
   const taskLabel = useId()
   const nextFocus = useRef<string | null>(null)
-  const inputs = useRef(new Map<string, HTMLInputElement>())
+  const inputs = useRef(new Map<string, HTMLElement>())
   const addButton = useRef<HTMLButtonElement>(null)
-  const [removed, setRemoved] = useState<{ index: number; option: Option }>()
+  const [insertedId, setInsertedId] = useState<string>()
+  const [removed, setRemoved] = useState<{ index: number; option: SingleOption }>()
 
   useLayoutEffect(() => {
     if (nextFocus.current === null) return
@@ -111,8 +139,9 @@ export function ChoiceAuthoring({
     nextFocus.current = null
   })
 
-  function insert(index: number, option = optionSchema.defaultValue()) {
-    nextFocus.current = option.id
+  /** Multiple choice does not store the feedback. */
+  function insert(index: number, option: SingleOption = singleOptionSchema.defaultValue()) {
+    setInsertedId(option.id)
     options.insert(index, option)
   }
 
@@ -121,7 +150,7 @@ export function ChoiceAuthoring({
     const option = rows[index]
     if (!option) return
     nextFocus.current = (rows[index + 1] ?? rows[index - 1])?.id ?? ""
-    setRemoved({ index, option: option.snapshot() })
+    setRemoved({ index, option: { feedback: "", ...option.snapshot() } })
     options.remove(index)
   }
 
@@ -151,7 +180,7 @@ export function ChoiceAuthoring({
       <fieldset className={styles.answers}>
         <legend className={styles.fieldLabel}>Antworten</legend>
         <ul className={styles.rows}>
-          {options.map((option, index) => {
+          {options.children().map((option, index) => {
             const { id } = option
             const correct = option.correct.get()
             const CorrectIcon = single
@@ -164,50 +193,57 @@ export function ChoiceAuthoring({
             return (
               <li className={styles.row} key={id}>
                 <div className={styles.answerField}>
-                  <input
-                    ref={(input) => {
-                      if (input) inputs.current.set(id, input)
-                      else inputs.current.delete(id)
-                    }}
-                    aria-label={`Antwort ${index + 1}`}
-                    value={option.text.get()}
-                    onChange={(event) => option.text.set(event.currentTarget.value)}
-                    onKeyDown={(event) => {
-                      if (event.nativeEvent.isComposing || event.repeat) return
-                      if (event.key === "Enter" && event.currentTarget.value.trim()) {
+                  <ProseKit editor={option.text.getEditor()}>
+                    <EditableText
+                      ref={(text) => {
+                        if (text) inputs.current.set(id, text)
+                        else inputs.current.delete(id)
+                      }}
+                      label={`Antwort ${index + 1}`}
+                      singleLine
+                      autoFocus={id === insertedId}
+                      className={styles.answerText}
+                      onKeyDownCapture={(event) => {
+                        // formulas handle their own keys
+                        if (event.target !== event.currentTarget) return
+                        if (event.nativeEvent.isComposing || event.repeat) return
+                        const { doc } = option.text.getEditor().state
+                        if (event.key === "Enter" && hasContent(doc)) insert(index + 1)
+                        else if (event.key === "Backspace" && !doc.firstChild?.childCount)
+                          remove(index)
+                        else return
                         event.preventDefault()
-                        insert(index + 1)
-                      } else if (event.key === "Backspace" && event.currentTarget.value === "") {
-                        event.preventDefault()
-                        remove(index)
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Antwort ${index + 1} löschen`}
-                    onClick={() => remove(index)}
-                  >
-                    <Trash2 aria-hidden="true" size={16} />
-                  </button>
-                </div>
-                <div className={styles.correctnessSlot}>
-                  <label className={styles.correctness}>
-                    <input
-                      className={styles.visuallyHidden}
-                      type={single ? "radio" : "checkbox"}
-                      name={single ? title : undefined}
-                      aria-label={`Antwort ${index + 1}: ${correct ? "Richtig" : "Falsch"}`}
-                      checked={correct}
-                      onChange={(event) => {
-                        if (single) markCorrect(index)
-                        else option.correct.set(event.currentTarget.checked)
+                        event.stopPropagation()
                       }}
                     />
-                    <CorrectIcon aria-hidden="true" />
-                    {correct ? "Richtig" : "Falsch"}
-                  </label>
+                    <InlineTools />
+                  </ProseKit>
+                  <div className={styles.correctnessSlot}>
+                    <label className={styles.correctness}>
+                      <input
+                        className={styles.visuallyHidden}
+                        type={single ? "radio" : "checkbox"}
+                        name={single ? title : undefined}
+                        aria-label={`Antwort ${index + 1}: ${correct ? "Richtig" : "Falsch"}`}
+                        checked={correct}
+                        onChange={(event) => {
+                          if (single) markCorrect(index)
+                          else option.correct.set(event.currentTarget.checked)
+                        }}
+                      />
+                      <CorrectIcon aria-hidden="true" />
+                      {correct ? "Richtig" : "Falsch"}
+                    </label>
+                  </div>
                 </div>
+                {hasFeedback(option) && <AnswerFeedback value={option.feedback} />}
+                <button
+                  type="button"
+                  aria-label={`Antwort ${index + 1} löschen`}
+                  onClick={() => remove(index)}
+                >
+                  <Trash2 aria-hidden="true" size={16} />
+                </button>
               </li>
             )
           })}
@@ -237,6 +273,12 @@ export function ChoiceAuthoring({
   )
 }
 
-export function isVisible(option: { text: string }) {
-  return option.text.trim() !== ""
+function hasFeedback(
+  option: StoredOption | StoredValueOf<typeof singleOptionSchema>,
+): option is StoredValueOf<typeof singleOptionSchema> {
+  return "feedback" in option
+}
+
+export function isVisible(option: { text: RichTextJSON }) {
+  return hasContent(optionTextSchema.nodeFromJSON(option.text))
 }

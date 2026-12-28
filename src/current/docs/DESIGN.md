@@ -40,13 +40,13 @@ Don’t assume differences in current code are intentional. If a material confli
 
 ### Repeated answers
 
-Stack flat, single-line fields. Put a named trash button inside each field’s trailing edge and a visible plus-and-text action below the list, e.g. **Neue Antwort hinzufügen**.
+Stack flat, single-line fields. Put a named trash button beside each field, after its trailing edge, and a visible plus-and-text action below the list, e.g. **Neue Antwort hinzufügen**.
 
 - Adding focuses the new row. Enter on a nonempty answer inserts the next row.
 - Backspace on an empty row removes it and focuses a neighbor.
 - Keep shortcuts optional and destructive changes recoverable.
 
-For choice exercises, leave 16px between the field and a trailing slot about 6rem wide for **Falsch** (neutral) or **Richtig** (`#14532D` on `#DCFCE7`). Use a round indicator for one correct option, square for several. Changing the label must not resize the field. Wrap the control below the input when space runs out.
+For text input and single choice, put the optional feedback button between the field and the trash button and mark it with a dot once feedback is written. For choice exercises, put a slot about 6rem wide inside the field’s trailing edge for **Falsch** (neutral) or **Richtig** (`#14532D` on `#DCFCE7`). Use a round indicator for one correct option, square for several. Changing the label must not resize the field. Wrap the control below the text, still inside the field, when space runs out.
 
 ## Learning and feedback
 
@@ -96,7 +96,7 @@ Marking a single correct answer clears the previous one. Multiple choice allows 
 
 ### Gaps and image drag and drop
 
-- **Fill in the blanks:** authors mark words in context. Show solutions as lavender inline marks. For learners, replace marks in the sentence with empty, individually labeled inputs or dashed drop slots about 6rem wide. Activating a chip fills the first empty slot.
+- **Fill in the blanks:** authors mark words in context. Show solutions as lavender inline marks. When learners type, an overlay below the gap at the cursor holds further correct answers as tags and, for numbers, an option to accept equivalent calculations. For learners, replace marks in the sentence with empty, individually labeled inputs or dashed drop slots about 6rem wide. Activating a chip fills the first empty slot.
 - **Image drag and drop:** authors draw and move translucent zones, edit the selected zone’s title and answers in a lavender panel below, and control visibility. Scale zones with the image and preserve image detail through feedback. Learners can select a chip, then a target instead of dragging.
 - **Both drag variants:** let authors add answers as removable tags that stay editable. Put distractors in a separate panel. Mix them with correct answers in one wrapping pool without revealing which are which. Keep order stable during an attempt. Activating a placed chip returns it to the pool. Provide keyboard and non-drag paths for placement, removal and zone editing.
 

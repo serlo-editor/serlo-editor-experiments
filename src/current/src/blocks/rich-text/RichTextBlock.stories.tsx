@@ -50,6 +50,8 @@ const allBlocks = {
           marks: [{ type: "link", attrs: { href: "https://de.serlo.org" } }],
           text: "Satz des Pythagoras",
         },
+        text(", in JavaScript mit "),
+        { type: "text", marks: [{ type: "code" }], text: "Math.hypot" },
         text("."),
       ),
       {
@@ -86,7 +88,11 @@ const allBlocks = {
           { type: "tableRow", content: [cell("tableCell", "a"), cell("tableCell", "3")] },
         ],
       },
-      { type: "codeBlock", content: [text("const c = Math.hypot(3, 4)")] },
+      {
+        type: "codeBlock",
+        attrs: { language: "javascript" },
+        content: [text("const c = Math.hypot(3, 4) // 5")],
+      },
       picture("#5364c8"),
       picture("#e57a6e"),
     ],

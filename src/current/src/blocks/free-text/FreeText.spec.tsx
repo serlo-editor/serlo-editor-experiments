@@ -3,6 +3,7 @@ import { expect, test } from "bun:test"
 import { Editor, EditorMode, SerloEditor } from "@editor/editor"
 import { record } from "@editor/schema"
 import { useTestDom } from "@editor/test-utils/dom"
+import { inlineText } from "@editor/test-utils/inline-text"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 
@@ -117,7 +118,7 @@ test("mixed worksheet checks only automatic responses while submitted free text 
   const essay = FreeText.createSnapshot({ task: FreeText.fields.task.defaultValue(), minLength: 4 })
   const choice = MultipleChoice.createSnapshot({
     task: MultipleChoice.fields.task.defaultValue(),
-    options: [{ id: "yes", text: "Ja", correct: true }],
+    options: [{ id: "yes", text: inlineText("Ja"), correct: true }],
   })
   const editor = new Editor({
     schema: Worksheet,

@@ -1,13 +1,13 @@
 import { BlockView } from "@editor/schema"
-import { useSyncExternalStore } from "react"
 
 import { EditorContext } from "./context.ts"
 import type { Editor } from "./editor.ts"
+import { useEditorRevision } from "./use-editor-revision.ts"
 
 import styles from "./SerloEditor.module.css"
 
 export function SerloEditor({ editor }: { editor: Editor }) {
-  useSyncExternalStore(editor.subscribe, editor.getRevision)
+  useEditorRevision(editor)
 
   return (
     <EditorContext.Provider value={editor}>

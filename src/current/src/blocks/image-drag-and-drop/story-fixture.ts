@@ -68,6 +68,7 @@ export const imageExercise = {
     ],
   },
   image: solarSystem,
+  imageAlt: "Erde, Jupiter und Sonne vor einem Sternenhimmel",
   zonesVisible: true,
   zones: [
     {

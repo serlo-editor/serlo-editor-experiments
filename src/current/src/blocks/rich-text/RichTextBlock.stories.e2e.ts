@@ -8,6 +8,7 @@ import {
   getStyle,
   replaceText,
   testStory,
+  waitFor,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
@@ -34,6 +35,22 @@ testStory(story, "authors can focus and format empty text", async (view) => {
 
   await view.click("main h2")
   expect(await visibility()).toBe("hidden")
+})
+
+testStory(story, "Alt and a number switch the story mode while typing", async (view) => {
+  await view.click(editor)
+  for (const [key, expected] of [
+    ["2", "giving-feedback"],
+    ["3", "answering"],
+    ["4", "viewing-feedback"],
+    ["1", "editing-content"],
+  ] as const) {
+    // Option+number types a special character on macOS, so only `code` identifies the key.
+    await view.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "¡", code: "Digit${key}", altKey: true, bubbles: true, cancelable: true,
+    }))`)
+    await waitFor(view, `document.querySelector('[data-story-mode]').value === "${expected}"`)
+  }
 })
 
 testStory(story, "authors can build a box with a table and a formula", async (view) => {
@@ -87,6 +104,37 @@ testStory(story, "authors can insert, edit and remove a link", async (view) => {
   await expectNoElement(view, `${preview} a`)
   await expectNoElement(view, overlay)
 })
+
+testStory(
+  story,
+  "authors can format inline code and choose a code block's language",
+  async (view) => {
+    const tool = (label: string) => `${toolbar} [aria-label="${label}"]`
+    const language = `${editor} [aria-label="Programmiersprache"]`
+
+    await view.click(editor)
+    await clickInView(view, tool("Inline-Code"))
+    await view.type("let")
+    await waitForText(view, `${preview} p code`, "let")
+    await expectNoElement(view, language)
+
+    await clickInView(view, tool("Inline-Code"))
+    await view.press("Enter")
+    await clickInView(view, tool("Code-Block"))
+    await view.type("return 1")
+    await waitForText(view, `${preview} pre`, "return 1")
+    await expectNoElement(view, `${preview} pre span`)
+
+    // Native select popups are not part of the page, so set the value directly.
+    await view.evaluate(`(() => {
+    const select = document.querySelector(${JSON.stringify(language)})
+    select.value = "python"
+    select.dispatchEvent(new Event("change", { bubbles: true }))
+  })()`)
+    await waitForText(view, `${editor} pre .hljs-keyword`, "return")
+    await waitForText(view, `${preview} pre .hljs-keyword`, "return")
+  },
+)
 
 testStory(
   `${stories}/AllBlocks`,

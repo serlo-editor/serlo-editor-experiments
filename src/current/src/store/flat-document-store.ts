@@ -1,6 +1,6 @@
 import { createRichTextEditor, type RichTextEditor } from "@editor/rich-text"
 import type { Branded, JSONValue } from "@editor/utils"
-import { definePlugin } from "prosekit/core"
+import { defineHistory, definePlugin } from "prosekit/core"
 import type { Node as ProseMirrorNode } from "prosekit/pm/model"
 import { Plugin } from "prosekit/pm/state"
 
@@ -97,6 +97,7 @@ export class FlatDocumentStore implements FlatDocumentStoreContract {
         ...options,
         extensions: [
           ...(options.extensions ?? []),
+          defineHistory(),
           definePlugin(
             new Plugin({
               state: {
