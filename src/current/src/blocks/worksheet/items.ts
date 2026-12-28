@@ -1,9 +1,14 @@
 import { array, count, mapSnapshot, object } from "@editor/schema"
+import type { DocumentStore, Ref } from "@editor/store/index.ts"
 
 import { arrangementElement, type ElementSnapshot } from "../arrangement/element.ts"
 
 // Move by updating positions, not by relocating live Yjs nodes.
 class WorksheetItems extends array(object({ position: count(), child: arrangementElement })) {
+  static override bind(store: DocumentStore, ref: Ref) {
+    return new this(store, ref)
+  }
+
   orderedChildren() {
     return this.orderedEntries().map((entry) => entry.child)
   }
