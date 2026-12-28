@@ -87,7 +87,7 @@
   background: var(--color-surface);
   color: inherit;
 }
-.placed,
+.slot .placed,
 .chip {
   display: inline-flex;
   align-items: center;

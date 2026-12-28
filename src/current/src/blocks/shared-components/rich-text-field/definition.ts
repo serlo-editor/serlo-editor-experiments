@@ -23,7 +23,7 @@ export const proseRichTextDefinition = richTextDefinition.block({
 /** Gaps mark plain text, so formulas and other atoms that cannot be blanked out stay excluded. */
 const gapDefinition = richTextDefinition.block({
   marks: { bold: true, italic: true, gap: true },
-  blocks: { paragraph: true, heading: true, orderedList: true, bulletList: true },
+  blocks: { paragraph: true, heading: true, orderedList: true, bulletList: true, table: true },
 })
 export const gapText = richText({ definition: gapDefinition })
 const gapSchema = createRichTextEditor({ definition: gapDefinition }).schema

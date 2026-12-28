@@ -62,3 +62,19 @@ testStory(
     }
   },
 )
+
+testStory(story, "authors can turn a word in a table cell into a gap", async (view) => {
+  await clickInView(view, `${textbox} p`)
+  await view.press("End")
+  await clickInView(view, `${authoring} button[aria-label="Tabelle"]`)
+  await expectElement(view, `${preview} table th`)
+  await view.type("Paris")
+  for (let i = 0; i < "Paris".length; i++) await view.press("ArrowLeft", { modifiers: ["Shift"] })
+  await clickInView(view, `${toggle}[aria-pressed=false]:enabled`)
+  await expectElement(view, `${preview} td ${gap(3)}`)
+
+  await switchMode(view, EditorMode.Answering)
+  await clickInView(view, `${content} td ${gap(3)}`)
+  await view.type("Paris")
+  await expectElement(view, `${content} td ${gap(3)}:focus`)
+})
