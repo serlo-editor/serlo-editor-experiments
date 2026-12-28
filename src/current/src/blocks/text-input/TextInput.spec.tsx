@@ -15,7 +15,7 @@ test("restoring a removed accepted answer preserves its text", () => {
     initialContent: TextInput.createSnapshot({
       task: TextInput.fields.task.defaultValue(),
       answers: ["San José", "San José, Costa Rica"],
-      exactText: false,
+      comparison: "number",
     }),
   })
   using page = mountEditorView(editor)
@@ -37,7 +37,7 @@ test("authors can only choose how to compare answers when one looks like math", 
         initialContent: TextInput.createSnapshot({
           task: TextInput.fields.task.defaultValue(),
           answers,
-          exactText: false,
+          comparison: "number",
         }),
       }),
     )
@@ -45,5 +45,5 @@ test("authors can only choose how to compare answers when one looks like math", 
   using math = open(["eins", "1"])
 
   expect(text.host.querySelector("select")).toBeNull()
-  expect(math.control<HTMLSelectElement>("select").value).toBe("math")
+  expect(math.control<HTMLSelectElement>("select").value).toBe("number")
 })

@@ -1,7 +1,8 @@
 import { EditorMode } from "@editor/editor"
 import { hasContent } from "@editor/rich-text/has-content"
-import { array, boolean, exercise, richText, string, type StoredValueOf } from "@editor/schema"
-import { evaluateArithmetic, isSameValue } from "@editor/utils"
+import { array, exercise, richText, string, type StoredValueOf } from "@editor/schema"
+import { isSameValue } from "@editor/utils"
+import { getExpressionEvaluator } from "@editor/utils/math-expression"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
@@ -17,8 +18,17 @@ import styles from "./TextInput.module.css"
 
 const taskSchema = richText({ definition: proseRichTextDefinition })
 const answersSchema = array(string())
-/** Otherwise, answers that are numbers or calculations accept everything with the same value. */
-const exactTextSchema = boolean()
+const comparisons = {
+  number: "Zahl (gleichwertig, z. B. 1 = 1,0 = 2/2)",
+  expression: "Mathematischer Ausdruck (gleichwertig, z. B. 2 = sqrt(4))",
+  text: "Text (genau)",
+}
+type Comparison = keyof typeof comparisons
+/** The equivalent modes only affect answers they can calculate, others are compared as text. */
+const comparisonSchema = string("number" satisfies Comparison)
+
+/** Whether to offer the comparisons, decided without loading mathjs. */
+const mayBeMath = /\d|\bpi\b/i
 
 export function normalizeTextAnswer(value: string): string {
   return value.trim().replace(/\s+/gu, " ").toLowerCase()
@@ -27,14 +37,13 @@ export function normalizeTextAnswer(value: string): string {
 function evaluateTextAnswer(
   value: string,
   accepted: readonly string[],
-  exactText: boolean,
+  isEquivalent: (a: string, b: string) => boolean,
 ): boolean {
   const normalized = normalizeTextAnswer(value)
   return (
     normalized !== "" &&
     accepted.some(
-      (answer) =>
-        normalizeTextAnswer(answer) === normalized || (!exactText && isSameValue(answer, value)),
+      (answer) => normalizeTextAnswer(answer) === normalized || isEquivalent(answer, value),
     )
   )
 }
@@ -42,19 +51,26 @@ function evaluateTextAnswer(
 export const TextInput = exercise({
   unit: {
     type: "text-input",
-    fields: { task: taskSchema, answers: answersSchema, exactText: exactTextSchema },
+    fields: { task: taskSchema, answers: answersSchema, comparison: comparisonSchema },
   },
   answer: { fields: { value: string() } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ answers }, { value }) =>
     normalizeTextAnswer(value) !== "" &&
     answers.some((answer) => normalizeTextAnswer(answer) !== ""),
-  prepareEvaluation:
-    ({ answers, exactText }, { value }) =>
-    () => ({ correct: evaluateTextAnswer(value, answers, exactText) }),
+  prepareEvaluation({ answers, comparison }, { value }) {
+    let isEquivalent: (a: string, b: string) => boolean = isSameValue
+    if (comparison === "text") isEquivalent = () => false
+    if (comparison === "expression") {
+      const evaluate = getExpressionEvaluator()
+      if (!evaluate) return
+      isEquivalent = (a, b) => isSameValue(a, b, evaluate)
+    }
+    return () => ({ correct: evaluateTextAnswer(value, answers, isEquivalent) })
+  },
   render({ mode, unit, answer, feedback, automaticFeedback, setAnswer, setFeedback }) {
     if (mode === EditorMode.EditingContent)
-      return <Authoring task={unit.task} answers={unit.answers} exactText={unit.exactText} />
+      return <Authoring task={unit.task} answers={unit.answers} comparison={unit.comparison} />
 
     return (
       <ExerciseReview
@@ -76,11 +92,11 @@ export const TextInput = exercise({
 function Authoring({
   task,
   answers,
-  exactText,
+  comparison,
 }: {
   task: StoredValueOf<typeof taskSchema>
   answers: StoredValueOf<typeof answersSchema>
-  exactText: StoredValueOf<typeof exactTextSchema>
+  comparison: StoredValueOf<typeof comparisonSchema>
 }) {
   const title = useId()
   const taskLabel = useId()
@@ -171,15 +187,19 @@ function Authoring({
             <Plus size={20} aria-hidden="true" /> Weitere Antwort hinzufügen
           </button>
         </div>
-        {answers.children().some((answer) => evaluateArithmetic(answer.get()) !== undefined) && (
+        {(comparison.get() !== comparisonSchema.defaultValue() ||
+          answers.children().some((answer) => mayBeMath.test(answer.get()))) && (
           <label className={styles.comparison}>
             Antworten vergleichen als
             <select
-              value={exactText.get() ? "text" : "math"}
-              onChange={(event) => exactText.set(event.currentTarget.value === "text")}
+              value={comparison.get()}
+              onChange={(event) => comparison.set(event.currentTarget.value)}
             >
-              <option value="math">Mathematisch gleichwertig (z. B. 1 = 1,0 = 2/2)</option>
-              <option value="text">Text (genau)</option>
+              {Object.entries(comparisons).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
         )}

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 
 import { inspectExercise } from "@editor/test-utils/inspect-exercise"
+import { loadExpressionEvaluator } from "@editor/utils/math-expression"
 
 import { TextInput } from "./TextInput.tsx"
 
@@ -46,14 +47,26 @@ test.each([
 })
 
 test.each([
-  { answer: "1", value: "1.0", exactText: false, correct: true },
-  { answer: "0,5", value: "1/2", exactText: false, correct: true },
-  { answer: "0", value: "0,0", exactText: false, correct: true },
-  { answer: "1", value: "2", exactText: false, correct: false },
-  { answer: "1", value: "1.0", exactText: true, correct: false },
-  { answer: "1", value: "1", exactText: true, correct: true },
-])("$value for $answer, exact text: $exactText", ({ answer, value, exactText, correct }) => {
+  { answer: "1", value: "1.0", comparison: "number", correct: true },
+  { answer: "0,5", value: "1/2", comparison: "number", correct: true },
+  { answer: "0", value: "0,0", comparison: "number", correct: true },
+  { answer: "1", value: "2", comparison: "number", correct: false },
+  { answer: "1", value: "1.0", comparison: "text", correct: false },
+  { answer: "1", value: "1", comparison: "text", correct: true },
+])("$value for $answer, compared as $comparison", ({ answer, value, comparison, correct }) => {
   expect(
-    inspectExercise(TextInput, { unit: { answers: [answer], exactText }, answer: { value } }),
+    inspectExercise(TextInput, { unit: { answers: [answer], comparison }, answer: { value } }),
   ).toEqual({ kind: "evaluated", result: { correct } })
+})
+
+test("compares expressions with functions", async () => {
+  const scenario = {
+    unit: { answers: ["2"], comparison: "expression" },
+    answer: { value: "sqrt(4)" },
+  }
+  await loadExpressionEvaluator()
+  expect(inspectExercise(TextInput, scenario)).toEqual({
+    kind: "evaluated",
+    result: { correct: true },
+  })
 })

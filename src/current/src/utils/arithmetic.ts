@@ -1,6 +1,6 @@
 /** Whether both texts are arithmetic expressions with the same value, such as "0,5" and "1 : 2". */
-export function isSameValue(a: string, b: string): boolean {
-  const [x, y] = [evaluateArithmetic(a), evaluateArithmetic(b)]
+export function isSameValue(a: string, b: string, evaluate = evaluateArithmetic): boolean {
+  const [x, y] = [evaluate(a), evaluate(b)]
   if (x === undefined || y === undefined) return false
   // Tolerates floating point errors, e.g. in 0,1 + 0,2.
   return Math.abs(x - y) <= 1e-12 * Math.max(Math.abs(x), Math.abs(y))
@@ -8,14 +8,10 @@ export function isSameValue(a: string, b: string): boolean {
 
 /**
  * The value of numbers combined with + - * / ^ and parentheses. Commas are decimal separators.
- * shortcut: no functions, constants or implicit multiplication, use mathjs once authors need them
+ * shortcut: no functions, constants or implicit multiplication, see math-expression.ts for them
  */
 export function evaluateArithmetic(text: string): number | undefined {
-  const source = text
-    .replace(/[−–]/g, "-")
-    .replace(/[·⋅×]/g, "*")
-    .replace(/[:÷]/g, "/")
-  const tokens = source.match(/\d+(?:[.,]\d+)?|\S/g) ?? []
+  const tokens = normalizeOperators(text).match(/\d+(?:[.,]\d+)?|\S/g) ?? []
   let position = 0
 
   try {
@@ -66,4 +62,12 @@ export function evaluateArithmetic(text: string): number | undefined {
     position++
     return true
   }
+}
+
+/** Replaces typographic and school notation, such as "·" and ":". */
+export function normalizeOperators(text: string): string {
+  return text
+    .replace(/[−–]/g, "-")
+    .replace(/[·⋅×]/g, "*")
+    .replace(/[:÷]/g, "/")
 }

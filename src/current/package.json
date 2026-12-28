@@ -26,6 +26,7 @@
     "highlight.js": "11.11.2",
     "lowlight": "3.3.0",
     "lucide-react": "1.82.0",
+    "mathjs": "15.3.0",
     "mathlive": "0.111.4",
     "prosekit": "0.20.2",
     "react": "19.2.6",

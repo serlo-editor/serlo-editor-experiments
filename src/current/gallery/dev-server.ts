@@ -1,24 +1,16 @@
 import { watch } from "node:fs"
 import { basename } from "node:path"
 
-import { storyRegistryPlugin } from "./story-registry"
+import { buildGallery } from "./build-gallery"
 
 let assets = new Map<string, Blob>()
 let version = 0
 
 async function build() {
-  const result = await Bun.build({
-    entrypoints: ["./gallery/index.html"],
-    target: "browser",
-    outdir: "./dist/gallery",
-    plugins: [storyRegistryPlugin],
-  })
-  if (!result.success) {
-    for (const log of result.logs) console.error(log)
-    return
-  }
+  const paths = await buildGallery()
+  if (!paths) return
 
-  assets = new Map(result.outputs.map((output) => [`/${basename(output.path)}`, output]))
+  assets = new Map(paths.map((path) => [`/${basename(path)}`, Bun.file(path)]))
   version++
   console.log(`Gallery built (version ${version})`)
 }

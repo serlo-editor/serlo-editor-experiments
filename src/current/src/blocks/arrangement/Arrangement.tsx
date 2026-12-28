@@ -1,4 +1,4 @@
-import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
+import { Editor, EditorContext, EditorMode, useEditor, useEditorRevision } from "@editor/editor"
 import {
   BlockView,
   type BlockDefinition,
@@ -12,7 +12,6 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react"
 
@@ -101,7 +100,7 @@ function Preview<Root extends BlockDefinition>({ schema, snapshot }: PreviewProp
 }
 
 function PreviewContent({ editor }: { editor: Editor }) {
-  useSyncExternalStore(editor.subscribe, editor.getRevision)
+  useEditorRevision(editor)
   return (
     <EditorContext.Provider value={editor}>
       <BlockView value={editor.content} />

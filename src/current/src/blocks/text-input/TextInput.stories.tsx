@@ -18,7 +18,7 @@ const element = {
     ],
   },
   answers: ["San José", "San Jose", ""],
-  exactText: false,
+  comparison: "number",
 } satisfies SnapshotOf<typeof TextInput>
 
 const content = SingleElement.createSnapshot({
