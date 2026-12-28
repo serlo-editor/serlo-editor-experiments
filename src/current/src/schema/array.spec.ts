@@ -15,6 +15,18 @@ describeWithStores("array schemas", (getStore) => {
     expect(root.map((child, index) => `${index}: ${child.get()}`)).toEqual(["0: Ada", "1: Grace"])
   })
 
+  test("binds a subclass", () => {
+    class Names extends array(string()) {
+      override snapshot() {
+        return super.snapshot().toReversed()
+      }
+    }
+
+    const root = openRoot(getStore(), Names, ["Ada", "Grace"])
+
+    expect(root.snapshot()).toEqual(["Grace", "Ada"])
+  })
+
   test("inserts a child at the requested index", () => {
     const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
 

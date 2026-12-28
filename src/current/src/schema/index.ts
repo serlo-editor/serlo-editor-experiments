@@ -1,5 +1,6 @@
 export { boolean, count, identifier, literal, string } from "./primitives.ts"
 export { array } from "./array.ts"
+export { mapSnapshot } from "./combinators.ts"
 export { object } from "./object.ts"
 export { record } from "./record.ts"
 export { richText } from "./rich-text.ts"
