@@ -12,9 +12,11 @@ describeWithStores("worksheet items", (getStore) => {
     const text = RichTextBlock.defaultValue()
     const choice = MultipleChoice.defaultValue()
     const items = openRoot(getStore(), worksheetItems, [text, choice])
+    const [boundText] = items.orderedChildren()
 
     items.move(text.id, 1)
 
+    expect(boundText?.snapshot()).toEqual(text)
     expect(items.snapshot()).toEqual([choice, text])
   })
 
@@ -25,9 +27,10 @@ describeWithStores("worksheet items", (getStore) => {
     const items = openRoot(getStore(), worksheetItems, [text, choice])
     items.move(choice.id, -1)
 
-    items.insert(text.id, inserted)
-    items.remove(choice.id)
+    items.insertBefore(text.id, inserted)
+    items.removeById(choice.id)
 
+    expect(items.orderedChildren().map((child) => child.id)).toEqual([inserted.id, text.id])
     expect(items.snapshot()).toEqual([inserted, text])
   })
 })

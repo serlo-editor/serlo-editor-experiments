@@ -33,7 +33,7 @@ export const Worksheet = block({
   type: "worksheet",
   fields: { policy: arrangementPolicy, items: worksheetItems },
   render: function WorksheetView({ value }): ReactNode {
-    const children = value.items.children()
+    const children = value.items.orderedChildren()
     return (
       <div className={styles.worksheet}>
         <Arrangement
@@ -59,7 +59,7 @@ function Authoring({
   const [focusId, setFocusId] = useState<string>()
 
   function insert(beforeId: string | undefined, item: ElementSnapshot) {
-    items.insert(beforeId, item)
+    items.insertBefore(beforeId, item)
     setFocusId(item.id)
   }
 
@@ -79,7 +79,7 @@ function Authoring({
             moveUp={index > 0 ? () => items.move(item.id, -1) : undefined}
             moveDown={index < children.length - 1 ? () => items.move(item.id, 1) : undefined}
             duplicate={() => insert(children[index + 1]?.id, duplicateItem(item))}
-            remove={() => items.remove(item.id)}
+            remove={() => items.removeById(item.id)}
           />
         </Fragment>
       ))}

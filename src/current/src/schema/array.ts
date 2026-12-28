@@ -1,28 +1,18 @@
 import type { DocumentStore, Ref } from "@editor/store/index.ts"
 
-import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
+import type { AnySchema, SnapshotOf, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
-
-interface StoredArray<ChildSchema extends AnySchema> extends StoredValue<
-  readonly SnapshotOf<ChildSchema>[]
-> {
-  readonly length: number
-  children(): StoredValueOf<ChildSchema>[]
-  map<Result>(callback: (child: StoredValueOf<ChildSchema>, index: number) => Result): Result[]
-  remove(index: number): void
-  insert(index: number, value: SnapshotOf<ChildSchema>): void
-}
 
 export function array<ChildSchema extends AnySchema>(
   childSchema: ChildSchema,
   { defaultLength = 1 }: { defaultLength?: number } = {},
-): Schema<readonly SnapshotOf<ChildSchema>[], StoredArray<ChildSchema>> {
+) {
   if (!Number.isSafeInteger(defaultLength) || defaultLength < 0) {
     throw new RangeError("Expected a non-negative integer array default length.")
   }
 
   return class {
-    static defaultValue() {
+    static defaultValue(): readonly SnapshotOf<ChildSchema>[] {
       return Array.from({ length: defaultLength }, () => childSchema.defaultValue())
     }
 
@@ -36,14 +26,14 @@ export function array<ChildSchema extends AnySchema>(
     }
 
     constructor(
-      private store: DocumentStore,
+      protected store: DocumentStore,
       private ref: Ref,
     ) {}
 
     children() {
       return this.store.array
         .get(this.ref)
-        .map((childRef) => childSchema.bind(this.store, childRef))
+        .map<StoredValueOf<ChildSchema>>((childRef) => childSchema.bind(this.store, childRef))
     }
 
     get length() {
@@ -66,7 +56,7 @@ export function array<ChildSchema extends AnySchema>(
     }
 
     snapshot() {
-      return this.children().map((child) => toSnapshot(child))
+      return this.children().map<SnapshotOf<ChildSchema>>(toSnapshot)
     }
   }
 }

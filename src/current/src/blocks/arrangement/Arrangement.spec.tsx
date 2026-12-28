@@ -23,7 +23,7 @@ test("adding the first exercise reveals the saved practice policy", () => {
   using page = mountEditorView(editor)
   expect(page.host.querySelector("select")).toBeNull()
 
-  flushSync(() => editor.content.items.insert(undefined, MultipleChoice.defaultValue()))
+  flushSync(() => editor.content.items.insertBefore(undefined, MultipleChoice.defaultValue()))
 
   expect(page.control<HTMLSelectElement>("select").value).toBe("limited")
   expect(page.control<HTMLInputElement>('input[type="number"]').value).toBe("3")
