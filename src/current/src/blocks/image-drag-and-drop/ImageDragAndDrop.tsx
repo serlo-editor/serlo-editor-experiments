@@ -8,12 +8,13 @@ import {
   record,
   richText,
   string,
+  type SnapshotOf,
   type StoredValueOf,
 } from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useRef, useState, type DragEvent, type PointerEvent } from "react"
 
-import { idSchema } from "../common/definitions.ts"
+import { chipSchema, idSchema, type Chip } from "../common/definitions.ts"
 import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
   ExerciseComment,
@@ -25,7 +26,6 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./ImageDragAndDrop.module.css"
 
-const chipSchema = object({ id: idSchema, text: string() })
 const zoneSchema = object({
   id: idSchema,
   title: string(),
@@ -38,16 +38,7 @@ const zoneSchema = object({
 const zonesSchema = array(zoneSchema, { defaultLength: 0 })
 const distractorsSchema = array(chipSchema, { defaultLength: 0 })
 const taskSchema = richText({ definition: proseRichTextDefinition })
-type Zone = {
-  id: string
-  title: string
-  x: number
-  y: number
-  width: number
-  height: number
-  answers: readonly Chip[]
-}
-type Chip = { id: string; text: string }
+type Zone = SnapshotOf<typeof zoneSchema>
 type Placements = Readonly<Record<string, string>>
 type Result = "Richtig" | "Falsch" | "Fehlt"
 type Evaluation = { correct: boolean; results: ReadonlyMap<string, Result> }

@@ -227,10 +227,10 @@ function ElementPicker({ onSelect }: { onSelect(item: ElementSnapshot): void }) 
 
 function duplicateItem(item: StoredElement): ElementSnapshot {
   const snapshot = item.snapshot()
-  if (snapshot.type === "text") return RichTextBlock.createSnapshot({ content: snapshot.content })
+  if (snapshot.type === "text") return copyWithFreshId(snapshot)
   if (snapshot.type === "interactive-video") {
-    return InteractiveVideo.createSnapshot({
-      src: snapshot.src,
+    return copyWithFreshId({
+      ...snapshot,
       marks: snapshot.marks.map((mark) => ({ ...mark, child: duplicateLeaf(mark.child) })),
     })
   }
@@ -240,35 +240,30 @@ function duplicateItem(item: StoredElement): ElementSnapshot {
 function duplicateLeaf(
   snapshot: SnapshotOf<typeof exerciseBlockSchema>,
 ): SnapshotOf<typeof exerciseBlockSchema> {
-  if (snapshot.type === "fill-in-the-blank") {
-    return FillInTheBlank.createSnapshot({ content: duplicateGapText(snapshot.content) })
+  switch (snapshot.type) {
+    case "fill-in-the-blank":
+      return copyWithFreshId({ ...snapshot, content: duplicateGapText(snapshot.content) })
+    case "drag-and-drop-blanks":
+      return copyWithFreshId({
+        ...snapshot,
+        content: duplicateGapText(snapshot.content),
+        distractors: snapshot.distractors.map(copyWithFreshId),
+      })
+    case "image-drag-and-drop":
+      return copyWithFreshId({
+        ...snapshot,
+        zones: snapshot.zones.map((zone) =>
+          copyWithFreshId({ ...zone, answers: zone.answers.map(copyWithFreshId) }),
+        ),
+        distractors: snapshot.distractors.map(copyWithFreshId),
+      })
+    case "text-input":
+      return copyWithFreshId(snapshot)
+    case "free-text":
+      return copyWithFreshId(snapshot)
+    case "single-choice":
+      return copyWithFreshId({ ...snapshot, options: snapshot.options.map(copyWithFreshId) })
+    case "multiple-choice":
+      return copyWithFreshId({ ...snapshot, options: snapshot.options.map(copyWithFreshId) })
   }
-  if (snapshot.type === "drag-and-drop-blanks") {
-    return DragAndDropBlanks.createSnapshot({
-      content: duplicateGapText(snapshot.content),
-      distractors: snapshot.distractors.map(copyWithFreshId),
-    })
-  }
-  if (snapshot.type === "image-drag-and-drop") {
-    return ImageDragAndDrop.createSnapshot({
-      task: snapshot.task,
-      image: snapshot.image,
-      zonesVisible: snapshot.zonesVisible,
-      zones: snapshot.zones.map((zone) =>
-        copyWithFreshId({ ...zone, answers: zone.answers.map(copyWithFreshId) }),
-      ),
-      distractors: snapshot.distractors.map(copyWithFreshId),
-    })
-  }
-  if (snapshot.type === "text-input") {
-    return TextInput.createSnapshot({ task: snapshot.task, answers: snapshot.answers })
-  }
-  if (snapshot.type === "free-text") {
-    return FreeText.createSnapshot({ task: snapshot.task, minLength: snapshot.minLength })
-  }
-  const choice = snapshot.type === "single-choice" ? SingleChoice : MultipleChoice
-  return choice.createSnapshot({
-    task: snapshot.task,
-    options: snapshot.options.map(copyWithFreshId),
-  })
 }

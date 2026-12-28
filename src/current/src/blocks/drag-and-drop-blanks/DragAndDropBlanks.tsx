@@ -1,10 +1,10 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
-import { array, exercise, object, record, string, type StoredValueOf } from "@editor/schema"
+import { array, exercise, record, string, type StoredValueOf } from "@editor/schema"
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useMemo, useState, type DragEvent } from "react"
 
-import { idSchema } from "../common/definitions.ts"
+import { chipSchema, type Chip } from "../common/definitions.ts"
 import {
   ExerciseComment,
   exerciseComment,
@@ -16,9 +16,7 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./DragAndDropBlanks.module.css"
 
-const distractor = object({ id: idSchema, text: string() })
-const distractorsSchema = array(distractor, { defaultLength: 0 })
-type Chip = { id: string; text: string }
+const distractorsSchema = array(chipSchema, { defaultLength: 0 })
 type Placements = Readonly<Record<string, string>>
 type Gap = { id: string; solution: string }
 type GapResult = "Richtig" | "Falsch" | "Fehlt"
@@ -137,7 +135,7 @@ function Authoring({
     const text = draft.trim()
     if (!text) return
     if (!distractors.map((item) => item.text.get()).includes(text))
-      distractors.insert(distractors.length, { ...distractor.defaultValue(), text })
+      distractors.insert(distractors.length, { ...chipSchema.defaultValue(), text })
     setDraft("")
   }
 
