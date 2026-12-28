@@ -89,6 +89,37 @@ testStory(story, "authors can insert, edit and remove a link", async (view) => {
 })
 
 testStory(
+  story,
+  "authors can format inline code and choose a code block's language",
+  async (view) => {
+    const tool = (label: string) => `${toolbar} [aria-label="${label}"]`
+    const language = `${editor} [aria-label="Programmiersprache"]`
+
+    await view.click(editor)
+    await clickInView(view, tool("Inline-Code"))
+    await view.type("let")
+    await waitForText(view, `${preview} p code`, "let")
+    await expectNoElement(view, language)
+
+    await clickInView(view, tool("Inline-Code"))
+    await view.press("Enter")
+    await clickInView(view, tool("Code-Block"))
+    await view.type("return 1")
+    await waitForText(view, `${preview} pre`, "return 1")
+    await expectNoElement(view, `${preview} pre span`)
+
+    // Native select popups are not part of the page, so set the value directly.
+    await view.evaluate(`(() => {
+    const select = document.querySelector(${JSON.stringify(language)})
+    select.value = "python"
+    select.dispatchEvent(new Event("change", { bubbles: true }))
+  })()`)
+    await waitForText(view, `${editor} pre .hljs-keyword`, "return")
+    await waitForText(view, `${preview} pre .hljs-keyword`, "return")
+  },
+)
+
+testStory(
   `${stories}/AllBlocks`,
   "learners open spoilers and see typeset content",
   async (view) => {

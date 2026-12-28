@@ -43,6 +43,64 @@
     border-radius: 0.5rem;
   }
 
+  :not(pre) > code {
+    padding: 0.1em 0.3em;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.85em;
+    background: #f5f5f5;
+    border-radius: 0.25rem;
+  }
+
+  .code-block {
+    position: relative;
+  }
+
+  /* room for the language picker, which is not part of the code */
+  .code-block pre {
+    padding-right: 8rem;
+  }
+
+  .code-block__language {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+
+  .hljs-comment {
+    color: #59636e;
+  }
+
+  .hljs-keyword,
+  .hljs-type {
+    color: #cf222e;
+  }
+
+  .hljs-string,
+  .hljs-regexp {
+    color: #0a3069;
+  }
+
+  .hljs-number,
+  .hljs-literal,
+  .hljs-built_in,
+  .hljs-attr,
+  .hljs-meta {
+    color: #0550ae;
+  }
+
+  .hljs-title {
+    color: #6639ba;
+  }
+
+  .hljs-name {
+    color: #116329;
+  }
+
+  /* code inside template strings */
+  .hljs-subst {
+    color: inherit;
+  }
+
   .math-node,
   .equation-chain-node {
     position: relative;
@@ -431,7 +489,8 @@
     height: 1rem;
   }
 
-  .box__picker select {
+  .box__picker select,
+  .code-block__language {
     padding: 0.1rem 0.3rem;
     font-size: 0.75rem;
     color: #525252;

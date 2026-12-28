@@ -7,6 +7,7 @@ import { defineRichTextExtension, richTextDefinition } from "./definition.ts"
 test.each([
   { name: "bold", marks: { bold: true }, mark: { type: "bold" } },
   { name: "italic", marks: { italic: true }, mark: { type: "italic" } },
+  { name: "code", marks: { code: true }, mark: { type: "code" } },
   {
     name: "link",
     marks: { link: true },

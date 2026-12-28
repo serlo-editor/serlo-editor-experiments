@@ -6,7 +6,7 @@ import {
   union,
 } from "prosekit/core"
 import { defineBold } from "prosekit/extensions/bold"
-import { defineCodeBlock } from "prosekit/extensions/code-block"
+import { defineCode } from "prosekit/extensions/code"
 import { defineHeading } from "prosekit/extensions/heading"
 import { defineItalic } from "prosekit/extensions/italic"
 import { defineLink } from "prosekit/extensions/link"
@@ -15,6 +15,7 @@ import { defineParagraph } from "prosekit/extensions/paragraph"
 import { defineTable } from "prosekit/extensions/table"
 import { defineText } from "prosekit/extensions/text"
 
+import { defineCodeBlock } from "./code-block.ts"
 import { defineEquationChain } from "./equation-chain.ts"
 import { defineGap } from "./gaps.ts"
 import { defineMath } from "./math.ts"
@@ -24,6 +25,7 @@ import { defineBox, defineSpoiler } from "./titled-block.ts"
 interface Marks {
   readonly bold?: boolean
   readonly italic?: boolean
+  readonly code?: boolean
   readonly link?: boolean
   readonly gap?: boolean
 }
@@ -93,6 +95,7 @@ export function defineRichTextExtension(definition: RichTextDefinition): Extensi
   const marks = definition.config.marks
   if (marks?.bold) extensions.push(defineBold())
   if (marks?.italic) extensions.push(defineItalic())
+  if (marks?.code) extensions.push(defineCode())
   if (marks?.link) extensions.push(defineLink())
   if (marks?.gap) extensions.push(defineGap())
 

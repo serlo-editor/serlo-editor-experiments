@@ -16,6 +16,7 @@ import {
   type LucideIcon,
   Shapes,
   Sigma,
+  SquareCode,
   SquareChartGantt,
   Table,
   TextCursorInput,
@@ -47,6 +48,7 @@ export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
       <div className={styles.toolGroup}>
         {tool("Fett", Bold, marks.bold, commands.toggleBold)}
         {tool("Kursiv", Italic, marks.italic, commands.toggleItalic)}
+        {tool("Inline-Code", Code, marks.code, commands.toggleCode)}
         {marks.link && (
           <ToolButton
             label="Link"
@@ -72,7 +74,7 @@ export function Toolbar({ onEditLink }: { onEditLink: () => void }) {
         {tool("Box", SquareChartGantt, nodes.box, commands.toggleBox)}
       </div>
       <div className={styles.toolGroup}>
-        {tool("Code-Block", Code, nodes.codeBlock, commands.toggleCodeBlock)}
+        {tool("Code-Block", SquareCode, nodes.codeBlock, commands.toggleCodeBlock)}
         {tool("Formel", Sigma, nodes.math, commands.toggleMath)}
         {insertTool("Termumformung", Equal, commands.insertEquationChain)}
         {insertTool("Bild", Image, commands.insertImageCard)}

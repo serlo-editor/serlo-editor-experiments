@@ -3,7 +3,7 @@ import { copyGaps } from "@editor/rich-text/gaps"
 import { richText } from "@editor/schema"
 
 export const proseRichTextDefinition = richTextDefinition.block({
-  marks: { bold: true, italic: true, link: true },
+  marks: { bold: true, italic: true, code: true, link: true },
   blocks: {
     paragraph: true,
     heading: true,
