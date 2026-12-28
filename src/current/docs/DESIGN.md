@@ -58,13 +58,13 @@ Order exercises as follows: outlined muted type pill (0.75rem, bold) with contex
 
 Use the demo’s self-check flow only for activities that call for it. For graded or reviewer-led work, follow the [activity’s permissions](#review-and-submission) instead.
 
-| State                 | Response and next action                                                                                                         |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Unanswered            | Neutral bar, **Überprüfen** disabled. Explain additional requirements near the input.                                            |
-| Answering             | Editable, no correctness cues. Enable the action once eligible.                                                                  |
-| Correct               | Lock the response. Replace the action with confirmation, e.g. **Genau richtig!**                                                 |
-| Incorrect             | Keep the attempt visible and locked. Show encouraging feedback and **Nochmal probieren**. Retry clears the attempt and feedback. |
-| Submitted, not graded | For free text use **Abschicken**. Acknowledge receipt, e.g. **Danke für deine Antwort!** Never claim correctness.                |
+| State                 | Response and next action                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unanswered            | Neutral bar, **Überprüfen** disabled. Explain additional requirements near the input.                                                                                                             |
+| Answering             | Editable, no correctness cues. Enable the action once eligible.                                                                                                                                   |
+| Correct               | Lock the response. Replace the action with confirmation, e.g. **Genau richtig!**                                                                                                                  |
+| Incorrect             | Keep the attempt visible and locked. Show encouraging feedback and **Nochmal probieren**. Retry clears the attempt and feedback.                                                                  |
+| Submitted, not graded | For free text use **Abschicken**. Hide the bar until the answer is long enough, then slide it in from the bottom. Acknowledge receipt, e.g. **Danke für deine Antwort!** Never claim correctness. |
 
 **Single-choice example:** For “Wie viel ist 2 + 3?”, the teacher marks `5` **Richtig**. The learner selects `4`. It stays lavender until checked, then turns peach with an incorrect indicator. `5` stays neutral. Retry restores two unselected rows and a disabled check action. Neither checking nor retrying changes the solution.
 

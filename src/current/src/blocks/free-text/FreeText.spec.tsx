@@ -74,16 +74,16 @@ test("draft is not submitted, and local receipt persists without an attempt or g
   })
   using page = mount(editor)
   const id = content.element.id
-  const button = page.host.querySelector<HTMLButtonElement>("section button")!
-  expect(button.disabled).toBe(true)
+  const button = () => page.host.querySelector<HTMLButtonElement>("section button")
+  expect(button()).toBeNull()
 
   flushSync(() =>
     editor.answers.set(id, { type: "free-text", value: "  abcd  ", submitted: false }),
   )
-  expect(button.disabled).toBe(false)
+  expect(button()).not.toBeNull()
   expect(page.host.textContent).not.toContain("Danke für deine Antwort!")
 
-  flushSync(() => button.click())
+  flushSync(() => button()!.click())
   expect(editor.answers.get(id)?.snapshot()).toEqual({
     type: "free-text",
     value: "  abcd  ",

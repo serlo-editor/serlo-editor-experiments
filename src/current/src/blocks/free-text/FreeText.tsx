@@ -164,14 +164,14 @@ function Learner({
       <p id={countId} className={styles.counter} aria-live="polite">
         {missing > 0 ? `Noch ${missing} Zeichen` : `${length} Zeichen`}
       </p>
-      {answering && (submitted || onSubmit) && (
+      {answering && (submitted || canSubmit) && (
         <div className={styles.action} data-submitted={submitted || undefined}>
           {submitted ? (
             <p role="status" className={styles.receipt}>
               🥳 Danke für deine Antwort!
             </p>
           ) : (
-            <button type="button" disabled={!canSubmit} onClick={() => canSubmit && onSubmit?.()}>
+            <button type="button" onClick={onSubmit}>
               <CheckCheck aria-hidden="true" size={20} />
               Abschicken
             </button>
