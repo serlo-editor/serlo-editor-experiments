@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { richTextDefinition, type RichTextJSON } from "@editor/rich-text"
 import { describeWithStores } from "@editor/test-utils"
@@ -7,15 +7,22 @@ import { array, openRoot, richText } from "./index.ts"
 
 const inline = richText({ definition: richTextDefinition.inline() })
 
-test("empty rich text starts with an inline block or paragraph according to its mode", () => {
-  const block = richText({ definition: richTextDefinition.block({ blocks: { paragraph: true } }) })
+describe("richText().defaultValue()", () => {
+  test("starts inline content with an inline block", () => {
+    expect(inline.defaultValue()).toEqual({ type: "doc", content: [{ type: "inlineBlock" }] })
+  })
 
-  expect(inline.defaultValue()).toEqual({ type: "doc", content: [{ type: "inlineBlock" }] })
-  expect(block.defaultValue()).toEqual({ type: "doc", content: [{ type: "paragraph" }] })
+  test("starts block content with a paragraph", () => {
+    const block = richText({
+      definition: richTextDefinition.block({ blocks: { paragraph: true } }),
+    })
+
+    expect(block.defaultValue()).toEqual({ type: "doc", content: [{ type: "paragraph" }] })
+  })
 })
 
 describeWithStores("rich-text schemas", (getStore) => {
-  test("copying a snapshot preserves content but gives the copy a new editor ID", () => {
+  test("copying a snapshot preserves its content", () => {
     const content: RichTextJSON = {
       type: "doc",
       content: [{ type: "inlineBlock", content: [{ type: "text", text: "Hello" }] }],
@@ -25,8 +32,16 @@ describeWithStores("rich-text schemas", (getStore) => {
 
     root.insert(1, first.snapshot())
 
-    expect(root.children()[1]!.id).not.toBe(first.id)
     expect(root.snapshot()).toEqual([content, content])
+  })
+
+  test("copying a snapshot gives the copy a new editor ID", () => {
+    const root = openRoot(getStore(), array(inline), [inline.defaultValue()])
+    const first = root.children()[0]!
+
+    root.insert(1, first.snapshot())
+
+    expect(root.children()[1]!.id).not.toBe(first.id)
   })
 
   test.each([

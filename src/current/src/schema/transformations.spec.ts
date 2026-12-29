@@ -48,13 +48,25 @@ describe("mapSnapshot()", () => {
   })
 })
 
-test("assignSchemaProperties() adds and overwrites properties on the original schema", () => {
-  const schema = { name: "old", defaultValue: () => "Ada" }
+describe("assignSchemaProperties()", () => {
+  test("returns the original schema with added properties", () => {
+    const schema = { name: "old" }
 
-  const result = assignSchemaProperties(schema, { name: "new", label: "Name" })
+    const result = assignSchemaProperties(schema, { label: "Name" })
 
-  expect(schema === result).toBe(true)
-  expect(result.name).toBe("new")
-  expect(result.label).toBe("Name")
-  expect(result.defaultValue()).toBe("Ada")
+    expect(result === schema).toBe(true)
+    expect(result.label).toBe("Name")
+  })
+
+  test("overwrites existing properties", () => {
+    const schema = { name: "old" }
+
+    expect(assignSchemaProperties(schema, { name: "new" }).name).toBe("new")
+  })
+
+  test("preserves properties not being assigned", () => {
+    const schema = { defaultValue: () => "Ada" }
+
+    expect(assignSchemaProperties(schema, { label: "Name" }).defaultValue()).toBe("Ada")
+  })
 })

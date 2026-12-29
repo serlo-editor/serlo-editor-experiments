@@ -6,13 +6,13 @@ import { boolean, count, identifier, literal, openRoot, string } from "./index.t
 
 describe("string()", () => {
   describeWithStores("documents", (getStore) => {
-    test("read the initial value", () => {
+    test("reads the initial value", () => {
       const root = openRoot(getStore(), string(), "Ada")
 
       expect(root.get()).toBe("Ada")
     })
 
-    test("snapshot the edited value", () => {
+    test("snapshots the edited value", () => {
       const root = openRoot(getStore(), string(), "Ada")
 
       root.set("Grace")
@@ -43,13 +43,13 @@ describe("string()", () => {
 
 describe("boolean()", () => {
   describeWithStores("documents", (getStore) => {
-    test("read the initial value", () => {
+    test("reads the initial value", () => {
       const root = openRoot(getStore(), boolean(), false)
 
       expect(root.get()).toBe(false)
     })
 
-    test("snapshot the edited value", () => {
+    test("snapshots the edited value", () => {
       const root = openRoot(getStore(), boolean(), false)
 
       root.set(true)
@@ -65,12 +65,19 @@ describe("boolean()", () => {
 
 describe("count()", () => {
   describeWithStores("documents", (getStore) => {
-    test.each([0, 1, Number.MAX_SAFE_INTEGER])("round-trip %s", (value) => {
+    test.each([0, 1, Number.MAX_SAFE_INTEGER])("reads the written value %s", (value) => {
       const root = openRoot(getStore(), count(), value === 0 ? 1 : 0)
 
       root.set(value)
 
       expect(root.get()).toBe(value)
+    })
+
+    test.each([0, 1, Number.MAX_SAFE_INTEGER])("snapshots the written value %s", (value) => {
+      const root = openRoot(getStore(), count(), value === 0 ? 1 : 0)
+
+      root.set(value)
+
       expect(root.snapshot()).toBe(value)
     })
 
@@ -132,11 +139,14 @@ describe("identifier()", () => {
     })
   })
 
-  test("defaults are fresh, non-empty IDs", () => {
+  test(".defaultValue() returns a non-empty ID", () => {
+    expect(identifier().defaultValue()).not.toBe("")
+  })
+
+  test(".defaultValue() returns a fresh ID on each request", () => {
     const schema = identifier()
     const first = schema.defaultValue()
 
-    expect(first).not.toBe("")
     expect(schema.defaultValue()).not.toBe(first)
   })
 })

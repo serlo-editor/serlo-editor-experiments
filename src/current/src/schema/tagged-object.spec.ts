@@ -17,24 +17,29 @@ describeWithStores("tagged objects", (getStore) => {
     value = openRoot(getStore(), choice, { type: "choice", response: "First" })
   })
 
-  test("reads the discriminator and snapshots edits to fields", () => {
+  test("exposes the discriminator", () => {
     expect(value.type).toBe("choice")
+  })
 
+  test("snapshots edits to fields", () => {
     value.response.set("Updated")
 
     expect(value.snapshot()).toEqual({ type: "choice", response: "Updated" })
   })
 
-  test("recognizes matching discriminators and rejects different ones", () => {
+  test(".is() recognizes a matching discriminator", () => {
     expect(choice.is(value)).toBe(true)
+  })
+
+  test(".is() rejects a different discriminator", () => {
     expect(toggle.is(value)).toBe(false)
   })
 })
 
-test("defaults include the fixed discriminator", () => {
+test("taggedObject().defaultValue() includes the fixed discriminator", () => {
   expect(choice.defaultValue()).toEqual({ type: "choice", response: "" })
 })
 
-test("rejects an empty discriminator", () => {
+test("taggedObject() rejects an empty discriminator", () => {
   expect(() => taggedObject({ type: "", fields: {} })).toThrow(TypeError)
 })

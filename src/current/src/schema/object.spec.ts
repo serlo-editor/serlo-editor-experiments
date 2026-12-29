@@ -1,21 +1,26 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, object, openRoot, string } from "./index.ts"
 
 describeWithStores("object schemas", (getStore) => {
-  test("reads typed fields and snapshots child edits", () => {
-    const initial = { name: "Ada", active: false, profile: { bio: "Hello" } }
+  test("reads typed fields", () => {
+    const root = openRoot(getStore(), object({ name: string(), active: boolean() }), {
+      name: "Ada",
+      active: false,
+    })
+
+    expect(root.name.get()).toBe("Ada")
+    expect(root.active.get()).toBe(false)
+  })
+
+  test("snapshots child edits", () => {
     const root = openRoot(
       getStore(),
       object({ name: string(), active: boolean(), profile: object({ bio: string() }) }),
-      initial,
+      { name: "Ada", active: false, profile: { bio: "Hello" } },
     )
-
-    expect(root.snapshot()).toEqual(initial)
-    expect(root.name.get()).toBe("Ada")
-    expect(root.active.get()).toBe(false)
 
     root.name.set("Grace")
     root.active.set(true)
@@ -24,7 +29,7 @@ describeWithStores("object schemas", (getStore) => {
     expect(root.snapshot()).toEqual({ name: "Grace", active: true, profile: { bio: "Updated" } })
   })
 
-  test("rejects fields removed from stored objects", () => {
+  test("rejects access to fields removed from stored objects", () => {
     const schema = object({ name: string() })
     const store = getStore()
     const ref = store.root.getOrCreate(() => schema.create(store, { name: "Ada" }))
@@ -33,6 +38,16 @@ describeWithStores("object schemas", (getStore) => {
     store.map.remove(ref, "name")
 
     expect(() => root.name).toThrow(TypeError)
+  })
+
+  test("rejects snapshots when fields are removed from stored objects", () => {
+    const schema = object({ name: string() })
+    const store = getStore()
+    const ref = store.root.getOrCreate(() => schema.create(store, { name: "Ada" }))
+    const root = schema.bind(store, ref)
+
+    store.map.remove(ref, "name")
+
     expect(() => root.snapshot()).toThrow(TypeError)
   })
 
@@ -54,12 +69,16 @@ describeWithStores("object schemas", (getStore) => {
   })
 })
 
-test("creates fresh defaults for nested fields", () => {
-  const schema = object({ enabled: boolean(), profile: object({ label: string() }) })
+describe("object().defaultValue()", () => {
+  test("defaults each field", () => {
+    const schema = object({ enabled: boolean(), profile: object({ label: string() }) })
 
-  const first = schema.defaultValue()
-  const second = schema.defaultValue()
+    expect(schema.defaultValue()).toEqual({ enabled: false, profile: { label: "" } })
+  })
 
-  expect(first).toEqual({ enabled: false, profile: { label: "" } })
-  expect(first.profile).not.toBe(second.profile)
+  test("creates fresh nested defaults", () => {
+    const schema = object({ profile: object({ label: string() }) })
+
+    expect(schema.defaultValue().profile).not.toBe(schema.defaultValue().profile)
+  })
 })

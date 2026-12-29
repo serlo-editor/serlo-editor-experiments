@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { describeWithStores } from "@editor/test-utils"
 
@@ -8,16 +8,18 @@ const choice = taggedObject({ type: "choice", fields: { response: string() } })
 const toggle = taggedObject({ type: "toggle", fields: { enabled: boolean() } })
 const schema = discriminatedUnion([choice, toggle])
 
-test("unions default to the first declared member", () => {
-  expect(schema.defaultValue()).toEqual({ type: "choice", response: "" })
-  expect(discriminatedUnion([toggle, choice]).defaultValue()).toEqual({
-    type: "toggle",
-    enabled: false,
+describe("discriminatedUnion()", () => {
+  test("defaults to the first declared member", () => {
+    expect(schema.defaultValue()).toEqual({ type: "choice", response: "" })
+    expect(discriminatedUnion([toggle, choice]).defaultValue()).toEqual({
+      type: "toggle",
+      enabled: false,
+    })
   })
-})
 
-test("rejects duplicate member types", () => {
-  expect(() => discriminatedUnion([choice, choice])).toThrow(TypeError)
+  test("rejects duplicate member types", () => {
+    expect(() => discriminatedUnion([choice, choice])).toThrow(TypeError)
+  })
 })
 
 describeWithStores("discriminated unions", (getStore) => {

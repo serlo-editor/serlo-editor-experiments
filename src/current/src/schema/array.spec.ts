@@ -25,7 +25,6 @@ describeWithStores("array schemas", (getStore) => {
 
     root.insert(1, "Lin")
 
-    expect(root.length).toBe(3)
     expect(root.snapshot()).toEqual(["Ada", "Lin", "Grace"])
   })
 
@@ -34,8 +33,17 @@ describeWithStores("array schemas", (getStore) => {
 
     root.remove(0)
 
-    expect(root.length).toBe(1)
     expect(root.snapshot()).toEqual(["Grace"])
+  })
+
+  test(".length reflects inserted and removed children", () => {
+    const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])
+
+    expect(root.length).toBe(2)
+    root.insert(1, "Lin")
+    expect(root.length).toBe(3)
+    root.remove(0)
+    expect(root.length).toBe(2)
   })
 
   test(".snapshot() uses the array subclass override when opened as a root", () => {
@@ -52,8 +60,11 @@ describeWithStores("array schemas", (getStore) => {
 })
 
 describe(".defaultValue()", () => {
-  test("returns one child by default and none when defaultLength is zero", () => {
+  test("returns one child by default", () => {
     expect(array(string()).defaultValue()).toEqual([""])
+  })
+
+  test("returns no children when defaultLength is zero", () => {
     expect(array(string(), { defaultLength: 0 }).defaultValue()).toEqual([])
   })
 
