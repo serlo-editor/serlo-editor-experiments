@@ -4,52 +4,103 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
 
-describeWithStores("primitive schemas", (getStore) => {
-  test("reads and edits string documents", () => {
-    const root = openRoot(getStore(), string(), "Ada")
+describe("string()", () => {
+  describeWithStores("documents", (getStore) => {
+    test("reads the initial value", () => {
+      const root = openRoot(getStore(), string(), "Ada")
 
-    expect(root.get()).toBe("Ada")
-
-    root.set("Grace")
-
-    expect(root.snapshot()).toBe("Grace")
-  })
-
-  test("reads and edits boolean documents", () => {
-    const root = openRoot(getStore(), boolean(), false)
-
-    expect(root.get()).toBe(false)
-
-    root.set(true)
-
-    expect(root.snapshot()).toBe(true)
-  })
-
-  test("counts round-trip zero and positive safe integers", () => {
-    const root = openRoot(getStore(), count(), 0)
-
-    expect(root.get()).toBe(0)
-    root.set(1)
-    expect(root.snapshot()).toBe(1)
-    root.set(Number.MAX_SAFE_INTEGER)
-    expect(root.get()).toBe(Number.MAX_SAFE_INTEGER)
-    root.set(0)
-    expect(root.snapshot()).toBe(0)
-  })
-
-  for (const invalid of [-1, 0.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-    test(`rejects invalid count ${invalid} on creation and writes`, () => {
-      const store = getStore()
-      expect(() => count().create(store, invalid)).toThrow(TypeError)
-
-      const root = openRoot(store, count(), 2)
-      expect(() => root.set(invalid)).toThrow(TypeError)
-      expect(root.get()).toBe(2)
+      expect(root.get()).toBe("Ada")
     })
-  }
+
+    test("snapshots the edited value", () => {
+      const root = openRoot(getStore(), string(), "Ada")
+
+      root.set("Grace")
+
+      expect(root.snapshot()).toBe("Grace")
+    })
+  })
+
+  describe(".defaultValue()", () => {
+    test("returns an empty string by default", () => {
+      expect(string().defaultValue()).toBe("")
+    })
+
+    test("returns a custom default", () => {
+      expect(string("Ada").defaultValue()).toBe("Ada")
+    })
+
+    test("computes a fresh default on each request", () => {
+      let next = 0
+      const schema = string(() => `option-${++next}`)
+
+      expect(next).toBe(0)
+      expect(schema.defaultValue()).toBe("option-1")
+      expect(schema.defaultValue()).toBe("option-2")
+    })
+  })
 })
 
-describe("literal", () => {
+describe("boolean()", () => {
+  describeWithStores("documents", (getStore) => {
+    test("reads the initial value", () => {
+      const root = openRoot(getStore(), boolean(), false)
+
+      expect(root.get()).toBe(false)
+    })
+
+    test("snapshots the edited value", () => {
+      const root = openRoot(getStore(), boolean(), false)
+
+      root.set(true)
+
+      expect(root.snapshot()).toBe(true)
+    })
+  })
+
+  test(".defaultValue() returns false", () => {
+    expect(boolean().defaultValue()).toBe(false)
+  })
+})
+
+describe("count()", () => {
+  describeWithStores("documents", (getStore) => {
+    test.each([0, 1, Number.MAX_SAFE_INTEGER])("reads the written value %s", (value) => {
+      const root = openRoot(getStore(), count(), value === 0 ? 1 : 0)
+
+      root.set(value)
+
+      expect(root.get()).toBe(value)
+    })
+
+    test.each([0, 1, Number.MAX_SAFE_INTEGER])("snapshots the written value %s", (value) => {
+      const root = openRoot(getStore(), count(), value === 0 ? 1 : 0)
+
+      root.set(value)
+
+      expect(root.snapshot()).toBe(value)
+    })
+
+    for (const invalid of [-1, 0.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      test(`reject invalid count ${invalid} on creation`, () => {
+        expect(() => count().create(getStore(), invalid)).toThrow(TypeError)
+      })
+
+      test(`reject invalid count ${invalid} on writes without changing the value`, () => {
+        const root = openRoot(getStore(), count(), 2)
+
+        expect(() => root.set(invalid)).toThrow(TypeError)
+        expect(root.get()).toBe(2)
+      })
+    }
+  })
+
+  test(".defaultValue() returns zero", () => {
+    expect(count().defaultValue()).toBe(0)
+  })
+})
+
+describe("literal()", () => {
   describeWithStores("binding", (getStore) => {
     test("binds a literal as its fixed value", () => {
       const schema = literal("choice")
@@ -70,46 +121,32 @@ describe("literal", () => {
   })
 })
 
-describe("identifier", () => {
+describe("identifier()", () => {
   describeWithStores("binding", (getStore) => {
     test("binds a supplied ID as a plain string", () => {
       expect(openRoot(getStore(), identifier(), "saved-id")).toBe("saved-id")
     })
 
-    test("rejects an empty ID on creation and binding", () => {
+    test("rejects an empty ID on creation", () => {
+      expect(() => identifier().create(getStore(), "")).toThrow(TypeError)
+    })
+
+    test("rejects an empty ID on binding", () => {
       const store = getStore()
-      const schema = identifier()
       const ref = store.root.getOrCreate(() => store.cell.create(""))
 
-      expect(() => schema.create(store, "")).toThrow(TypeError)
-      expect(() => schema.bind(store, ref)).toThrow(TypeError)
+      expect(() => identifier().bind(store, ref)).toThrow(TypeError)
     })
   })
 
-  test("defaults are fresh, non-empty IDs", () => {
+  test(".defaultValue() returns a non-empty ID", () => {
+    expect(identifier().defaultValue()).not.toBe("")
+  })
+
+  test(".defaultValue() returns a fresh ID on each request", () => {
     const schema = identifier()
     const first = schema.defaultValue()
 
-    expect(first).not.toBe("")
     expect(schema.defaultValue()).not.toBe(first)
   })
-})
-
-test("primitive defaults are an empty string and false", () => {
-  expect(string().defaultValue()).toBe("")
-  expect(boolean().defaultValue()).toBe(false)
-  expect(count().defaultValue()).toBe(0)
-})
-
-test("string accepts a custom default", () => {
-  expect(string("Ada").defaultValue()).toBe("Ada")
-})
-
-test("string computes a fresh default on each request", () => {
-  let next = 0
-  const schema = string(() => `option-${++next}`)
-
-  expect(next).toBe(0)
-  expect(schema.defaultValue()).toBe("option-1")
-  expect(schema.defaultValue()).toBe("option-2")
 })

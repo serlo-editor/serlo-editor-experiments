@@ -5,7 +5,7 @@ import { describeWithStores } from "@editor/test-utils"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 
-describeWithStores("document roots", (getStore) => {
+describeWithStores("openRoot()", (getStore) => {
   test("reopens existing content instead of replacing it with a new initial snapshot", () => {
     const store = getStore()
     const schema = string()
@@ -26,6 +26,14 @@ describeWithStores("document roots", (getStore) => {
     openRoot(store, schema, schema.defaultValue())
 
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  test("initializes a root in one revision", () => {
+    const store = getStore()
+    const schema = string()
+
+    openRoot(store, schema, schema.defaultValue())
+
     expect(store.getRevision()).toBe(1)
   })
 })

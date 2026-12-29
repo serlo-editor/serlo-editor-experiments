@@ -1,6 +1,6 @@
-import { withMetadata } from "./combinators.ts"
 import { object, type ObjectSnapshot, type ObjectFields, type StoredObject } from "./object.ts"
 import { literal } from "./primitives.ts"
+import { assignSchemaProperties } from "./transformations.ts"
 import type { Schema } from "./types.ts"
 
 type TaggedFields<Type extends string, Fields extends ObjectFields> = Fields & {
@@ -36,7 +36,7 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
 
   const schema = object<TaggedFields<Type, Fields>>({ ...fields, type: literal(type) })
 
-  return withMetadata(schema, {
+  return assignSchemaProperties(schema, {
     type,
     is(value: StoredTaggedObject): value is StoredTaggedObject<Type, Fields> {
       return value.type === type

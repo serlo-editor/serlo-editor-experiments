@@ -2,9 +2,9 @@ import { useEditor, EditorMode, type Editor } from "@editor/editor"
 import { createElement, type ReactNode } from "react"
 
 import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
-import { withMetadata } from "./combinators.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
+import { assignSchemaProperties } from "./transformations.ts"
 import type { SnapshotOf } from "./types.ts"
 
 type ExerciseRenderProps<
@@ -75,7 +75,7 @@ export function exercise<
   const feedbackSchema = taggedObject({ ...feedback, type: unit.type })
   const unitBlock = block({ ...unit, render: ExerciseView })
 
-  return withMetadata(unitBlock, {
+  return assignSchemaProperties(unitBlock, {
     answer: answerSchema,
     feedback: feedbackSchema,
     supportsEvaluation: prepareEvaluation !== undefined,
