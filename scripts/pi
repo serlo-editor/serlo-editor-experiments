@@ -1,3 +1,18 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-nono run --allow . --profile pi -- pi
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_dir="$(cd "$script_dir/.." && pwd)"
+temporary_dir="$(mktemp -d --suffix=pi)"
+
+cleanup() {
+  if [[ -n "${temporary_dir:-}" ]]; then
+    rm -rf "$temporary_dir"
+  fi
+}
+
+trap cleanup EXIT INT TERM HUP
+
+cd "$repo_dir"
+TMPDIR="$temporary_dir" nono run --allow . --allow "$temporary_dir" --profile pi -- pi
