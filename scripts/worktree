@@ -6,6 +6,15 @@ usage() {
   printf 'Usage: %s {add <name>|list|remove <name>|help}\n' "${0##*/}"
 }
 
+usage_error() {
+  usage >&2
+  exit 1
+}
+
+require_name() {
+  [[ $# -eq 1 && "$1" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || usage_error
+}
+
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 common_dir="$(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir)"
 repo_dir="$(dirname "$common_dir")"
@@ -13,32 +22,28 @@ worktrees_dir="${repo_dir}-worktrees"
 
 case "${1:-}" in
   help)
-    if [[ $# -ne 1 ]]; then usage >&2; exit 1; fi
+    [[ $# -eq 1 ]] || usage_error
     usage
     ;;
   list)
-    if [[ $# -ne 1 ]]; then usage >&2; exit 1; fi
+    [[ $# -eq 1 ]] || usage_error
     git -C "$repo_dir" worktree list
     ;;
-  add|remove)
-    if [[ $# -ne 2 || ! "$2" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
-      usage >&2
-      exit 1
+  add)
+    require_name "${@:2}"
+    checkout_dir="$repo_dir"
+    caller_common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    if [[ "$caller_common_dir" == "$common_dir" ]]; then
+      checkout_dir="$PWD"
     fi
-    if [[ "$1" == add ]]; then
-      checkout_dir="$repo_dir"
-      caller_common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-      if [[ "$caller_common_dir" == "$common_dir" ]]; then
-        checkout_dir="$PWD"
-      fi
-      mkdir -p "$worktrees_dir"
-      git -C "$checkout_dir" worktree add -b "$2" "$worktrees_dir/$2" HEAD
-    else
-      git -C "$repo_dir" worktree remove "$worktrees_dir/$2"
-    fi
+    mkdir -p "$worktrees_dir"
+    git -C "$checkout_dir" worktree add -b "$2" "$worktrees_dir/$2" HEAD
+    ;;
+  remove)
+    require_name "${@:2}"
+    git -C "$repo_dir" worktree remove "$worktrees_dir/$2"
     ;;
   *)
-    usage >&2
-    exit 1
+    usage_error
     ;;
 esac
