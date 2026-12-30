@@ -29,10 +29,6 @@ export function block<const Type extends string, Fields extends ObjectFields>({
     static readonly fields: Fields = fields
     static readonly render: BlockDefinition<Type, Fields>["render"] = render
 
-    static override is(value: StoredBlock<string, {}>): value is StoredBlock<Type, Fields> {
-      return super.is(value)
-    }
-
     static override defaultValue() {
       return structuredClone(super.defaultValue())
     }
@@ -78,8 +74,6 @@ export interface BlockDefinition<
 > extends Schema<BlockSnapshot<Type, Fields>, StoredBlock<Type, Fields>> {
   readonly type: Type
   readonly fields: Fields
-  /** Narrows values within a family whose tags uniquely identify their variants. */
-  is(value: StoredBlock<string, {}>): value is StoredBlock<Type, Fields>
   createSnapshot(fields: ObjectSnapshot<Fields>): BlockSnapshot<Type, Fields>
   render(props: { value: StoredBlock<Type, Fields>; review?: boolean | undefined }): ReactNode
 }

@@ -9,6 +9,7 @@ export { discriminatedUnion } from "./discriminated-union.ts"
 export { taggedObject } from "./tagged-object.ts"
 export { exercise } from "./exercise.tsx"
 export { BlockView } from "./block-view.ts"
+export { isBoundToSchema } from "./utils.ts"
 export type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 
 export type { TaggedObjectDefinition } from "./tagged-object.ts"

@@ -1,6 +1,13 @@
 import { isObject, type JSONValue } from "@editor/utils"
 
-import type { StoredValue } from "./types.ts"
+import type { AnySchema, StoredValue, StoredValueOf } from "./types.ts"
+
+export function isBoundToSchema<S extends AnySchema & (new (...args: never[]) => unknown)>(
+  schema: S,
+  value: unknown,
+): value is StoredValueOf<S> {
+  return value instanceof schema
+}
 
 export function toSnapshot<Snapshot extends JSONValue>(
   value: StoredValue<Snapshot> | Snapshot,

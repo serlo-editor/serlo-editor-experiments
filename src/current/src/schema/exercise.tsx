@@ -5,6 +5,7 @@ import { createElement, type ReactNode } from "react"
 import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
+import { isBoundToSchema } from "./utils.ts"
 
 export function exercise<
   const UnitType extends string,
@@ -108,7 +109,7 @@ export function exercise<
 
   function readAnswer(answers: Editor["answers"], id: string) {
     const answer = answers.get(id)
-    if (answer !== undefined && !answerSchema.is(answer)) {
+    if (answer !== undefined && !isBoundToSchema(answerSchema, answer)) {
       throw new Error("Antwort passt nicht zur Aufgabe.")
     }
     return answer?.snapshot()
@@ -116,7 +117,7 @@ export function exercise<
 
   function readFeedback(feedbacks: Editor["feedbacks"], id: string) {
     const feedback = feedbacks.get(id)
-    if (feedback !== undefined && !feedbackSchema.is(feedback)) {
+    if (feedback !== undefined && !isBoundToSchema(feedbackSchema, feedback)) {
       throw new Error("Feedback passt nicht zur Aufgabe.")
     }
     return feedback

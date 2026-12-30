@@ -1,6 +1,7 @@
 import { Editor, EditorContext, EditorMode, useEditor } from "@editor/editor"
 import {
   BlockView,
+  isBoundToSchema,
   type BlockDefinition,
   type SnapshotOf,
   type StoredBlock,
@@ -48,7 +49,8 @@ export function Arrangement<Root extends BlockDefinition>({
 }) {
   const { mode } = useEditor()
   const exercises = items.filter(exerciseBlockSchema.is)
-  const hasInteractiveItems = exercises.length > 0 || items.some(InteractiveVideo.is)
+  const hasInteractiveItems =
+    exercises.length > 0 || items.some((item) => isBoundToSchema(InteractiveVideo, item))
   if (mode === EditorMode.EditingContent) {
     return (
       <div className={styles.workspace} data-story-fit>
