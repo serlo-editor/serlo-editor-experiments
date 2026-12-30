@@ -2,7 +2,9 @@ import type { RichTextEditor, RichTextEditorConfig, RichTextJSON } from "@editor
 import { isRichTextId, type DocumentStore, type Ref, type RichTextId } from "@editor/store"
 import type { JSONValue } from "@editor/utils"
 
-export type StoredRichText = ReturnType<ReturnType<typeof richText>["bind"]>
+import type { StoredValueOf } from "./types.ts"
+
+export type StoredRichText = StoredValueOf<ReturnType<typeof richText>>
 
 /** Stores an editor ID in a cell; snapshots contain only ProseMirror JSON. */
 export function richText(config: RichTextEditorConfig) {
