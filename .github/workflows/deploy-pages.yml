@@ -3,36 +3,79 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Check current]
+    types: [requested]
+    branches-ignore: [main]
+  delete:
   workflow_dispatch:
+    inputs:
+      full_rebuild:
+        description: Rebuild all branches, including failed previews
+        type: boolean
+        default: false
 
-permissions:
-  contents: read
-  id-token: write
-  pages: write
+permissions: {}
 
 concurrency:
-  group: github-pages
+  # Filter before entering the shared queue: even skipped jobs can replace a pending run.
+  group: >-
+    ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
+      github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.head_branch != '' &&
+        github.event.workflow_run.head_repository.id == github.repository_id)
+    ) && 'github-pages' || format('ignored-pages-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
+        github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.head_branch != '' &&
+          github.event.workflow_run.head_repository.id == github.repository_id)
+      )
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.assemble.outputs.site != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .tool-versions
+      - id: assemble
+        run: bun scripts/assemble-github-pages.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_FULL_REBUILD: ${{ inputs.full_rebuild }}
+          PUBLIC_SYNC_HOST: ${{ vars.PUBLIC_SYNC_HOST }}
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.assemble.outputs.site != ''
+        with:
+          path: ${{ steps.assemble.outputs.site }}
+          retention-days: 7
+
   deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    permissions:
+      id-token: write
+      pages: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .tool-versions
-      - run: bun install --frozen-lockfile
-      - uses: actions/configure-pages@v5
-      - run: bun run build:pages
-        env:
-          # Host of the demo sync server (server/ in the experiment); unset falls back to local sync.
-          PUBLIC_SYNC_HOST: ${{ vars.PUBLIC_SYNC_HOST }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .pages
       - id: deployment
         uses: actions/deploy-pages@v4
