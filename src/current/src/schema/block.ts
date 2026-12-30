@@ -7,7 +7,6 @@ import { identifier } from "./primitives.ts"
 import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
 import type { Schema } from "./types.ts"
 
-/** Object schema with immutable identity, discriminator, and local renderer metadata. */
 export function block<const Type extends string, Fields extends ObjectFields>({
   type,
   fields,
