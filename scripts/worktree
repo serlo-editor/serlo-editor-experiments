@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+usage() {
+  printf 'Usage: %s {add <name>|list|remove <name>|help}\n' "${0##*/}"
+}
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+common_dir="$(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir)"
+repo_dir="$(dirname "$common_dir")"
+worktrees_dir="${repo_dir}-worktrees"
+
+case "${1:-}" in
+  help)
+    if [[ $# -ne 1 ]]; then usage >&2; exit 1; fi
+    usage
+    ;;
+  list)
+    if [[ $# -ne 1 ]]; then usage >&2; exit 1; fi
+    git -C "$repo_dir" worktree list
+    ;;
+  add|remove)
+    if [[ $# -ne 2 || ! "$2" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
+      usage >&2
+      exit 1
+    fi
+    if [[ "$1" == add ]]; then
+      checkout_dir="$repo_dir"
+      caller_common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+      if [[ "$caller_common_dir" == "$common_dir" ]]; then
+        checkout_dir="$PWD"
+      fi
+      mkdir -p "$worktrees_dir"
+      git -C "$checkout_dir" worktree add -b "$2" "$worktrees_dir/$2" HEAD
+    else
+      git -C "$repo_dir" worktree remove "$worktrees_dir/$2"
+    fi
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac
