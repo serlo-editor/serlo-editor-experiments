@@ -1,0 +1,57 @@
+name: Comment with branch preview
+
+on:
+  # Only the trusted base workflow runs; never check out the PR head.
+  pull_request_target:
+    types: [opened]
+  workflow_run:
+    workflows: [Deploy GitHub Pages]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+        github.event.pull_request.head.repo.id == github.repository_id) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    # Serialize comment checks. Each run scans all open PRs, even if an event is superseded.
+    concurrency:
+      group: comment-branch-previews
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .tool-versions
+      - name: Link published previews in open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          page_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url')
+          prs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.repo.id == .base.repo.id and .head.ref != "main") | [.number, .head.ref] | @tsv')
+          while IFS=$'\t' read -r pr branch; do
+            [[ -n "$pr" ]] || continue
+            path=$(bun -e 'import { previewPath } from "./scripts/pages-index"; console.log(previewPath(process.argv[1]))' -- "$branch")
+            url="${page_url%/}/$path"
+            if ! curl --head --fail --silent --max-time 15 "$url" >/dev/null; then
+              continue
+            fi
+            body="Preview: $url"
+            endpoint="repos/$GITHUB_REPOSITORY/issues/$pr/comments"
+            comments=$(gh api --paginate "$endpoint" \
+              --jq '.[] | select(.user.login == "github-actions[bot]") | .body')
+            if ! grep -Fxq -- "$body" <<< "$comments"; then
+              gh api "$endpoint" -f "body=$body" >/dev/null
+            fi
+          done <<< "$prs"
