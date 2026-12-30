@@ -31,6 +31,7 @@ async function main() {
   }
 
   const results = new Map<string, BranchBuild>()
+  const newPreviews: [branch: string, path: string][] = []
   const summary = {
     Built: new Array<string>(),
     Reused: new Array<string>(),
@@ -80,6 +81,7 @@ async function main() {
       }
       await rename(output, destination)
       results.set(name, { sha, status: "built" })
+      if (!isMain && old?.status !== "built") newPreviews.push([name, path])
       summary.Built.push(name)
     }
   } finally {
@@ -97,7 +99,12 @@ async function main() {
     join(site, manifestFile),
     JSON.stringify({ version: manifestVersion, basePath, branches: [...results] }),
   )
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `site=${site}\n`)
+  if (process.env.GITHUB_OUTPUT) {
+    await appendFile(
+      process.env.GITHUB_OUTPUT,
+      `site=${site}\nnew_previews=${JSON.stringify(newPreviews)}\n`,
+    )
+  }
 }
 
 function remoteBranches() {

@@ -46,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.assemble.outputs.site != '' }}
+      new_previews: ${{ steps.assemble.outputs.new_previews }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,6 +73,8 @@ jobs:
     permissions:
       id-token: write
       pages: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -79,3 +82,32 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  comment:
+    needs: [build, deploy]
+    if: needs.build.outputs.new_previews != '[]'
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Link new previews in open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_PREVIEWS: ${{ needs.build.outputs.new_previews }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          set -o pipefail
+          jq -r '.[] | @tsv' <<< "$NEW_PREVIEWS" | while IFS=$'\t' read -r branch path; do
+            prs=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open -f "head=$GITHUB_REPOSITORY_OWNER:$branch" --jq '.[].number')
+            body="Preview: ${PAGE_URL%/}/$path"
+            for pr in $prs; do
+              endpoint="repos/$GITHUB_REPOSITORY/issues/$pr/comments"
+              # A full rebuild or a missing artifact can mark an existing preview as new.
+              comments=$(gh api --paginate "$endpoint" \
+                --jq '.[] | select(.user.login == "github-actions[bot]") | .body')
+              if ! grep -Fxq -- "$body" <<< "$comments"; then
+                gh api "$endpoint" -f "body=$body" >/dev/null
+              fi
+            done
+          done
