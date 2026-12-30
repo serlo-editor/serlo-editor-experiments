@@ -21,6 +21,8 @@ Run `bun run new <template> <name>` with `ts` or `react` as the template and a k
 
 ## Local development
 
+Use `$TMPDIR` for temporary files.
+
 Use port 3000 by default for dev servers.
 
 For browser E2E on this workstation, use `Bun.WebView` with Playwright’s installed Chrome headless shell, not the Playwright API or a separate Chromium installation:

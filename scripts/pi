@@ -1,3 +1,20 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-nono run --allow . --profile pi -- pi
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+common_dir="$(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir)"
+repo_dir="$(dirname "$common_dir")"
+worktrees_dir="${repo_dir}-worktrees"
+mkdir -p "$worktrees_dir"
+temporary_dir="$(mktemp -d --suffix=pi)"
+
+cleanup() {
+  if [[ -n "${temporary_dir:-}" ]]; then
+    rm -rf "$temporary_dir"
+  fi
+}
+
+trap cleanup EXIT INT TERM HUP
+
+TMPDIR="$temporary_dir" nono run --allow "$repo_dir" --allow "$worktrees_dir" --allow "$temporary_dir" --profile pi -- pi
