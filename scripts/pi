@@ -3,7 +3,10 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo_dir="$(cd "$script_dir/.." && pwd)"
+common_dir="$(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir)"
+repo_dir="$(dirname "$common_dir")"
+worktrees_dir="${repo_dir}-worktrees"
+mkdir -p "$worktrees_dir"
 temporary_dir="$(mktemp -d --suffix=pi)"
 
 cleanup() {
@@ -14,5 +17,4 @@ cleanup() {
 
 trap cleanup EXIT INT TERM HUP
 
-cd "$repo_dir"
-TMPDIR="$temporary_dir" nono run --allow . --allow "$temporary_dir" --profile pi -- pi
+TMPDIR="$temporary_dir" nono run --allow "$repo_dir" --allow "$worktrees_dir" --allow "$temporary_dir" --profile pi -- pi
