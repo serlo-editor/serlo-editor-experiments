@@ -6,7 +6,7 @@ import { array } from "./array.ts"
 import { object } from "./object.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
-import { assignSchemaProperties, bindAsSnapshot, mapSnapshot } from "./transformations.ts"
+import { bindAsSnapshot, mapSnapshot } from "./transformations.ts"
 
 const namesSchema = mapSnapshot(array(string()), {
   fromStored: (names) => ({ names }),
@@ -55,28 +55,5 @@ describe("mapSnapshot()", () => {
 
       expect(root.snapshot()).toEqual({ names: ["Ada", "Lin", "Grace"] })
     })
-  })
-})
-
-describe("assignSchemaProperties()", () => {
-  test("returns the original schema with added properties", () => {
-    const schema = { name: "old" }
-
-    const result = assignSchemaProperties(schema, { label: "Name" })
-
-    expect(result === schema).toBe(true)
-    expect(result.label).toBe("Name")
-  })
-
-  test("overwrites existing properties", () => {
-    const schema = { name: "old" }
-
-    expect(assignSchemaProperties(schema, { name: "new" }).name).toBe("new")
-  })
-
-  test("preserves properties not being assigned", () => {
-    const schema = { defaultValue: () => "Ada" }
-
-    expect(assignSchemaProperties(schema, { label: "Name" }).defaultValue()).toBe("Ada")
   })
 })

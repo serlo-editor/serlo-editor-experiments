@@ -49,10 +49,3 @@ export function mapSnapshot<
   Object.setPrototypeOf(Mapped.prototype, schema.prototype)
   return Mapped
 }
-
-export function assignSchemaProperties<
-  T extends object,
-  Properties extends Record<string, unknown>,
->(schema: T, properties: Properties): T & Properties {
-  return Object.assign(schema, properties)
-}
