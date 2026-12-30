@@ -5,7 +5,11 @@ import type { Schema, StoredValue } from "./types.ts"
 export function bindAsSnapshot<Snapshot extends JSONValue>(
   schema: Schema<Snapshot, StoredValue<Snapshot>>,
 ): Schema<Snapshot, Snapshot> {
-  return { ...schema, bind: (store, ref) => schema.bind(store, ref).snapshot() }
+  return {
+    defaultValue: () => schema.defaultValue(),
+    create: (store, snapshot) => schema.create(store, snapshot),
+    bind: (store, ref) => schema.bind(store, ref).snapshot(),
+  }
 }
 
 export function mapSnapshot<

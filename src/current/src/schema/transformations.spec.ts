@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array } from "./array.ts"
+import { object } from "./object.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 import { assignSchemaProperties, bindAsSnapshot, mapSnapshot } from "./transformations.ts"
@@ -14,14 +15,16 @@ const namesSchema = mapSnapshot(array(string()), {
 
 describe("bindAsSnapshot()", () => {
   test("preserves the schema default", () => {
-    expect(bindAsSnapshot(string("Ada")).defaultValue()).toBe("Ada")
+    const schema = bindAsSnapshot(object({ name: string("Ada") }))
+
+    expect(schema.defaultValue()).toEqual({ name: "Ada" })
   })
 
   describeWithStores("documents", (getStore) => {
     test("binds the stored value as a snapshot", () => {
-      const schema = bindAsSnapshot(string())
+      const schema = bindAsSnapshot(object({ name: string() }))
 
-      expect(openRoot(getStore(), schema, "Ada")).toBe("Ada")
+      expect(openRoot(getStore(), schema, { name: "Ada" })).toEqual({ name: "Ada" })
     })
   })
 })
