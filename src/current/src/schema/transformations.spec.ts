@@ -35,6 +35,13 @@ describe("mapSnapshot()", () => {
   })
 
   describeWithStores("documents", (getStore) => {
+    test("binds a value to the mapped schema class", () => {
+      const root = openRoot(getStore(), namesSchema, { names: ["Ada"] })
+
+      expect(root instanceof namesSchema).toBe(true)
+      expect(root.constructor).toBe(namesSchema)
+    })
+
     test("round-trips an initial public snapshot", () => {
       const root = openRoot(getStore(), namesSchema, { names: ["Ada", "Grace"] })
 

@@ -52,14 +52,18 @@ describeWithStores("object schemas", (getStore) => {
   })
 
   test("supports prototype-named fields", () => {
-    const schema = object({ ["__proto__"]: string(), constructor: string(), toString: string() })
-    const initial = { ["__proto__"]: "proto", constructor: "ctor", toString: "text" }
+    const schema = object({ ["__proto__"]: string(), toString: string() })
+    const initial = { ["__proto__"]: "proto", toString: "text" }
     const root = openRoot(getStore(), schema, initial)
 
     expect(root.snapshot()).toEqual(initial)
     expect(root.__proto__.get()).toBe("proto")
-    expect(root.constructor.get()).toBe("ctor")
+    expect(root.constructor).toBe(schema)
     expect(root.toString.get()).toBe("text")
+  })
+
+  test("rejects a constructor field reserved for the schema", () => {
+    expect(() => object({ constructor: string() })).toThrow(TypeError)
   })
 
   test("supports empty objects", () => {

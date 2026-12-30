@@ -1,4 +1,6 @@
-import type { StoredTaggedObject, TaggedObjectDefinition } from "./tagged-object.ts"
+import type { DocumentStore, Ref } from "@editor/store"
+
+import type { TaggedObjectDefinition } from "./tagged-object.ts"
 import type { Schema, SnapshotOf, StoredValueOf } from "./types.ts"
 
 export function discriminatedUnion<
@@ -6,8 +8,7 @@ export function discriminatedUnion<
 >(
   definitions: Definitions,
 ): Schema<SnapshotOf<Definitions[number]>, StoredValueOf<Definitions[number]>> & {
-  /** Narrows within a family whose tags uniquely identify their variants, not across families. */
-  is(value: StoredTaggedObject): value is StoredValueOf<Definitions[number]>
+  [Symbol.hasInstance](value: unknown): value is StoredValueOf<Definitions[number]>
 } {
   const firstDefinition = definitions[0]
 
@@ -23,19 +24,26 @@ export function discriminatedUnion<
     return definition
   }
 
-  return {
-    is: (value): value is StoredValueOf<Definitions[number]> => byType.has(value.type),
-    defaultValue: () => firstDefinition.defaultValue() as SnapshotOf<Definitions[number]>,
+  return class {
+    static [Symbol.hasInstance](value: unknown): value is StoredValueOf<Definitions[number]> {
+      return definitions.some((definition) =>
+        Function.prototype[Symbol.hasInstance].call(definition, value),
+      )
+    }
 
-    create(store, snapshot) {
+    static defaultValue() {
+      return firstDefinition.defaultValue() as SnapshotOf<Definitions[number]>
+    }
+
+    static create(store: DocumentStore, snapshot: SnapshotOf<Definitions[number]>) {
       return select(snapshot.type).create(store, snapshot)
-    },
-    bind(store, ref) {
+    }
+    static bind(store: DocumentStore, ref: Ref) {
       const typeRef = store.map.getField(ref, "type")
       const type = typeRef === undefined ? undefined : store.cell.get(typeRef)
       if (typeof type !== "string") throw new TypeError("Expected child type.")
       // TODO: try to avoid type cast here
       return select(type).bind(store, ref) as StoredValueOf<Definitions[number]>
-    },
+    }
   }
 }

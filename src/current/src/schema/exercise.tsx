@@ -5,7 +5,6 @@ import { createElement, type ReactNode } from "react"
 import { block, type BlockSnapshot, type StoredBlock } from "./block.ts"
 import type { ObjectFields, ObjectSnapshot } from "./object.ts"
 import { taggedObject, type StoredTaggedObject, type TaggedSnapshot } from "./tagged-object.ts"
-import { isBoundToSchema } from "./utils.ts"
 
 export function exercise<
   const UnitType extends string,
@@ -83,7 +82,6 @@ export function exercise<
 
     static override bind(store: DocumentStore, ref: Ref) {
       const value = super.bind(store, ref)
-      // Block.bind sets definition to its receiver, which is the exercise class here.
       return value as StoredBlock<UnitType, UnitFields, typeof Exercise>
     }
 
@@ -94,7 +92,7 @@ export function exercise<
     }
 
     static #isUnit(value: StoredBlock<string, {}>): value is StoredBlock<UnitType, UnitFields> {
-      return value.definition === Exercise
+      return value instanceof Exercise
     }
   }
 
@@ -109,7 +107,7 @@ export function exercise<
 
   function readAnswer(answers: Editor["answers"], id: string) {
     const answer = answers.get(id)
-    if (answer !== undefined && !isBoundToSchema(answerSchema, answer)) {
+    if (answer !== undefined && !(answer instanceof answerSchema)) {
       throw new Error("Antwort passt nicht zur Aufgabe.")
     }
     return answer?.snapshot()
@@ -117,7 +115,7 @@ export function exercise<
 
   function readFeedback(feedbacks: Editor["feedbacks"], id: string) {
     const feedback = feedbacks.get(id)
-    if (feedback !== undefined && !isBoundToSchema(feedbackSchema, feedback)) {
+    if (feedback !== undefined && !(feedback instanceof feedbackSchema)) {
       throw new Error("Feedback passt nicht zur Aufgabe.")
     }
     return feedback

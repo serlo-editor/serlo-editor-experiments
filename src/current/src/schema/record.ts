@@ -1,57 +1,61 @@
-import type { AnySchema, Schema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
+import type { DocumentStore, Ref } from "@editor/store"
+
+import type { AnySchema, SnapshotOf, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
 
-export interface StoredRecord<ChildSchema extends AnySchema> extends StoredValue<
-  Readonly<Record<string, SnapshotOf<ChildSchema>>>
-> {
-  get(key: string): StoredValueOf<ChildSchema> | undefined
-  /** Replaces the child reference; previously bound children may become invalid. */
-  set(key: string, snapshot: SnapshotOf<ChildSchema>): void
-  remove(key: string): void
-}
+export function record<ChildSchema extends AnySchema>(childSchema: ChildSchema) {
+  return class {
+    static defaultValue(): Readonly<Record<string, SnapshotOf<ChildSchema>>> {
+      return {}
+    }
 
-export function record<ChildSchema extends AnySchema>(
-  childSchema: ChildSchema,
-): Schema<Readonly<Record<string, SnapshotOf<ChildSchema>>>, StoredRecord<ChildSchema>> {
-  return {
-    defaultValue: () => ({}),
-
-    create(store, snapshots) {
-      const refs = Object.fromEntries(
-        Object.entries(snapshots).map(([key, snapshot]) => {
-          return [key, childSchema.create(store, snapshot)]
-        }),
+    static create(
+      store: DocumentStore,
+      snapshots: Readonly<Record<string, SnapshotOf<ChildSchema>>>,
+    ) {
+      return store.map.create(
+        Object.fromEntries(
+          Object.entries(snapshots).map(([key, snapshot]) => [
+            key,
+            childSchema.create(store, snapshot),
+          ]),
+        ),
       )
-      return store.map.create(refs)
-    },
+    }
 
-    bind(store, ref) {
-      return {
-        get(key) {
-          const current = store.map.getField(ref, key)
-          return current === undefined ? undefined : childSchema.bind(store, current)
-        },
+    static bind(store: DocumentStore, ref: Ref) {
+      return new this(store, ref)
+    }
 
-        set(key, snapshot) {
-          store.transact(() => {
-            const childRef = childSchema.create(store, snapshot)
-            store.map.set(ref, key, childRef)
-          })
-        },
+    constructor(
+      private store: DocumentStore,
+      private ref: Ref,
+    ) {}
 
-        remove(key) {
-          store.transact(() => store.map.remove(ref, key))
-        },
+    get(key: string): StoredValueOf<ChildSchema> | undefined {
+      const current = this.store.map.getField(this.ref, key)
+      return current === undefined ? undefined : childSchema.bind(this.store, current)
+    }
 
-        snapshot() {
-          return Object.fromEntries(
-            Object.entries(store.map.get(ref)).map(([key, childRef]) => [
-              key,
-              toSnapshot(childSchema.bind(store, childRef)),
-            ]),
-          )
-        },
-      }
-    },
+    /** Replaces the child reference; previously bound children may become invalid. */
+    set(key: string, snapshot: SnapshotOf<ChildSchema>) {
+      this.store.transact(() => {
+        const childRef = childSchema.create(this.store, snapshot)
+        this.store.map.set(this.ref, key, childRef)
+      })
+    }
+
+    remove(key: string) {
+      this.store.transact(() => this.store.map.remove(this.ref, key))
+    }
+
+    snapshot(): Readonly<Record<string, SnapshotOf<ChildSchema>>> {
+      return Object.fromEntries(
+        Object.entries(this.store.map.get(this.ref)).map(([key, childRef]) => [
+          key,
+          toSnapshot(childSchema.bind(this.store, childRef)),
+        ]),
+      )
+    }
   }
 }

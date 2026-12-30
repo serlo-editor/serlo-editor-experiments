@@ -22,6 +22,13 @@ describe("richText().defaultValue()", () => {
 })
 
 describeWithStores("rich-text schemas", (getStore) => {
+  test("binds a value to its schema class", () => {
+    const value = openRoot(getStore(), inline, inline.defaultValue())
+
+    expect(value instanceof inline).toBe(true)
+    expect(value.constructor).toBe(inline)
+  })
+
   test("copying a snapshot preserves its content", () => {
     const content: RichTextJSON = {
       type: "doc",

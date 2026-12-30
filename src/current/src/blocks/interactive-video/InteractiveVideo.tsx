@@ -57,9 +57,10 @@ function formatTime(seconds: number): string {
 
 /** A successful check, not an entered response, completes automatically graded exercises. */
 export function completedMarker(child: Child, editor: Editor): boolean {
-  if (child.type === "free-text") return child.definition.inspect(child, editor).kind !== "noAnswer"
+  if (child.type === "free-text")
+    return child.constructor.inspect(child, editor).kind !== "noAnswer"
   if ((editor.attempts.get(child.id)?.get() ?? 0) === 0) return false
-  const response = child.definition.inspect(child, editor)
+  const response = child.constructor.inspect(child, editor)
   return response.kind === "evaluable" && response.evaluate().correct === true
 }
 
@@ -451,7 +452,7 @@ function Learner({ value }: { value: Video }) {
     openMark.child.type !== "free-text" &&
     retries !== undefined &&
     !checked &&
-    openMark.child.definition.inspect(openMark.child, editor).kind !== "noAnswer",
+    openMark.child.constructor.inspect(openMark.child, editor).kind !== "noAnswer",
   )
   const hint = marks.find(
     (mark) => !mark.autoOpen.get() && mark.time.get() <= time && time < mark.time.get() + 3,
@@ -516,7 +517,7 @@ function Learner({ value }: { value: Video }) {
           }
         >
           <div data-child-id={openMark.child.id}>
-            {createElement((openMark.child as StoredBlock<string, {}>).definition.render, {
+            {createElement((openMark.child as StoredBlock<string, {}>).constructor.render, {
               value: openMark.child,
               review: checked || editor.mode !== EditorMode.Answering,
             })}

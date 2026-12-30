@@ -22,7 +22,10 @@ export enum EditorMode {
 const emptySection = record(taggedObject({ type: "empty", fields: {} }))
 type EmptySection = typeof emptySection
 // Bare Editor exposes shared section operations; concrete editors retain inferred schemas.
-type GeneralSection = ReturnType<typeof record<TaggedObjectDefinition<string, {}>>>
+type GeneralSection = Pick<
+  ReturnType<typeof record<TaggedObjectDefinition<string, {}>>>,
+  keyof AnySchema
+>
 
 const attemptsSchema = record(count())
 type AttemptsSnapshot = SnapshotOf<typeof attemptsSchema>

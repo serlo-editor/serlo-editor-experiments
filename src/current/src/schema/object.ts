@@ -4,7 +4,14 @@ import type { AnySchema, SnapshotOf, StoredValue, StoredValueOf } from "./types.
 import { toSnapshot } from "./utils.ts"
 
 export function object<Fields extends ObjectFields>(fields: Fields & { snapshot?: never }) {
+  if (Object.hasOwn(fields, "constructor"))
+    throw new TypeError("Reserved object field: constructor.")
+
   return class {
+    static [Symbol.hasInstance](value: unknown): value is StoredObject<Fields> {
+      return Function.prototype[Symbol.hasInstance].call(this, value)
+    }
+
     static defaultValue(): ObjectSnapshot<Fields> {
       return Object.fromEntries(
         Object.entries(fields).map(([key, schema]) => [key, schema.defaultValue()]),

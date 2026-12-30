@@ -23,6 +23,19 @@ describe("discriminatedUnion()", () => {
 })
 
 describeWithStores("discriminated unions", (getStore) => {
+  test("recognizes bound members, not unrelated schemas with the same tag", () => {
+    const value = openRoot(getStore(), choice, { type: "choice", response: "Ada" })
+    const unrelated = taggedObject({ type: "choice", fields: { response: string() } })
+    const other = unrelated.bind(
+      getStore(),
+      unrelated.create(getStore(), { type: "choice", response: "Other" }),
+    )
+
+    expect(value instanceof schema).toBe(true)
+    expect(other instanceof schema).toBe(false)
+    expect(value.constructor).toBe(choice)
+  })
+
   test("the discriminator selects each member's typed fields", () => {
     const root = openRoot(getStore(), array(schema), [
       { type: "choice", response: "First" },

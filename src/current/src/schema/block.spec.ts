@@ -40,7 +40,7 @@ describeWithStores("block schemas", (getStore) => {
   test("exposes the block definition", () => {
     const value = openRoot(getStore(), choice, choice.defaultValue())
 
-    expect(value.definition).toBe(choice)
+    expect(value.constructor).toBe(choice)
   })
 })
 

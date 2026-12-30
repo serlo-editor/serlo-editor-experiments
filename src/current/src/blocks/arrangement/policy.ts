@@ -1,52 +1,64 @@
-import {
-  count,
-  discriminatedUnion,
-  taggedObject,
-  type Schema,
-  type SnapshotOf,
-  type StoredValue,
-} from "@editor/schema"
+import { count, discriminatedUnion, taggedObject, type SnapshotOf } from "@editor/schema"
+import type { DocumentStore, Ref } from "@editor/store"
 
 type Retries = number | "unlimited"
 
 const retryCount = count()
 
-const retries: Schema<Retries, StoredValue<Retries>> = {
-  defaultValue: () => "unlimited",
-  create(store, value) {
+class RetriesSchema {
+  static defaultValue(): Retries {
+    return "unlimited"
+  }
+  static create(store: DocumentStore, value: Retries) {
     return value === "unlimited" ? store.cell.create(value) : retryCount.create(store, value)
-  },
-  bind(store, ref) {
-    const finite = retryCount.bind(store, ref)
-    return { snapshot: () => (store.cell.get(ref) === "unlimited" ? "unlimited" : finite.get()) }
-  },
+  }
+  static bind(store: DocumentStore, ref: Ref) {
+    return new this(store, ref)
+  }
+  constructor(
+    private store: DocumentStore,
+    private ref: Ref,
+  ) {}
+  snapshot(): Retries {
+    return this.store.cell.get(this.ref) === "unlimited"
+      ? "unlimited"
+      : retryCount.bind(this.store, this.ref).get()
+  }
 }
 
 const variants = discriminatedUnion([
-  taggedObject({ type: "practice", fields: { retries } }),
+  taggedObject({ type: "practice", fields: { retries: RetriesSchema } }),
   taggedObject({ type: "submission", fields: {} }),
 ])
 type Policy = SnapshotOf<typeof variants>
 
-interface StoredPolicy extends StoredValue<Policy> {
-  set(policy: Policy): void
-}
+export class arrangementPolicy {
+  static defaultValue() {
+    return variants.defaultValue()
+  }
+  static create(store: DocumentStore, snapshot: Policy) {
+    return variants.create(store, snapshot)
+  }
+  static bind(store: DocumentStore, ref: Ref) {
+    return new this(store, ref)
+  }
 
-export const arrangementPolicy: Schema<Policy, StoredPolicy> = {
-  ...variants,
-  bind(store, ref) {
-    const bound = variants.bind(store, ref)
-    return {
-      snapshot: () => bound.snapshot(),
-      set(policy) {
-        store.transact(() => {
-          const retryRef =
-            policy.type === "practice" ? retries.create(store, policy.retries) : undefined
-          store.map.set(ref, "type", store.cell.create(policy.type))
-          if (retryRef === undefined) store.map.remove(ref, "retries")
-          else store.map.set(ref, "retries", retryRef)
-        })
-      },
-    }
-  },
+  constructor(
+    private store: DocumentStore,
+    private ref: Ref,
+  ) {}
+
+  snapshot(): Policy {
+    return variants.bind(this.store, this.ref).snapshot()
+  }
+
+  set(policy: Policy) {
+    this.store.transact(() => {
+      const retryRef =
+        policy.type === "practice" ? RetriesSchema.create(this.store, policy.retries) : undefined
+      this.store.map.set(this.ref, "type", this.store.cell.create(policy.type))
+      if (retryRef === undefined) this.store.map.remove(this.ref, "retries")
+      else this.store.map.set(this.ref, "retries", retryRef)
+    })
+  }
 }

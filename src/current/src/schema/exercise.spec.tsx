@@ -37,8 +37,8 @@ describeWithStores("stored exercise definitions", (getStore) => {
   test("direct binding keeps the exercise definition", () => {
     const value = openRoot(getStore(), SingleChoice, product)
 
-    expect(value.definition).toBe(SingleChoice)
-    expectTypeOf<StoredValueOf<typeof SingleChoice>["definition"]>().toEqualTypeOf<
+    expect(value.constructor).toBe(SingleChoice)
+    expectTypeOf<StoredValueOf<typeof SingleChoice>["constructor"]>().toEqualTypeOf<
       typeof SingleChoice
     >()
   })

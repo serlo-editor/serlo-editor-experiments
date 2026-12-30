@@ -18,7 +18,7 @@ export function block<const Type extends string, Fields extends ObjectFields>({
   render: BlockDefinition<Type, Fields>["render"]
 }) {
   if (type.length === 0) throw new TypeError("Expected block type.")
-  for (const key of ["id", "type", "definition"]) {
+  for (const key of ["id", "type", "definition", "constructor"]) {
     if (Object.hasOwn(fields, key)) throw new TypeError(`Reserved block field: ${key}.`)
   }
 
@@ -46,7 +46,7 @@ export function block<const Type extends string, Fields extends ObjectFields>({
     }
 
     static override bind(store: DocumentStore, ref: Ref): StoredBlock<Type, Fields> {
-      const value = Object.assign(super.bind(store, ref), { definition: this })
+      const value = super.bind(store, ref) as StoredBlock<Type, Fields>
       // Validate identity on bind without forcing reads of the content fields.
       void value.id
       void value.type
@@ -66,7 +66,7 @@ export type StoredBlock<
   Type extends string,
   Fields extends ObjectFields,
   Definition extends BlockDefinition<Type, Fields> = BlockDefinition<Type, Fields>,
-> = StoredTaggedObject<Type, BlockFields<Fields>> & { readonly definition: Definition }
+> = StoredTaggedObject<Type, BlockFields<Fields>> & { readonly constructor: Definition }
 
 export interface BlockDefinition<
   Type extends string = string,

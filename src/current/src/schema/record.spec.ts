@@ -9,6 +9,15 @@ test("record().defaultValue() returns no entries", () => {
 })
 
 describeWithStores("record()", (getStore) => {
+  test("binds a value to its schema class", () => {
+    const schema = record(string())
+    const value = openRoot(getStore(), schema, {})
+
+    expect(value instanceof schema).toBe(true)
+    expect(value instanceof record(string())).toBe(false)
+    expect(value.constructor).toBe(schema)
+  })
+
   test("looking up a missing entry does not create one", () => {
     const answers = openRoot(getStore(), record(string()), { task: "Saved" })
 
