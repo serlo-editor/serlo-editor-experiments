@@ -129,6 +129,15 @@ export function getPagesBasePath() {
   return repositoryName ? `/${repositoryName}/` : "/"
 }
 
+export function previewPath(name: string) {
+  if (/^[a-z0-9][a-z0-9-]{0,254}$/.test(name)) return `previews/${name}/`
+  // A separate namespace keeps encoding reversible. Chunk long refs into safe
+  // path components; a trailing ~ marks a component that isn't a branch root.
+  const encoded = Buffer.from(name).toString("base64url")
+  const parts = encoded.match(/.{1,200}/g) ?? []
+  return `previews/${parts.map((part, i) => `~${part}${i < parts.length - 1 ? "~" : ""}`).join("/")}/`
+}
+
 export function escapeHtml(value: string) {
   const entities: Record<string, string> = {
     '"': "&quot;",

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { getegid, geteuid } from "node:process"
 
-import { escapeHtml, getPagesBasePath, renderPagesIndex } from "./pages-index"
+import { escapeHtml, getPagesBasePath, previewPath, renderPagesIndex } from "./pages-index"
 
 const manifestFile = "pages-build-manifest.json"
 const manifestVersion = 1
@@ -325,15 +325,6 @@ async function writePreviewsIndex(
       fontPath: "../",
     }),
   )
-}
-
-function previewPath(name: string) {
-  if (/^[a-z0-9][a-z0-9-]{0,254}$/.test(name)) return `previews/${name}/`
-  // A separate namespace keeps encoding reversible. Chunk long refs into safe
-  // path components; a trailing ~ marks a component that isn't a branch root.
-  const encoded = Buffer.from(name).toString("base64url")
-  const parts = encoded.match(/.{1,200}/g) ?? []
-  return `previews/${parts.map((part, i) => `~${part}${i < parts.length - 1 ? "~" : ""}`).join("/")}/`
 }
 
 function run(command: string, args: string[], stdout: "pipe" | "inherit" = "pipe") {
