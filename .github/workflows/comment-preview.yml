@@ -67,11 +67,12 @@ jobs:
           PR: ${{ inputs.pr || github.event.pull_request.number }}
           URL: ${{ inputs.preview_url || steps.live_preview.outputs.url }}
         run: |
-          body="Preview: $URL"
+          gallery="Gallery: ${URL%/}/current/gallery/"
+          body=$(printf '%s\nPreview: %s' "$gallery" "$URL")
           endpoint="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
           comments=$(gh api --paginate "$endpoint" \
             --jq '.[] | select(.user.login == "github-actions[bot]") | .body')
-          if ! grep -Fxq -- "$body" <<< "$comments"; then
+          if ! grep -Fxq -- "$gallery" <<< "$comments"; then
             gh api "$endpoint" -f "body=$body" >/dev/null
             echo "Posted preview link on PR #$PR."
           else
