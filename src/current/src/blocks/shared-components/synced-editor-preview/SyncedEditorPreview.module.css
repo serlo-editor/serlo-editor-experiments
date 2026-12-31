@@ -17,6 +17,26 @@
 }
 
 .authoring,
+.toasts {
+  grid-area: 1 / 1;
+}
+
+.toasts {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  place-self: end center;
+  padding: 0 1rem 1.5rem;
+  pointer-events: none;
+}
+
+.toasts:empty {
+  padding: 0;
+}
+
+.authoring,
 .screen {
   overflow: auto;
   overscroll-behavior: contain;

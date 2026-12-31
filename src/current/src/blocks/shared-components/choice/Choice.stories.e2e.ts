@@ -1,6 +1,12 @@
 import { expect } from "bun:test"
 
-import { clickInView, expectElement, testStory, waitForText } from "@editor/test-utils/gallery-e2e"
+import {
+  clickInView,
+  expectElement,
+  expectNoElement,
+  testStory,
+  waitForText,
+} from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/multiple-choice/MultipleChoice/Authoring"
 const authoring = '[data-editor-story-content] [aria-label="Inhalt bearbeiten"]'
@@ -25,10 +31,11 @@ testStory(
     expect(await secondValue()).toBe("4")
 
     await clickInView(view, `${authoring} [aria-label="Antwort 2 löschen"]`)
-    const undo = `${authoring} button:not([aria-label]):not(:has(svg))`
-    await waitForText(view, undo, "Löschen rückgängig machen")
+    const undo = '[data-scroll-sync] [role="status"] button'
+    await waitForText(view, undo, "Rückgängig machen")
     await clickInView(view, undo)
     expect(await secondValue()).toBe("4")
     await expectElement(view, `${correct}:checked`)
+    await expectNoElement(view, undo)
   },
 )

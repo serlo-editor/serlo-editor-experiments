@@ -3,6 +3,7 @@ import { array, exercise, richText, string, type StoredValueOf } from "@editor/s
 import { Plus, Trash2 } from "lucide-react"
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
+import { DeletionToast } from "../shared-components/deletion-toast/DeletionToast.tsx"
 import {
   ExerciseComment,
   exerciseComment,
@@ -147,19 +148,18 @@ function Authoring({
           <button type="button" ref={addButton} onClick={() => insert(answers.length)}>
             <Plus size={20} aria-hidden="true" /> Weitere Antwort hinzufügen
           </button>
-          {removed && (
-            <button
-              type="button"
-              onClick={() => {
-                insert(Math.min(removed.index, answers.length), removed.value)
-                setRemoved(undefined)
-              }}
-            >
-              Löschen rückgängig machen
-            </button>
-          )}
         </div>
       </fieldset>
+      {removed && (
+        <DeletionToast
+          deleted={removed}
+          onDismiss={setRemoved}
+          onUndo={() => {
+            insert(Math.min(removed.index, answers.length), removed.value)
+            setRemoved(undefined)
+          }}
+        />
+      )}
     </section>
   )
 }

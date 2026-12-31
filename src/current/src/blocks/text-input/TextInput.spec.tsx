@@ -22,7 +22,26 @@ test("restoring a removed accepted answer preserves its text", () => {
 
   page.click('[aria-label="Richtige Antwort 2 löschen"]')
   expect(page.host.querySelector(secondAnswer)).toBeNull()
-  page.clickButton("Löschen rückgängig machen")
+  page.clickButton("Rückgängig machen")
 
   expect(page.control<HTMLInputElement>(secondAnswer).value).toBe("San José, Costa Rica")
+  expect(page.host.textContent).not.toContain("Antwort wurde gelöscht.")
+})
+
+test("undo restores the most recently deleted accepted answer", () => {
+  const editor = new Editor({
+    schema: TextInput,
+    mode: EditorMode.EditingContent,
+    initialContent: TextInput.createSnapshot({
+      task: TextInput.fields.task.defaultValue(),
+      answers: ["first", "second", "third"],
+    }),
+  })
+  using page = mountEditorView(editor)
+
+  page.click('[aria-label="Richtige Antwort 1 löschen"]')
+  page.click('[aria-label="Richtige Antwort 1 löschen"]')
+  page.clickButton("Rückgängig machen")
+
+  expect(editor.content.snapshot().answers).toEqual(["second", "third"])
 })

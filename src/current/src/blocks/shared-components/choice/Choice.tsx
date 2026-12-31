@@ -4,6 +4,7 @@ import { Circle, CircleCheck, Plus, Square, SquareCheck, Trash2 } from "lucide-r
 import { useId, useLayoutEffect, useRef, useState } from "react"
 
 import { idSchema } from "../../common/definitions.ts"
+import { DeletionToast } from "../deletion-toast/DeletionToast.tsx"
 import { ExerciseBadge } from "../exercise-badge/ExerciseBadge.tsx"
 import { ExerciseComment, exerciseComment } from "../exercise-comment/ExerciseComment.tsx"
 import { proseRichTextDefinition } from "../rich-text-field/definition.ts"
@@ -222,25 +223,23 @@ export function ChoiceAuthoring({
           <button type="button" ref={addButton} onClick={() => insert(options.length)}>
             <Plus aria-hidden="true" size={20} /> Neue Antwort hinzufügen
           </button>
-          {removed && (
-            <button
-              type="button"
-              onClick={() => {
-                const option = removed.option
-                const keepCurrent =
-                  single && options.children().some(({ correct }) => correct.get())
-                insert(
-                  Math.min(removed.index, options.length),
-                  keepCurrent ? { ...option, correct: false } : option,
-                )
-                setRemoved(undefined)
-              }}
-            >
-              Löschen rückgängig machen
-            </button>
-          )}
         </div>
       </fieldset>
+      {removed && (
+        <DeletionToast
+          deleted={removed}
+          onDismiss={setRemoved}
+          onUndo={() => {
+            const option = removed.option
+            const keepCurrent = single && options.children().some(({ correct }) => correct.get())
+            insert(
+              Math.min(removed.index, options.length),
+              keepCurrent ? { ...option, correct: false } : option,
+            )
+            setRemoved(undefined)
+          }}
+        />
+      )}
     </section>
   )
 }
