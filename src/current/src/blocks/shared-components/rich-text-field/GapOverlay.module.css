@@ -1,0 +1,57 @@
+.answers {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.answers ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sameValue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.sameValue input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-accent);
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.add:hover {
+  background: #e6e8fb;
+}
+
+.add:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
