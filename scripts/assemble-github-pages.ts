@@ -23,8 +23,10 @@ async function main() {
   const origin = run("git", ["remote", "get-url", "origin"])
   const temp = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "pages-"))
   const site = join(temp, "site")
-  const previous =
-    process.env.PAGES_FULL_REBUILD === "true" ? undefined : await restoreSite(temp, site, basePath)
+  const fullRebuild = process.env.PAGES_FULL_REBUILD === "true"
+  const prunePreviews = process.env.PAGES_PRUNE_PREVIEWS === "true"
+  // Even a full rebuild needs the artifact to keep previews of deleted branches.
+  const previous = await restoreSite(temp, site, basePath)
   if (!previous) {
     console.info("No reusable Pages artifact; building all remote branches.")
     await rm(site, { recursive: true, force: true })
@@ -39,15 +41,19 @@ async function main() {
     "Failed previously (skipped)": new Array<string>(),
   }
   try {
-    for (const name of previous?.keys() ?? []) {
+    for (const [name, old] of previous ?? []) {
       if (branches.has(name)) continue
-      await rm(join(site, previewPath(name)), { recursive: true, force: true })
-      summary.Deleted.push(name)
+      if (prunePreviews) {
+        await rm(join(site, previewPath(name)), { recursive: true, force: true })
+        summary.Deleted.push(name)
+      } else {
+        results.set(name, old)
+      }
     }
 
     for (const [name, sha] of branches) {
       const old = previous?.get(name)
-      if (old?.sha === sha) {
+      if (!fullRebuild && old?.sha === sha) {
         results.set(name, old)
         summary[old.status === "built" ? "Reused" : "Failed previously (skipped)"].push(name)
         continue
@@ -144,8 +150,8 @@ function lastDeployedRun() {
   const endpoint = `repos/${repository}/deployments`
   const server = process.env.GITHUB_SERVER_URL || "https://github.com"
   const runPrefix = `${server}/${repository}/actions/runs/`
-  // Older deployments can't have an artifact within our seven-day retention window.
-  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
+  // Match deploy-pages.yml's retention window, with room for a weekly cleanup.
+  const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000
   for (let page = 1; ; page++) {
     const deployments = run("gh", [
       "api",

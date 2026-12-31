@@ -10,7 +10,12 @@ on:
     workflows: [Check current]
     types: [requested]
     branches-ignore: [main]
-  delete:
+  workflow_call:
+    inputs:
+      prune_previews:
+        description: Remove previews for branches no longer on origin
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       full_rebuild:
@@ -22,11 +27,11 @@ permissions: {}
 
 concurrency:
   # Filter here as well as on the build job: even a skipped run can replace a
-  # pending run in the shared queue. The newest eligible run reconciles all branches.
+  # pending run in the shared queue. Cleanup shares this queue with regular deploys.
   group: >-
     ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
       github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      inputs.prune_previews ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.head_branch != '' &&
         github.event.workflow_run.head_repository.id == github.repository_id)
@@ -40,7 +45,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
         github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+        inputs.prune_previews ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
           github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.head_branch != '' &&
           github.event.workflow_run.head_repository.id == github.repository_id)
@@ -69,13 +74,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PAGES_FULL_REBUILD: ${{ inputs.full_rebuild }}
+          PAGES_PRUNE_PREVIEWS: ${{ inputs.prune_previews }}
           PUBLIC_SYNC_HOST: ${{ vars.PUBLIC_SYNC_HOST }}
       - name: Upload the changed site for Pages
         uses: actions/upload-pages-artifact@v3
         if: steps.assemble.outputs.site != ''
         with:
           path: ${{ steps.assemble.outputs.site }}
-          retention-days: 7
+          retention-days: 14
 
   deploy:
     name: Publish the changed site
