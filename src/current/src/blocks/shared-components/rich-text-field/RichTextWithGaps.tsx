@@ -33,7 +33,7 @@ export function RichTextWithGaps({
   }, [doc, gaps])
 
   return (
-    <div ref={host} className={styles.readOnly}>
+    <div ref={host} className={styles.readOnly} data-rich-text="view">
       {slots.map(({ id, element }, index) => createPortal(renderGap(id, index), element, id))}
     </div>
   )

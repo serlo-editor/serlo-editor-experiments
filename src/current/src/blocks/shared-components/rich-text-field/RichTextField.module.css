@@ -1,5 +1,6 @@
 .field {
   --toolbar-height: 42px;
+  position: relative;
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: 12px;
@@ -51,11 +52,48 @@
   cursor: pointer;
 }
 
-.toolbar > button {
+.toolbar > .gapButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid #b6bdeb;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
   font: inherit;
   font-weight: 700;
   font-size: 0.875rem;
+}
+
+.toolbar .tableMenuButton {
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.tableMenu {
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(left);
+  min-width: 14rem;
+  margin: 4px 0 0;
+  padding: 4px;
+  position-try-fallbacks: flip-block, flip-inline;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.toolbar .tableMenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
 }
 
 .toolbar button:enabled:hover:not([aria-pressed="true"]) {
@@ -65,6 +103,16 @@
 .toolbar button[aria-pressed="true"] {
   background: var(--color-accent-subtle);
   color: var(--color-accent);
+}
+
+.toolbar > .gapButton:enabled:hover:not([aria-pressed="true"]) {
+  background: #e6e8fb;
+}
+
+.toolbar > .gapButton[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
 }
 
 .content [data-gap] {
