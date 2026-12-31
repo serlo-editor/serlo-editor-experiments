@@ -40,10 +40,6 @@ bun --cwd src/<name> run build
 
 ## GitHub Pages
 
-React experiments deploy on every push to `main`:
+The [experiments site](https://serlo-editor.github.io/serlo-editor-experiments/) includes [branch previews](https://serlo-editor.github.io/serlo-editor-experiments/previews/) for successfully built branches on `origin`. Pushes update the affected sites. The **Clean up stale branch previews** workflow removes previews for deleted branches on Mondays at 03:23 UTC. If the last deployment artifact cannot be restored, the site is rebuilt from the branches that still exist, so deleted previews may disappear sooner. Preview links are posted to open same-repository PRs once their branch preview is published.
 
-```text
-https://serlo-editor.github.io/serlo-editor-experiments/
-```
-
-Site index links every React experiment. Enable **Settings → Pages → Source: GitHub Actions** once.
+Enable **Settings → Pages → Source: GitHub Actions** once. In **Actions → Deploy GitHub Pages**, run the workflow on `main` with **Rebuild all branches, including failed previews** to retry failed previews or apply shared build configuration changes. Otherwise, a failed preview is retried only when its commit changes or the previous deployment artifact can no longer be reused.

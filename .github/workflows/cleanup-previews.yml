@@ -1,0 +1,20 @@
+name: Clean up stale branch previews
+
+on:
+  schedule:
+    - cron: "23 3 * * 1" # Mondays at 03:23 UTC
+
+jobs:
+  cleanup:
+    name: Prune previews for deleted branches and publish
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+      id-token: write
+      pages: write
+      pull-requests: write
+    # Reuse the deployment pipeline so cleanup and pushes cannot publish concurrently.
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      prune_previews: true
