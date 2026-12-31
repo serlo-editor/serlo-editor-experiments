@@ -15,6 +15,14 @@ const modeLabels = {
   [EditorMode.ViewingFeedback]: "Viewing feedback",
 } satisfies Record<EditorMode, string>
 
+/** Alt/Option + 1–4 selects the mode at that position. */
+const modes = [
+  EditorMode.EditingContent,
+  EditorMode.GivingFeedback,
+  EditorMode.Answering,
+  EditorMode.ViewingFeedback,
+]
+
 export function createEditorStory<
   Schema extends BlockDefinition,
   Answers extends AnySchema,
@@ -64,6 +72,21 @@ function StoryContent({ editor }: { editor: Editor }) {
 
 function StoryModeSelect({ editor }: { editor: Editor }) {
   const mode = useSyncExternalStore(editor.subscribe, () => editor.mode)
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      // Option changes `key` on macOS, so match the physical key.
+      const next = modes.find((_, index) => event.code === `Digit${index + 1}`)
+      if (!next) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (next !== mode) editor.setMode(next)
+    }
+    window.addEventListener("keydown", onKeyDown, { capture: true })
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true })
+  }, [editor, mode])
+
   const select = (
     <span className={styles.mode}>
       <select
@@ -72,7 +95,7 @@ function StoryModeSelect({ editor }: { editor: Editor }) {
         value={mode}
         onChange={(event) => editor.setMode(event.currentTarget.value as EditorMode)}
       >
-        {Object.values(EditorMode).map((value) => (
+        {modes.map((value) => (
           <option key={value} value={value}>
             {modeLabels[value]}
           </option>
