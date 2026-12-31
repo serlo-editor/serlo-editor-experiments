@@ -1,7 +1,38 @@
 import { expect, test } from "bun:test"
 
 import { array, object, openRoot, record, string } from "@editor/schema"
+import type { DocumentStore } from "@editor/store"
 import { createPeer } from "@editor/test-utils/yjs-peer"
+
+test("recognizes node kinds in data received from another peer", () => {
+  using alice = createPeer()
+  using bob = createPeer()
+  const first = alice.openStore()
+  first.root.getOrCreate(() =>
+    first.map.create({
+      cell: first.cell.create({ value: "json" }),
+      map: first.map.create({ value: first.cell.create("child") }),
+      empty: first.map.create({}),
+      array: first.array.create([]),
+    }),
+  )
+  bob.syncFrom(alice)
+  const second: DocumentStore = bob.openStore()
+  const root = second.root.getOrCreate(() => {
+    throw new Error("Missing synced root")
+  })
+  const fields = second.map.get(root)
+  for (const [key, kind] of [
+    ["cell", "cell"],
+    ["map", "map"],
+    ["empty", "map"],
+    ["array", "array"],
+  ] as const) {
+    const ref = fields[key]
+    if (ref === undefined) throw new Error("Missing synced node")
+    expect(second.nodeKind(ref)).toBe(kind)
+  }
+})
 
 test("nested edits sync in both directions", () => {
   using alice = createPeer()

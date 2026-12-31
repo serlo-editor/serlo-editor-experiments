@@ -7,6 +7,14 @@ import { array, openRoot, richText } from "./index.ts"
 
 const inline = richText({ definition: richTextDefinition.inline() })
 
+describe("richText().isSnapshot()", () => {
+  test("accepts valid documents and rejects invalid structures", () => {
+    expect(inline.isSnapshot(inline.defaultValue())).toBe(true)
+    expect(inline.isSnapshot({ type: "doc", content: [{ type: "unknown" }] })).toBe(false)
+    expect(inline.isSnapshot({ type: "doc", content: 3 })).toBe(false)
+  })
+})
+
 describe("richText().defaultValue()", () => {
   test("starts inline content with an inline block", () => {
     expect(inline.defaultValue()).toEqual({ type: "doc", content: [{ type: "inlineBlock" }] })

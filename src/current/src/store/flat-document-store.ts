@@ -27,6 +27,13 @@ export class FlatDocumentStore implements FlatDocumentStoreContract {
     this.changes.publish(),
   )
 
+  nodeKind(ref: Ref): NodeKind | undefined {
+    if (this.cellTable.has(ref)) return "cell"
+    if (this.arrayTable.has(ref)) return "array"
+    if (this.mapTable.has(ref)) return "map"
+    return undefined
+  }
+
   readonly cell: FlatDocumentStoreContract["cell"] = {
     create: (value) => this.cellTable.create(value),
     get: (ref) => this.cellTable.get(ref),
@@ -193,7 +200,7 @@ class ReferenceTable<Kind extends NodeKind, Value extends JSONValue> {
     this.onChange()
   }
 
-  has(ref: FlatNodeRef): boolean {
+  has(ref: Ref): boolean {
     return this.table.has(ref as FlatNodeRefs[Kind])
   }
 }

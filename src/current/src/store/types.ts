@@ -19,6 +19,9 @@ export function isRichTextId(value: unknown): value is RichTextId {
 
 export interface DocumentStore<Refs extends NodeRefs = NodeRefs> {
   // TODO: Idea: Distinguish "create" between initialization and subsequent writes.
+  /** Returns the kind of an existing node, or undefined for an invalid reference. */
+  nodeKind(ref: Ref): NodeKind | undefined
+
   readonly cell: {
     create(value: JSONValue): Refs["cell"]
     get(ref: Refs["cell"]): JSONValue

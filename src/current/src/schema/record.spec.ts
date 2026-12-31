@@ -4,6 +4,13 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { openRoot, record, string } from "./index.ts"
 
+test("record snapshot guards validate every value", () => {
+  const schema = record(string())
+  expect(schema.isSnapshot({ name: "Ada" })).toBe(true)
+  expect(schema.isSnapshot({ name: 1 })).toBe(false)
+  expect(schema.isSnapshot([])).toBe(false)
+})
+
 test("record().defaultValue() returns no entries", () => {
   expect(record(string()).defaultValue()).toEqual({})
 })

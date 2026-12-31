@@ -1,3 +1,5 @@
+import type { DocumentStore, Ref } from "@editor/store"
+
 import { object, type ObjectFields } from "./object.ts"
 import { literal } from "./primitives.ts"
 import type { AnySchema, SnapshotOf, StoredValueOf } from "./types.ts"
@@ -18,6 +20,12 @@ export function taggedObject<const Type extends string, Fields extends ObjectFie
 
   return class extends Base {
     static readonly type = type
+
+    static override matchesStored(store: DocumentStore, ref: Ref) {
+      if (store.nodeKind(ref) !== "map") return false
+      const tag = store.map.getField(ref, "type")
+      return tag !== undefined && store.nodeKind(tag) === "cell" && store.cell.get(tag) === type
+    }
   }
 }
 

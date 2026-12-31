@@ -1,4 +1,4 @@
-import { count, discriminatedUnion, taggedObject, type SnapshotOf } from "@editor/schema"
+import { count, union, taggedObject, type SnapshotOf } from "@editor/schema"
 import type { DocumentStore, Ref } from "@editor/store"
 
 type Retries = number | "unlimited"
@@ -6,6 +6,12 @@ type Retries = number | "unlimited"
 const retryCount = count()
 
 class RetriesSchema {
+  static isSnapshot(value: unknown): value is Retries {
+    return value === "unlimited" || retryCount.isSnapshot(value)
+  }
+  static matchesStored(store: DocumentStore, ref: Ref) {
+    return store.nodeKind(ref) === "cell" && this.isSnapshot(store.cell.get(ref))
+  }
   static defaultValue(): Retries {
     return "unlimited"
   }
@@ -26,13 +32,15 @@ class RetriesSchema {
   }
 }
 
-const variants = discriminatedUnion([
+const variants = union([
   taggedObject({ type: "practice", fields: { retries: RetriesSchema } }),
   taggedObject({ type: "submission", fields: {} }),
 ])
 type Policy = SnapshotOf<typeof variants>
 
 export class arrangementPolicy {
+  static isSnapshot = variants.isSnapshot
+  static matchesStored = variants.matchesStored
   static defaultValue() {
     return variants.defaultValue()
   }

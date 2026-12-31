@@ -7,6 +7,12 @@ export function bindAsSnapshot<Snapshot extends JSONValue>(
   schema: Schema<Snapshot, StoredValue<Snapshot>>,
 ): Schema<Snapshot, Snapshot> {
   return class {
+    static isSnapshot(value: unknown): value is Snapshot {
+      return schema.isSnapshot(value)
+    }
+    static matchesStored(store: DocumentStore, ref: Ref) {
+      return schema.matchesStored(store, ref)
+    }
     static defaultValue() {
       return schema.defaultValue()
     }
@@ -26,11 +32,16 @@ export function mapSnapshot<
 >(
   schema: Schema<StoredSnapshot, Stored> & { prototype: object },
   mapping: {
+    isSnapshot(value: unknown): value is Snapshot
     fromStored(snapshot: StoredSnapshot): Snapshot
     toStored(snapshot: Snapshot): NoInfer<StoredSnapshot>
   },
 ) {
   class Mapped {
+    static isSnapshot = mapping.isSnapshot
+    static matchesStored(store: DocumentStore, ref: Ref) {
+      return schema.matchesStored(store, ref)
+    }
     static defaultValue() {
       return mapping.fromStored(schema.defaultValue())
     }

@@ -7,6 +7,13 @@ import { object } from "./object.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 
+test("array snapshot guards validate each element", () => {
+  const schema = array(string())
+  expect(schema.isSnapshot(["Ada"])).toBe(true)
+  expect(schema.isSnapshot(["Ada", 1])).toBe(false)
+  expect(schema.isSnapshot({})).toBe(false)
+})
+
 describeWithStores("array schemas", (getStore) => {
   test(".children() returns children in array order", () => {
     const root = openRoot(getStore(), array(string()), ["Ada", "Grace"])

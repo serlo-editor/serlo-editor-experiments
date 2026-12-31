@@ -9,6 +9,12 @@ import { string } from "./primitives.ts"
 import { bindAsSnapshot, mapSnapshot } from "./transformations.ts"
 
 const namesSchema = mapSnapshot(array(string()), {
+  isSnapshot: (value): value is { names: readonly string[] } =>
+    typeof value === "object" &&
+    value !== null &&
+    "names" in value &&
+    Array.isArray(value.names) &&
+    value.names.every((name) => typeof name === "string"),
   fromStored: (names) => ({ names }),
   toStored: (snapshot: { names: readonly string[] }) => snapshot.names,
 })
@@ -30,6 +36,12 @@ describe("bindAsSnapshot()", () => {
 })
 
 describe("mapSnapshot()", () => {
+  test("validates the public rather than stored snapshot shape", () => {
+    expect(namesSchema.isSnapshot({ names: ["Ada"] })).toBe(true)
+    expect(namesSchema.isSnapshot(["Ada"])).toBe(false)
+    expect(namesSchema.isSnapshot({ names: [1] })).toBe(false)
+  })
+
   test("converts defaults to the public format", () => {
     expect(namesSchema.defaultValue()).toEqual({ names: [""] })
   })

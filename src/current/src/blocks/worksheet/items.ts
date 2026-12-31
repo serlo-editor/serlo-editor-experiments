@@ -50,6 +50,8 @@ class WorksheetItems extends array(object({ position: count(), child: arrangemen
 }
 
 export const worksheetItems = mapSnapshot(WorksheetItems, {
+  isSnapshot: (value): value is readonly ElementSnapshot[] =>
+    Array.isArray(value) && value.every((item) => arrangementElement.isSnapshot(item)),
   fromStored: (entries) => [...entries].sort(compareEntries).map(({ child }) => child),
   toStored: (children: readonly ElementSnapshot[]) =>
     children.map((child, position) => ({ position, child })),

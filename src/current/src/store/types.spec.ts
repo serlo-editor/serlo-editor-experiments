@@ -12,6 +12,36 @@ test("rich-text IDs require the prefix and a nonempty suffix", () => {
   expect(isRichTextId(null)).toBe(false)
 })
 
+describeWithStores("node kinds", (getStore) => {
+  test("distinguishes cells from maps with a value field, arrays, and empty maps", () => {
+    const store = getStore()
+    expect(store.nodeKind(store.cell.create("pending"))).toBe("cell")
+    expect(store.nodeKind(store.map.create({}))).toBe("map")
+    const root = store.root.getOrCreate(() =>
+      store.map.create({
+        scalar: store.cell.create("text"),
+        object: store.cell.create({ value: "nested" }),
+        map: store.map.create({ value: store.cell.create("nested") }),
+        empty: store.map.create({}),
+        array: store.array.create([]),
+      }),
+    )
+    const fields = store.map.get(root)
+    expect(store.nodeKind(root)).toBe("map")
+    for (const [key, kind] of [
+      ["scalar", "cell"],
+      ["object", "cell"],
+      ["map", "map"],
+      ["empty", "map"],
+      ["array", "array"],
+    ] as const) {
+      const ref = fields[key]
+      if (ref === undefined) throw new Error("Missing test node")
+      expect(store.nodeKind(ref)).toBe(kind)
+    }
+  })
+})
+
 describeWithStores("document roots", (getStore) => {
   test("initializes once and returns the existing root on subsequent calls", () => {
     const store = getStore()

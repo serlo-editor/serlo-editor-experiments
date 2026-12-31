@@ -1,10 +1,10 @@
-import { discriminatedUnion, type SnapshotOf, type StoredValueOf } from "@editor/schema"
+import { union, type SnapshotOf, type StoredValueOf } from "@editor/schema"
 
 import { InteractiveVideo } from "../interactive-video/InteractiveVideo.tsx"
 import { RichTextBlock } from "../rich-text/RichTextBlock.tsx"
 import { exerciseBlockDefinitions } from "./exercises.ts"
 
-export const arrangementElement = discriminatedUnion([
+export const arrangementElement = union([
   RichTextBlock,
   ...exerciseBlockDefinitions,
   InteractiveVideo,

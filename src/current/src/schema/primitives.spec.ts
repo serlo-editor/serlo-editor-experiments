@@ -4,6 +4,15 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
 
+test("primitive snapshot guards validate their value constraints", () => {
+  expect(string().isSnapshot("Ada")).toBe(true)
+  expect(string().isSnapshot(1)).toBe(false)
+  expect(count().isSnapshot(2)).toBe(true)
+  expect(count().isSnapshot(-1)).toBe(false)
+  expect(identifier().isSnapshot("")).toBe(false)
+  expect(literal("yes").isSnapshot("no")).toBe(false)
+})
+
 describe("string()", () => {
   describeWithStores("documents", (getStore) => {
     test("binds a value to its schema class", () => {

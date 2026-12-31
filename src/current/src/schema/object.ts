@@ -1,4 +1,5 @@
 import type { DocumentStore, Ref } from "@editor/store"
+import { isObject } from "@editor/utils"
 
 import type { AnySchema, SnapshotOf, StoredValue, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
@@ -8,6 +9,23 @@ export function object<Fields extends ObjectFields>(fields: Fields & { snapshot?
     throw new TypeError("Reserved object field: constructor.")
 
   return class {
+    static isSnapshot(value: unknown): value is ObjectSnapshot<Fields> {
+      return (
+        isObject(value) &&
+        Object.entries(fields).every(
+          ([key, schema]) => Object.hasOwn(value, key) && schema.isSnapshot(value[key]),
+        )
+      )
+    }
+
+    static matchesStored(store: DocumentStore, ref: Ref) {
+      if (store.nodeKind(ref) !== "map") return false
+      return Object.entries(fields).every(([key, schema]) => {
+        const child = store.map.getField(ref, key)
+        return child !== undefined && schema.matchesStored(store, child)
+      })
+    }
+
     static [Symbol.hasInstance](value: unknown): value is StoredObject<Fields> {
       return Function.prototype[Symbol.hasInstance].call(this, value)
     }

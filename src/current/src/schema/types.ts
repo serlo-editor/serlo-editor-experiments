@@ -10,6 +10,12 @@ export interface Schema<
   Snapshot extends JSONValue,
   BoundValue extends StoredValue<Snapshot> | Snapshot,
 > {
+  /** Fully validates a public snapshot. */
+  isSnapshot(value: unknown): value is Snapshot
+
+  /** Selects a stored variant, potentially without validating all nested fields. */
+  matchesStored(store: DocumentStore, ref: Ref): boolean
+
   /** Builds a detached snapshot without creating stored nodes. */
   defaultValue(): Snapshot
 

@@ -1,10 +1,22 @@
 import type { DocumentStore, Ref } from "@editor/store"
+import { isObject } from "@editor/utils"
 
 import type { AnySchema, SnapshotOf, StoredValueOf } from "./types.ts"
 import { toSnapshot } from "./utils.ts"
 
 export function record<ChildSchema extends AnySchema>(childSchema: ChildSchema) {
   return class {
+    static isSnapshot(value: unknown): value is Readonly<Record<string, SnapshotOf<ChildSchema>>> {
+      return isObject(value) && Object.values(value).every((item) => childSchema.isSnapshot(item))
+    }
+
+    static matchesStored(store: DocumentStore, ref: Ref) {
+      return (
+        store.nodeKind(ref) === "map" &&
+        Object.values(store.map.get(ref)).every((item) => childSchema.matchesStored(store, item))
+      )
+    }
+
     static defaultValue(): Readonly<Record<string, SnapshotOf<ChildSchema>>> {
       return {}
     }

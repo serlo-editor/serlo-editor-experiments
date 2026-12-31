@@ -1,4 +1,4 @@
-import { discriminatedUnion, type StoredValueOf } from "@editor/schema"
+import { union, type StoredValueOf } from "@editor/schema"
 
 import { DragAndDropBlanks } from "../drag-and-drop-blanks/DragAndDropBlanks.tsx"
 import { FillInTheBlank } from "../fill-in-the-blank/FillInTheBlank.tsx"
@@ -18,5 +18,5 @@ export const exerciseBlockDefinitions = [
   FreeText,
 ] as const
 
-export const exerciseBlockSchema = discriminatedUnion(exerciseBlockDefinitions)
+export const exerciseBlockSchema = union(exerciseBlockDefinitions)
 export type StoredExerciseBlock = StoredValueOf<typeof exerciseBlockSchema>

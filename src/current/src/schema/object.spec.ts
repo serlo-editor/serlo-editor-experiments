@@ -4,6 +4,13 @@ import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, object, openRoot, string } from "./index.ts"
 
+test("object snapshot guards require and validate every field", () => {
+  const schema = object({ name: string(), active: boolean() })
+  expect(schema.isSnapshot({ name: "Ada", active: true })).toBe(true)
+  expect(schema.isSnapshot({ name: "Ada" })).toBe(false)
+  expect(schema.isSnapshot({ name: "Ada", active: "yes" })).toBe(false)
+})
+
 describeWithStores("object schemas", (getStore) => {
   test("reads typed fields", () => {
     const root = openRoot(getStore(), object({ name: string(), active: boolean() }), {

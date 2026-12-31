@@ -54,6 +54,14 @@ function primitive<Value extends Primitive>(
   }
 
   return class {
+    static isSnapshot(value: unknown): value is Value {
+      return isValue(value) && (!validate || validate(value))
+    }
+
+    static matchesStored(store: DocumentStore, ref: Ref) {
+      return store.nodeKind(ref) === "cell" && this.isSnapshot(store.cell.get(ref))
+    }
+
     static defaultValue = typeof defaultValue === "function" ? defaultValue : () => defaultValue
 
     static create(store: DocumentStore, snapshot: Value) {

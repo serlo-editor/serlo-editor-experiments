@@ -12,6 +12,17 @@ export function array<ChildSchema extends AnySchema>(
   }
 
   return class {
+    static isSnapshot(value: unknown): value is readonly SnapshotOf<ChildSchema>[] {
+      return Array.isArray(value) && value.every((item) => childSchema.isSnapshot(item))
+    }
+
+    static matchesStored(store: DocumentStore, ref: Ref) {
+      return (
+        store.nodeKind(ref) === "array" &&
+        store.array.get(ref).every((item) => childSchema.matchesStored(store, item))
+      )
+    }
+
     static defaultValue(): readonly SnapshotOf<ChildSchema>[] {
       return Array.from({ length: defaultLength }, () => childSchema.defaultValue())
     }

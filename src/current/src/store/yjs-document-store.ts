@@ -23,6 +23,7 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
   private readonly doc: Y.Doc
   private readonly awareness: Awareness
   private readonly editors = new Map<RichTextId, RichTextEditor>()
+  private readonly createdKinds = new WeakMap<object, NodeKind>()
   private readonly changes = new ChangeTracker()
   private readonly onAfterTransaction = (transaction: Y.Transaction) => {
     if (this.hasStorageChanges(transaction)) this.changes.publish()
@@ -39,8 +40,26 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
     this.doc.on("afterTransaction", this.onAfterTransaction)
   }
 
+  nodeKind(ref: Ref): NodeKind | undefined {
+    if (typeof ref === "object" && ref !== null) {
+      const created = this.createdKinds.get(ref)
+      if (created !== undefined) return created
+    }
+    if (ref instanceof Y.Array) return "array"
+    if (!(ref instanceof Y.Map)) return undefined
+    // Cells have exactly one JSON value; map entries are Yjs node references.
+    if (ref.size === 1 && ref.has("value") && !(ref.get("value") instanceof Y.AbstractType)) {
+      return "cell"
+    }
+    return "map"
+  }
+
   readonly cell: YjsDocumentStoreContract["cell"] = {
-    create: (value) => new Y.Map<JSONValue>([["value", value]]) as YjsNodeRefs["cell"],
+    create: (value) => {
+      const ref = new Y.Map<JSONValue>([["value", value]]) as YjsNodeRefs["cell"]
+      this.createdKinds.set(ref, "cell")
+      return ref
+    },
     get: (ref) => {
       const value = ref.get("value")
       if (value === undefined) {
@@ -54,14 +73,22 @@ export class YjsDocumentStore implements YjsDocumentStoreContract {
   }
 
   readonly array: YjsDocumentStoreContract["array"] = {
-    create: (items) => Y.Array.from([...items]) as YjsNodeRefs["array"],
+    create: (items) => {
+      const ref = Y.Array.from([...items]) as YjsNodeRefs["array"]
+      this.createdKinds.set(ref, "array")
+      return ref
+    },
     get: (ref) => ref.toArray(),
     insert: (ref, index, item) => ref.insert(index, [item]),
     remove: (ref, index) => ref.delete(index, 1),
   }
 
   readonly map: YjsDocumentStoreContract["map"] = {
-    create: (fields) => new Y.Map<YjsNodeRef>(Object.entries(fields)) as YjsNodeRefs["map"],
+    create: (fields) => {
+      const ref = new Y.Map<YjsNodeRef>(Object.entries(fields)) as YjsNodeRefs["map"]
+      this.createdKinds.set(ref, "map")
+      return ref
+    },
     get: (ref) => Object.fromEntries(ref.entries()),
     getField: (ref, field) => ref.get(field),
     set: (ref, field, item) => {
