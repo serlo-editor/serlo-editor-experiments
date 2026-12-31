@@ -1,8 +1,10 @@
 import { EditorMode } from "@editor/editor"
+import { hasContent } from "@editor/rich-text/has-content"
 import { count, exercise, richText, string, boolean, type StoredValueOf } from "@editor/schema"
 import { CheckCheck } from "lucide-react"
 import { useId, useState } from "react"
 
+import { ExerciseBadge } from "../shared-components/exercise-badge/ExerciseBadge.tsx"
 import {
   ExerciseComment,
   exerciseComment,
@@ -65,7 +67,12 @@ function Authoring({
 
   return (
     <section aria-labelledby={title} className={styles.author}>
-      <Badge id={title} help="Lernende schreiben eine freie Antwort." />
+      <ExerciseBadge
+        id={title}
+        label="Freitext"
+        help="Lernende schreiben eine freie Antwort."
+        authoring
+      />
       <div role="group" aria-labelledby={taskLabel} className={styles.group}>
         <h3 id={taskLabel} className={styles.fieldLabel}>
           Aufgabenstellung
@@ -129,13 +136,10 @@ function Learner({
   const canEdit = Boolean(onAnswer) && !submitted
   const canSubmit = canEdit && length > 0 && missing === 0
 
-  const { doc } = task.getEditor().state
-  const hasTask = !(doc.childCount === 1 && doc.firstChild?.content.size === 0)
-
   return (
     <section aria-labelledby={title} className={styles.learner}>
-      <Badge id={title} help="Schreibe deine Antwort in das Feld." />
-      {hasTask && (
+      <ExerciseBadge id={title} label="Freitext" help="Schreibe deine Antwort in das Feld." />
+      {hasContent(task.getEditor().state.doc) && (
         <div className={styles.prompt}>
           <RichTextField value={task} mode="view" />
         </div>
@@ -174,16 +178,5 @@ function Learner({
         </div>
       )}
     </section>
-  )
-}
-
-function Badge({ id, help }: { id: string; help: string }) {
-  return (
-    <span id={id} className={styles.badge}>
-      Freitext
-      <span className={styles.badgeHelp} role="img" aria-label={help} title={help}>
-        ?
-      </span>
-    </span>
   )
 }
