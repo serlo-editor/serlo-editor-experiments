@@ -2,7 +2,7 @@ name: Comment with branch preview
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, reopened]
   workflow_call:
     inputs:
       pr:
@@ -50,8 +50,10 @@ jobs:
             page_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url')
             path=$(bun -e 'import { previewPath } from "./scripts/pages-index"; console.log(previewPath(process.argv[1]))' -- "$BRANCH")
             URL="${page_url%/}/$path"
-            # If it isn't live yet, the deploy workflow will post the link.
-            if ! curl --head --fail --silent --max-time 15 "$URL" >/dev/null; then
+            # Allow for a short delay between deployment and Pages serving the URL.
+            if ! curl --head --fail --silent --show-error --max-time 10 \
+              --retry 2 --retry-all-errors --retry-delay 3 "$URL" >/dev/null; then
+              echo "Preview isn't reachable yet; a later deployment can post the link."
               exit 0
             fi
           fi
@@ -61,4 +63,7 @@ jobs:
             --jq '.[] | select(.user.login == "github-actions[bot]") | .body')
           if ! grep -Fxq -- "$body" <<< "$comments"; then
             gh api "$endpoint" -f "body=$body" >/dev/null
+            echo "Posted preview link on PR #$PR."
+          else
+            echo "PR #$PR already has the preview link."
           fi

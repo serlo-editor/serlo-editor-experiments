@@ -31,7 +31,6 @@ async function main() {
   }
 
   const results = new Map<string, BranchBuild>()
-  const newPreviews: [branch: string, path: string][] = []
   const summary = {
     Built: new Array<string>(),
     Reused: new Array<string>(),
@@ -81,7 +80,6 @@ async function main() {
       }
       await rename(output, destination)
       results.set(name, { sha, status: "built" })
-      if (!isMain && old?.status !== "built") newPreviews.push([name, path])
       summary.Built.push(name)
     }
   } finally {
@@ -94,7 +92,11 @@ async function main() {
   }
 
   if (!changed) return
-  await writePreviewsIndex(site, basePath, results)
+  // Reconcile missing PR comments even for previews reused from the last deployment.
+  const previews = [...results]
+    .filter(([name, build]) => name !== "main" && build.status === "built")
+    .map(([name]) => [name, previewPath(name)] as const)
+  await writePreviewsIndex(site, basePath, previews)
   await writeFile(
     join(site, manifestFile),
     JSON.stringify({ version: manifestVersion, basePath, branches: [...results] }),
@@ -102,7 +104,7 @@ async function main() {
   if (process.env.GITHUB_OUTPUT) {
     await appendFile(
       process.env.GITHUB_OUTPUT,
-      `site=${site}\nnew_previews=${JSON.stringify(newPreviews)}\n`,
+      `site=${site}\npreviews=${JSON.stringify(previews)}\n`,
     )
   }
 }
@@ -306,13 +308,12 @@ async function buildBranch({
 async function writePreviewsIndex(
   site: string,
   basePath: string,
-  branches: Map<string, BranchBuild>,
+  previews: readonly (readonly [branch: string, path: string])[],
 ) {
-  const links = [...branches]
-    .filter(([name, build]) => name !== "main" && build.status === "built")
+  const links = previews
     .map(
-      ([name]) =>
-        `        <li><a href="${escapeHtml(basePath + previewPath(name))}"><span>${escapeHtml(name)}</span></a></li>`,
+      ([name, path]) =>
+        `        <li><a href="${escapeHtml(basePath + path)}"><span>${escapeHtml(name)}</span></a></li>`,
     )
     .join("\n")
   await mkdir(join(site, "previews"), { recursive: true })

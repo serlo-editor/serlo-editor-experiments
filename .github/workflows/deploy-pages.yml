@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.assemble.outputs.site != '' }}
-      new_previews: ${{ steps.assemble.outputs.new_previews }}
+      previews: ${{ steps.assemble.outputs.previews }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,27 +85,28 @@ jobs:
 
   find_preview_prs:
     needs: [build, deploy]
-    if: needs.build.outputs.new_previews != '' && needs.build.outputs.new_previews != '[]'
+    if: needs.build.outputs.previews != '' && needs.build.outputs.previews != '[]'
     permissions:
       pull-requests: read
     outputs:
       matrix: ${{ steps.preview_comments.outputs.matrix }}
     runs-on: ubuntu-latest
     steps:
-      - name: Find open PRs with new previews
+      - name: Find open PRs with published previews
         id: preview_comments
         env:
           GH_TOKEN: ${{ github.token }}
-          NEW_PREVIEWS: ${{ needs.build.outputs.new_previews }}
+          PREVIEWS: ${{ needs.build.outputs.previews }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
           prs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100")
-          matrix=$(jq -c --argjson previews "$NEW_PREVIEWS" --arg base "${PAGE_URL%/}/" '
+          matrix=$(jq -c --argjson previews "$PREVIEWS" --arg base "${PAGE_URL%/}/" '
             ($previews | map({key: .[0], value: .[1]}) | from_entries) as $paths |
             [.[][] | select(.head.repo.id == .base.repo.id) |
               $paths[.head.ref] as $path | select($path != null) |
               {pr: .number, url: ($base + $path)}]
           ' <<< "$prs")
+          echo "Found $(jq length <<< "$matrix") open same-repository PR(s) with published previews."
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   comment:
