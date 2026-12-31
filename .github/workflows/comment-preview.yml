@@ -1,8 +1,7 @@
 name: Comment with branch preview
 
 on:
-  # Only the trusted base workflow runs; never check out the PR head.
-  pull_request_target:
+  pull_request:
     types: [opened]
   workflow_call:
     inputs:
@@ -13,14 +12,17 @@ on:
         type: string
         required: true
 
-permissions:
-  contents: read
-  pages: read
-  pull-requests: write
-
 jobs:
   comment:
-    if: inputs.preview_url != '' || github.event.pull_request.head.repo.id == github.repository_id
+    # The deploy workflow supplies previews for PRs it has already filtered.
+    if: >-
+      inputs.preview_url != '' ||
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id)
+    permissions:
+      contents: read
+      pages: read
+      pull-requests: write
     # Opening the PR and publishing its preview can happen at the same time.
     concurrency:
       group: preview-comment-${{ inputs.pr || github.event.pull_request.number }}
