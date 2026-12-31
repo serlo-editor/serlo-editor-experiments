@@ -1,11 +1,21 @@
 import { defineCommands, defineKeymap, defineMarkSpec, definePlugin, union } from "prosekit/core"
 import { Fragment, Slice, type Mark, type Node } from "prosekit/pm/model"
-import { Plugin, TextSelection, type Command } from "prosekit/pm/state"
+import {
+  Plugin,
+  TextSelection,
+  type Command,
+  type EditorState,
+  type Transaction,
+} from "prosekit/pm/state"
 import { Transform } from "prosekit/pm/transform"
 
 export interface GapRange {
   readonly id: string
   readonly solution: string
+  /** Further correct answers besides the solution in the text. */
+  readonly alternatives: readonly string[]
+  /** Whether calculations with the same value as an answer are correct as well, on by default. */
+  readonly acceptsSameValue: boolean
   readonly from: number
   readonly to: number
 }
@@ -13,6 +23,23 @@ export interface GapRange {
 /** Each contiguous mark is one gap, even if it spans several formatted text nodes. */
 export function readGaps(doc: Node): GapRange[] {
   return collectRanges(doc).map(({ mark: _mark, ...gap }) => gap)
+}
+
+/** The gap the cursor touches or that contains the whole selection. */
+export function findGap({ doc, selection }: EditorState): GapRange | undefined {
+  return readGaps(doc).find((gap) => gap.from <= selection.from && selection.to <= gap.to)
+}
+
+/** Changes the accepted answers of the gap at the selection. */
+export function updateGap(
+  state: EditorState,
+  changes: Partial<Pick<GapRange, "alternatives" | "acceptsSameValue">>,
+): Transaction {
+  const gap = findGap(state)
+  if (!gap) return state.tr
+  const { id, alternatives, acceptsSameValue } = gap
+  const mark = state.schema.mark("gap", { id, alternatives, acceptsSameValue, ...changes })
+  return state.tr.addMark(gap.from, gap.to, mark)
 }
 
 /** Replace solutions before serializing to DOM; the resulting empty slots carry only IDs. */
@@ -28,7 +55,7 @@ export function hideGapSolutions(doc: Node, gaps: readonly GapRange[]): Node {
 export function copyGaps(doc: Node): Node {
   const transform = new Transform(doc)
   for (const { mark, from, to } of collectRanges(doc)) {
-    transform.addMark(from, to, mark.type.create({ id: crypto.randomUUID() }))
+    transform.addMark(from, to, mark.type.create({ ...mark.attrs, id: crypto.randomUUID() }))
   }
   return transform.doc
 }
@@ -38,14 +65,32 @@ export function defineGap() {
     defineMarkSpec({
       name: "gap",
       inclusive: false,
-      attrs: { id: { default: null } },
+      attrs: {
+        id: { default: null },
+        alternatives: { default: null },
+        acceptsSameValue: { default: true },
+      },
       parseDOM: [
         {
           tag: 'span[data-gap="true"]',
-          getAttrs: (element) => ({ id: element.getAttribute("data-gap-id") }),
+          getAttrs: (element) => ({
+            id: element.getAttribute("data-gap-id"),
+            alternatives: parseAlternatives(element.getAttribute("data-gap-alternatives")),
+            acceptsSameValue: element.getAttribute("data-gap-accepts-same-value") !== "false",
+          }),
         },
       ],
-      toDOM: (mark) => ["span", { "data-gap": "true", "data-gap-id": mark.attrs.id }, 0],
+      toDOM: (mark) => [
+        "span",
+        {
+          "data-gap": "true",
+          "data-gap-id": mark.attrs.id,
+          "data-gap-alternatives":
+            mark.attrs.alternatives && JSON.stringify(mark.attrs.alternatives),
+          "data-gap-accepts-same-value": mark.attrs.acceptsSameValue === false ? "false" : null,
+        },
+        0,
+      ],
     }),
     defineCommands({ toggleGap: () => toggleGap }),
     defineKeymap({ "Mod-Alt-g": toggleGap }),
@@ -60,7 +105,7 @@ export function defineGap() {
           if (!transactions.some(({ docChanged }) => docChanged)) return
           const tr = state.tr
           for (const { mark, id, from, to } of collectRanges(state.doc)) {
-            if (mark.attrs.id !== id) tr.addMark(from, to, mark.type.create({ id }))
+            if (mark.attrs.id !== id) tr.addMark(from, to, mark.type.create({ ...mark.attrs, id }))
           }
           if (tr.docChanged) return tr
         },
@@ -75,7 +120,6 @@ const toggleGap: Command = (state, dispatch) => {
   if (
     !type ||
     !(selection instanceof TextSelection) ||
-    selection.empty ||
     !selection.$from.sameParent(selection.$to) ||
     !selection.$from.parent.type.allowsMarkType(type)
   ) {
@@ -126,13 +170,34 @@ function collectRanges(doc: Node): (GapRange & { mark: Mark })[] {
       while (reserved.has(id) || used.has(id))
     }
     used.add(id)
-    return { ...range, id }
+    return {
+      ...range,
+      id,
+      alternatives: markAlternatives(range.mark),
+      acceptsSameValue: range.mark.attrs.acceptsSameValue !== false,
+    }
   })
 }
 
 function markId(mark: Mark): string | undefined {
   const id: unknown = mark.attrs.id
   return typeof id === "string" && id !== "" ? id : undefined
+}
+
+function markAlternatives(mark: Mark): string[] {
+  const alternatives: unknown = mark.attrs.alternatives
+  return Array.isArray(alternatives)
+    ? alternatives.filter((alternative) => typeof alternative === "string")
+    : []
+}
+
+/** Pasted HTML can contain anything. */
+function parseAlternatives(json: string | null): unknown {
+  try {
+    return JSON.parse(json ?? "null")
+  } catch {
+    return null
+  }
 }
 
 function rekeyFragment(fragment: Fragment, ids = new Map<string | undefined, string>()): Fragment {
@@ -149,7 +214,7 @@ function rekeyFragment(fragment: Fragment, ids = new Map<string | undefined, str
           const original = markId(mark)
           const id = ids.get(original) ?? crypto.randomUUID()
           ids.set(original, id)
-          return mark.type.create({ id })
+          return mark.type.create({ ...mark.attrs, id })
         }),
       ),
     )
