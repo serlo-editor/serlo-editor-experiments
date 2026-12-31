@@ -1,6 +1,10 @@
 import { Editor, EditorMode, SerloEditor, type EditorOptions } from "@editor/editor"
 import type { AnySchema, BlockDefinition } from "@editor/schema"
+import { ChevronDown } from "lucide-react"
 import { useEffect, useState, useSyncExternalStore } from "react"
+import { createPortal } from "react-dom"
+
+import { DeviceFrame } from "../blocks/shared-components/device-frame/DeviceFrame.tsx"
 
 import styles from "./editor-story.module.css"
 
@@ -27,32 +31,58 @@ export function createEditorStory<
 
     return editor ? (
       <>
-        <StoryModeControls editor={editor} />
-        <div data-editor-story-content>
-          <SerloEditor editor={editor} />
-        </div>
+        <StoryModeSelect editor={editor} />
+        <StoryContent editor={editor} />
       </>
     ) : null
   }
 }
 
-function StoryModeControls({ editor }: { editor: Editor }) {
+/** Learner modes are shown on a phone, like the preview beside the authoring view. */
+function StoryContent({ editor }: { editor: Editor }) {
   const mode = useSyncExternalStore(editor.subscribe, () => editor.mode)
+  const content = <SerloEditor editor={editor} />
 
+  if (mode === EditorMode.Answering || mode === EditorMode.ViewingFeedback) {
+    return (
+      <div data-editor-story-content className={styles.learnerPane}>
+        <DeviceFrame>
+          <div className={styles.learnerContent}>{content}</div>
+        </DeviceFrame>
+      </div>
+    )
+  }
   return (
-    <div role="group" aria-label="Story mode" className={styles.controls}>
-      <span className={styles.label}>Story mode</span>
-      {Object.values(EditorMode).map((value) => (
-        <button
-          key={value}
-          type="button"
-          data-story-mode={value}
-          aria-pressed={mode === value}
-          onClick={() => editor.setMode(value)}
-        >
-          {modeLabels[value]}
-        </button>
-      ))}
+    <div
+      data-editor-story-content
+      className={mode === EditorMode.GivingFeedback ? styles.reviewPane : undefined}
+    >
+      {content}
     </div>
   )
+}
+
+function StoryModeSelect({ editor }: { editor: Editor }) {
+  const mode = useSyncExternalStore(editor.subscribe, () => editor.mode)
+  const select = (
+    <span className={styles.mode}>
+      <select
+        aria-label="Story mode"
+        data-story-mode
+        value={mode}
+        onChange={(event) => editor.setMode(event.currentTarget.value as EditorMode)}
+      >
+        {Object.values(EditorMode).map((value) => (
+          <option key={value} value={value}>
+            {modeLabels[value]}
+          </option>
+        ))}
+      </select>
+      <ChevronDown aria-hidden="true" size={16} />
+    </span>
+  )
+
+  // The standalone preview has no title bar, so the select stays above the story there.
+  const titleBar = document.getElementById("story-title-bar")
+  return titleBar ? createPortal(select, titleBar) : select
 }

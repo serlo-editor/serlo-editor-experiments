@@ -8,6 +8,7 @@ import {
   getRect,
   setWidth,
   testStory,
+  switchMode,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
@@ -26,7 +27,7 @@ testStory(
         `Array.from(document.querySelectorAll(${JSON.stringify(`${preview} [data-id]`)}), block => block.textContent.trim())`,
       )
 
-    await clickInView(view, `[data-story-mode="${EditorMode.EditingContent}"]`)
+    await switchMode(view, EditorMode.EditingContent)
     await setWidth(view, content, 1000)
     await waitForText(view, preview, "Eine Primzahl")
     const [intro, exercise] = await order()
@@ -66,13 +67,11 @@ testStory(
     const copy = "[data-id]:not([data-id=addition]):has(section input[type=radio])"
     const radio = (item: string, index: number) =>
       `${content} ${item} label:nth-of-type(${index}) input[type=radio]`
-    const switchMode = (mode: EditorMode) => clickInView(view, `[data-story-mode="${mode}"]`)
-
     await clickInView(view, radio(original, 2))
-    await switchMode(EditorMode.EditingContent)
+    await switchMode(view, EditorMode.EditingContent)
     await clickInView(view, `${authoring} ${original} [aria-label="Element duplizieren"]`)
     await waitForText(view, `${preview} ${copy}`, "Wie viel ist 2 + 3?")
-    await switchMode(EditorMode.Answering)
+    await switchMode(view, EditorMode.Answering)
     await expectElement(view, `${radio(original, 2)}:checked`)
     await expectNoElement(view, `${content} ${copy} input:checked`)
 

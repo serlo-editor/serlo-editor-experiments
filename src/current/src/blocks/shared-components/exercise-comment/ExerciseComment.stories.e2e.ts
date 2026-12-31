@@ -4,6 +4,7 @@ import {
   expectElement,
   expectNoElement,
   testStory,
+  switchMode,
   waitForText,
 } from "@editor/test-utils/gallery-e2e"
 
@@ -21,7 +22,7 @@ testStory(
     await clickInView(view, `${content} button[aria-label="Fett"]`)
     await view.type("Danke für deine Gedanken!")
 
-    await clickInView(view, `[data-story-mode="${EditorMode.ViewingFeedback}"]`)
+    await switchMode(view, EditorMode.ViewingFeedback)
     await waitForText(view, `${content} p strong`, "Danke für deine Gedanken!")
     await expectNoElement(view, comment)
     await expectElement(view, `${content} textarea[readonly]`)

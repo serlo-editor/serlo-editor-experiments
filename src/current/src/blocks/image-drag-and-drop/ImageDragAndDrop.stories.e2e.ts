@@ -1,5 +1,5 @@
 import { EditorMode } from "@editor/editor"
-import { clickInView, expectElement, testStory } from "@editor/test-utils/gallery-e2e"
+import { clickInView, expectElement, testStory, switchMode } from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/image-drag-and-drop/ImageDragAndDrop/Authoring"
 const content = "[data-editor-story-content]"
@@ -14,15 +14,23 @@ testStory(
     const earth = `${content} button[aria-label="Erde aus Zone 1 zurücklegen"]`
     const sun = `${content} button[aria-label="Sonne aus Zone 2 zurücklegen"]`
 
-    await clickInView(view, `[data-story-mode="${EditorMode.Answering}"]`)
-    await clickInView(view, `${pool} button:nth-child(1)`)
+    async function pick(text: string) {
+      await expectElement(view, `${pool} button`)
+      const index = await view.evaluate<number>(
+        `[...document.querySelectorAll('${pool} button')].findIndex((chip) => chip.textContent === "${text}")`,
+      )
+      await clickInView(view, `${pool} button:nth-child(${index + 1})`)
+    }
+
+    await switchMode(view, EditorMode.Answering)
+    await pick("Erde")
     await clickInView(view, planets)
-    await clickInView(view, `${pool} button:nth-child(3)`)
+    await pick("Sonne")
     await clickInView(view, star)
     await expectElement(view, earth)
     await expectElement(view, sun)
 
-    await clickInView(view, `[data-story-mode="${EditorMode.GivingFeedback}"]`)
+    await switchMode(view, EditorMode.GivingFeedback)
     await expectElement(view, `${planets}:disabled`)
     await expectElement(view, `${star}:disabled`)
     await expectElement(view, earth)

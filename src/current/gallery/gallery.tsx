@@ -138,7 +138,7 @@ export default function Gallery() {
     <div className={styles.gallery}>
       <header className={styles.header}>
         <h1>Serlo Editor</h1>
-        <div className={styles.headerContent}>
+        <div id="story-title-bar" className={styles.headerContent}>
           <h2 className={styles.title}>
             <button
               type="button"

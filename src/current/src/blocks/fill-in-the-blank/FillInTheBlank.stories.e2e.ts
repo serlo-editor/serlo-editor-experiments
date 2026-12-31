@@ -6,6 +6,7 @@ import {
   expectElement,
   expectNoElement,
   testStory,
+  switchMode,
 } from "@editor/test-utils/gallery-e2e"
 
 const story = "blocks/fill-in-the-blank/FillInTheBlank/Authoring"
@@ -20,26 +21,24 @@ testStory(
   story,
   "authors add and remove gaps without reassigning existing answers",
   async (view) => {
-    const switchMode = (mode: EditorMode) => clickInView(view, `[data-story-mode="${mode}"]`)
-
-    await switchMode(EditorMode.Answering)
+    await switchMode(view, EditorMode.Answering)
     await clickInView(view, `${content} ${gap(1)}`)
     await view.type("Mein Land")
-    await switchMode(EditorMode.EditingContent)
+    await switchMode(view, EditorMode.EditingContent)
 
     await selectWord()
     await clickInView(view, `${toggle}[aria-pressed=false]:enabled`)
     await expectElement(view, `${preview} ${gap(3)}`)
 
-    await switchMode(EditorMode.Answering)
+    await switchMode(view, EditorMode.Answering)
     expect(await value(1)).toBe("")
     expect(await value(2)).toBe("Mein Land")
 
-    await switchMode(EditorMode.EditingContent)
+    await switchMode(view, EditorMode.EditingContent)
     await selectWord()
     await clickInView(view, `${toggle}[aria-pressed=true]:enabled`)
     await expectNoElement(view, `${preview} ${gap(3)}`)
-    await switchMode(EditorMode.Answering)
+    await switchMode(view, EditorMode.Answering)
     expect(await value(1)).toBe("Mein Land")
 
     function value(index: number) {
