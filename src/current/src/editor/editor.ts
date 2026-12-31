@@ -22,13 +22,13 @@ export enum EditorMode {
 const emptySection = record(taggedObject({ type: "empty", fields: {} }))
 type EmptySection = typeof emptySection
 // Bare Editor exposes shared section operations; concrete editors retain inferred schemas.
-type GeneralSection = Pick<
-  ReturnType<typeof record<TaggedObjectDefinition<string, {}>>>,
-  keyof AnySchema
->
+type GeneralSection = ReturnType<typeof record<TaggedObjectDefinition<string, {}>>>
 
 const attemptsSchema = record(count())
 type AttemptsSnapshot = SnapshotOf<typeof attemptsSchema>
+
+/** When each complete answer was last given, in milliseconds since the Unix epoch. */
+const answeredAtSchema = record(count())
 
 type DocumentSnapshot<
   Content extends AnySchema,
@@ -39,6 +39,7 @@ type DocumentSnapshot<
   answers: SnapshotOf<Answers>
   feedbacks: SnapshotOf<Feedbacks>
   attempts: AttemptsSnapshot
+  answeredAt: SnapshotOf<typeof answeredAtSchema>
 }
 
 type SectionOptions<
@@ -49,7 +50,8 @@ type SectionOptions<
   initialContent?: never
   answersSchema: Answers
   feedbacksSchema: Feedbacks
-  initialSnapshot: DocumentSnapshot<Content, Answers, Feedbacks>
+  initialSnapshot: Omit<DocumentSnapshot<Content, Answers, Feedbacks>, "answeredAt"> &
+    Partial<Pick<DocumentSnapshot<Content, Answers, Feedbacks>, "answeredAt">>
 }
 
 export type EditorOptions<
@@ -82,6 +84,7 @@ export class Editor<
   readonly answers: StoredValueOf<AnswersSchema>
   readonly feedbacks: StoredValueOf<FeedbacksSchema>
   readonly attempts: StoredValueOf<typeof attemptsSchema>
+  readonly answeredAt: StoredValueOf<typeof answeredAtSchema>
   /**
    * Groups synchronous document writes into a single notification.
    * Finish preparation and validation before calling: writes are not rolled back on error.
@@ -118,14 +121,16 @@ export class Editor<
         answers: answersSchema,
         feedbacks: feedbacksSchema,
         attempts: attemptsSchema,
+        answeredAt: answeredAtSchema,
       }),
-      initialSnapshot,
+      { answeredAt: {}, ...initialSnapshot },
     )
     this.content = root.content
     // Without explicit section schemas, EditorOptions requires the default empty sections.
     this.answers = root.answers as StoredValueOf<AnswersSchema>
     this.feedbacks = root.feedbacks as StoredValueOf<FeedbacksSchema>
     this.attempts = root.attempts
+    this.answeredAt = root.answeredAt
     this.batch = (write) => store.transact(write)
     this.unsubscribe = store.subscribe(() => this.publish())
   }
@@ -137,6 +142,7 @@ export class Editor<
       answers: this.answers.snapshot(),
       feedbacks: this.feedbacks.snapshot(),
       attempts: this.attempts.snapshot(),
+      answeredAt: this.answeredAt.snapshot(),
     })
   }
 
