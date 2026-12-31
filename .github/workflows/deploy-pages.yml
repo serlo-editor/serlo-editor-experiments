@@ -1,8 +1,11 @@
+# Publish one Pages site containing main and previews for branches on origin.
+# Once the site is live, link previews from matching open PRs.
 name: Deploy GitHub Pages
 
 on:
   push:
     branches: [main]
+  # Start branch previews at push time without waiting for Check current to finish.
   workflow_run:
     workflows: [Check current]
     types: [requested]
@@ -31,6 +34,9 @@ concurrency:
 
 jobs:
   build:
+    name: Assemble Pages site
+    # Keep this eligibility check in sync with concurrency: the queue must filter
+    # ignored runs before a runner starts, and this job must skip them entirely.
     if: >-
       github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
         github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
@@ -48,26 +54,31 @@ jobs:
       publish: ${{ steps.assemble.outputs.site != '' }}
       new_previews: ${{ steps.assemble.outputs.new_previews }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the trusted Pages assembler from main
+        uses: actions/checkout@v4
         with:
           ref: main
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - name: Install the repository's Bun version
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .tool-versions
-      - id: assemble
+      - name: Restore the previous site and rebuild changed branches
+        id: assemble
         run: bun scripts/assemble-github-pages.ts
         env:
           GH_TOKEN: ${{ github.token }}
           PAGES_FULL_REBUILD: ${{ inputs.full_rebuild }}
           PUBLIC_SYNC_HOST: ${{ vars.PUBLIC_SYNC_HOST }}
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.assemble.outputs.site != ''
+      - name: Upload the assembled site if it changed
+        uses: actions/upload-pages-artifact@v3
+        if: steps.assemble.outputs.site
         with:
           path: ${{ steps.assemble.outputs.site }}
           retention-days: 7
 
   deploy:
+    name: Publish Pages site
     needs: build
     if: needs.build.outputs.publish == 'true'
     permissions:
@@ -80,10 +91,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - id: deployment
+      - name: Deploy the assembled Pages artifact
+        id: deployment
         uses: actions/deploy-pages@v4
 
   find_preview_prs:
+    name: Match previews to open PRs
     needs: [build, deploy]
     if: needs.build.outputs.new_previews != '' && needs.build.outputs.new_previews != '[]'
     permissions:
@@ -101,14 +114,15 @@ jobs:
         run: |
           prs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100")
           matrix=$(jq -c --argjson previews "$NEW_PREVIEWS" --arg base "${PAGE_URL%/}/" '
-            ($previews | map({key: .[0], value: .[1]}) | from_entries) as $paths |
+            INDEX($previews[]; .[0]) as $by_branch |
             [.[][] | select(.head.repo.id == .base.repo.id) |
-              $paths[.head.ref] as $path | select($path != null) |
+              $by_branch[.head.ref][1] as $path | select($path != null) |
               {pr: .number, url: ($base + $path)}]
           ' <<< "$prs")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   comment:
+    name: Link preview on PR #${{ matrix.pr }}
     needs: find_preview_prs
     if: needs.find_preview_prs.outputs.matrix != '' && needs.find_preview_prs.outputs.matrix != '[]'
     permissions:

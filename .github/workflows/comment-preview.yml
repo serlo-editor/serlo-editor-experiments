@@ -1,5 +1,7 @@
 name: Comment with branch preview
 
+# A newly opened PR can link an existing preview. The deploy workflow handles
+# the other order by calling this workflow with the URL after publishing it.
 on:
   pull_request:
     types: [opened]
@@ -14,7 +16,7 @@ on:
 
 jobs:
   comment:
-    # The deploy workflow supplies previews for PRs it has already filtered.
+    # Only same-repository PRs have branch previews; the caller checks this for supplied URLs.
     if: >-
       inputs.preview_url != '' ||
       (github.event_name == 'pull_request' &&
@@ -23,22 +25,25 @@ jobs:
       contents: read
       pages: read
       pull-requests: write
-    # Opening the PR and publishing its preview can happen at the same time.
+    # Keep both entry points from checking and posting the same comment concurrently.
     concurrency:
       group: preview-comment-${{ inputs.pr || github.event.pull_request.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The PR-open path computes the preview path using trusted code from main.
+      - name: Check out the preview path helper from main
+        uses: actions/checkout@v4
         if: inputs.preview_url == ''
         with:
           ref: main
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - name: Set up Bun to run the preview path helper
+        uses: oven-sh/setup-bun@v2
         if: inputs.preview_url == ''
         with:
           bun-version-file: .tool-versions
-      - name: Link the published preview
+      - name: Post the published preview link if missing
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
@@ -55,6 +60,7 @@ jobs:
               exit 0
             fi
           fi
+
           body="Preview: $URL"
           endpoint="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
           comments=$(gh api --paginate "$endpoint" \

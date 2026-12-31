@@ -1,3 +1,5 @@
+// Assemble a single Pages artifact for main and origin's branch previews.
+// Use the last published artifact as a cache so unchanged branches stay in place.
 import { existsSync } from "node:fs"
 import { appendFile, lstat, mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -21,10 +23,8 @@ async function main() {
   const origin = run("git", ["remote", "get-url", "origin"])
   const temp = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "pages-"))
   const site = join(temp, "site")
-  let previous: Map<string, BranchBuild> | undefined
-  if (process.env.PAGES_FULL_REBUILD !== "true") {
-    previous = await restoreSite(temp, site, basePath)
-  }
+  const previous =
+    process.env.PAGES_FULL_REBUILD === "true" ? undefined : await restoreSite(temp, site, basePath)
   if (!previous) {
     console.info("No reusable Pages artifact; building all remote branches.")
     await rm(site, { recursive: true, force: true })
@@ -39,29 +39,28 @@ async function main() {
     Failed: new Array<string>(),
     "Failed previously (skipped)": new Array<string>(),
   }
-  let changed = false
+  const output = join(temp, "built")
   try {
     for (const name of previous?.keys() ?? []) {
       if (branches.has(name)) continue
       await rm(join(site, previewPath(name)), { recursive: true, force: true })
       summary.Deleted.push(name)
-      changed = true
     }
 
     for (const [name, sha] of branches) {
       const old = previous?.get(name)
+      // Cache failures too: a broken preview shouldn't be rebuilt on every push.
       if (old?.sha === sha) {
         results.set(name, old)
         summary[old.status === "built" ? "Reused" : "Failed previously (skipped)"].push(name)
         continue
       }
 
-      changed = true
       const isMain = name === "main"
       const path = isMain ? "" : previewPath(name)
       const destination = join(site, path)
+      // If the rebuild fails, don't leave the previous version of this preview live.
       if (!isMain) await rm(destination, { recursive: true, force: true })
-      const output = join(temp, "built")
       try {
         await buildBranch({ origin, name, sha, basePath: `${basePath}${path}`, temp, output })
       } catch (error) {
@@ -73,6 +72,7 @@ async function main() {
       }
 
       if (isMain) {
+        // Replacing the root site must not discard the restored preview tree.
         const previews = join(site, "previews")
         if (existsSync(previews)) await rename(previews, join(output, "previews"))
         await rm(site, { recursive: true, force: true })
@@ -85,15 +85,20 @@ async function main() {
       summary.Built.push(name)
     }
   } finally {
-    const details = Object.entries(summary).map(
-      ([label, names]) =>
-        `### ${label} (${names.length})\n${names.map((name) => `- <code>${escapeHtml(name)}</code>\n`).join("")}`,
-    )
-    const text = `## GitHub Pages branches\n\n${details.join("\n")}\n`
-    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, text)
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      const sections = Object.entries(summary).map(
+        ([label, names]) =>
+          `### ${label} (${names.length})\n${names.map((name) => `- <code>${escapeHtml(name)}</code>\n`).join("")}`,
+      )
+      await appendFile(
+        process.env.GITHUB_STEP_SUMMARY,
+        `## GitHub Pages branches\n\n${sections.join("\n")}\n`,
+      )
+    }
   }
 
-  if (!changed) return
+  // Reused successes and failures alone don't require a new deployment.
+  if (!summary.Built.length && !summary.Deleted.length && !summary.Failed.length) return
   await writePreviewsIndex(site, basePath, results)
   await writeFile(
     join(site, manifestFile),
@@ -122,6 +127,7 @@ function remoteBranches() {
   return new Map([["main", mainSha], ...branches])
 }
 
+// A newer workflow run may have uploaded an artifact without publishing it.
 async function restoreSite(temp: string, site: string, basePath: string) {
   try {
     const runId = lastDeployedRun()
