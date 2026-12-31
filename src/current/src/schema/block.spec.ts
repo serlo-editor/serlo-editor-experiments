@@ -3,12 +3,15 @@ import { describe, expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array, block, openRoot, string, type SnapshotOf } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 const choice = block({
   type: "choice",
   fields: { question: string(), answers: array(string()) },
   render: ({ value }) => value.question.get(),
 })
+
+testSchemaInstance({ name: "block", schema: choice, snapshot: choice.defaultValue() })
 
 describeWithStores("block schemas", (getStore) => {
   test(".snapshot() preserves a saved block snapshot", () => {
@@ -35,12 +38,6 @@ describeWithStores("block schemas", (getStore) => {
     expect(value.id).toBe("saved-id")
     expect(value.type).toBe("choice")
     expect(value.question.get()).toBe("Which answer?")
-  })
-
-  test("exposes the block definition", () => {
-    const value = openRoot(getStore(), choice, choice.defaultValue())
-
-    expect(value.definition).toBe(choice)
   })
 })
 

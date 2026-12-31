@@ -3,10 +3,13 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { openRoot, record, string } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 test("record().defaultValue() returns no entries", () => {
   expect(record(string()).defaultValue()).toEqual({})
 })
+
+testSchemaInstance({ name: "record", schema: record(string()), snapshot: {} })
 
 describeWithStores("record()", (getStore) => {
   test("looking up a missing entry does not create one", () => {

@@ -4,6 +4,7 @@ import { richTextDefinition, type RichTextJSON } from "@editor/rich-text"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array, openRoot, richText } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 const inline = richText({ definition: richTextDefinition.inline() })
 
@@ -20,6 +21,8 @@ describe("richText().defaultValue()", () => {
     expect(block.defaultValue()).toEqual({ type: "doc", content: [{ type: "paragraph" }] })
   })
 })
+
+testSchemaInstance({ name: "rich text", schema: inline, snapshot: inline.defaultValue() })
 
 describeWithStores("rich-text schemas", (getStore) => {
   test("copying a snapshot preserves its content", () => {

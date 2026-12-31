@@ -6,5 +6,5 @@ import type { StoredBlock } from "./block.ts"
 //
 // TODO: Add subscription support so child blocks can rerender themselves when state changes.
 export function BlockView({ value }: { value: StoredBlock<string, {}> }) {
-  return createElement(value.definition.render, { value, key: value.id })
+  return createElement(value.constructor.render, { value, key: value.id })
 }

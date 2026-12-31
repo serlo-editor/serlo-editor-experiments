@@ -3,8 +3,14 @@ import { describe, expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
+
+testSchemaInstance({ name: "boolean", schema: boolean(), snapshot: false })
+testSchemaInstance({ name: "count", schema: count(), snapshot: 1 })
 
 describe("string()", () => {
+  testSchemaInstance({ name: "string", schema: string(), snapshot: "Ada" })
+
   describeWithStores("documents", (getStore) => {
     test("reads the initial value", () => {
       const root = openRoot(getStore(), string(), "Ada")

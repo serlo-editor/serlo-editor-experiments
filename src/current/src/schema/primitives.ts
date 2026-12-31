@@ -1,83 +1,92 @@
+import type { DocumentStore, Ref } from "@editor/store"
 import { isBoolean, isString } from "@editor/utils"
 import type { Guard, Primitive } from "@editor/utils"
 
 import { bindAsSnapshot } from "./transformations.ts"
-import type { Schema, StoredValue } from "./types.ts"
 
 export function literal<Value extends Primitive>(value: Value) {
   if (typeof value === "number" && !Number.isFinite(value)) {
     throw new TypeError("Expected a finite literal number.")
   }
 
-  return bindAsSnapshot(primitive("literal", (v): v is Value => v === value, value))
+  return bindAsSnapshot(
+    primitive({ name: "literal", isValue: (v): v is Value => v === value, defaultValue: value }),
+  )
 }
 
 export function identifier() {
   return bindAsSnapshot(
-    primitive(
-      "identifier",
-      isString,
-      () => crypto.randomUUID(),
-      (id) => id.length > 0,
-    ),
+    primitive({
+      name: "identifier",
+      isValue: isString,
+      defaultValue: () => crypto.randomUUID(),
+      validate: (id) => id.length > 0,
+    }),
   )
 }
 
 export function string(defaultValue: string | (() => string) = "") {
-  return primitive("string", isString, defaultValue)
+  return primitive({ name: "string", isValue: isString, defaultValue })
 }
 
 export function boolean() {
-  return primitive("boolean", isBoolean, false)
+  return primitive({ name: "boolean", isValue: isBoolean, defaultValue: false })
 }
 
 export function count() {
-  return primitive(
-    "count",
-    (value): value is number => typeof value === "number",
-    0,
-    (value) => Number.isSafeInteger(value) && value >= 0,
-  )
+  return primitive({
+    name: "count",
+    isValue: (value): value is number => typeof value === "number",
+    defaultValue: 0,
+    validate: (value) => Number.isSafeInteger(value) && value >= 0,
+  })
 }
 
-interface StoredPrimitive<Value extends Primitive> extends StoredValue<Value> {
-  get(): Value
-  set(value: Value): void
-}
-
-function primitive<Value extends Primitive>(
-  expected: string,
-  isValue: Guard<Value>,
-  defaultValue: Value | (() => Value),
-  validate?: (value: Value) => boolean,
-): Schema<Value, StoredPrimitive<Value>> {
+function primitive<Value extends Primitive>({
+  name,
+  isValue,
+  defaultValue,
+  validate,
+}: {
+  name: string
+  isValue: Guard<Value>
+  defaultValue: Value | (() => Value)
+  validate?: (value: Value) => boolean
+}) {
   const check = (value: unknown): Value => {
     if (!isValue(value) || (validate && !validate(value))) {
-      throw new TypeError(`Expected ${expected} cell.`)
+      throw new TypeError(`Expected ${name} cell.`)
     }
     return value
   }
 
-  return {
-    defaultValue: typeof defaultValue === "function" ? defaultValue : () => defaultValue,
+  return class {
+    static defaultValue = typeof defaultValue === "function" ? defaultValue : () => defaultValue
 
-    create(store, snapshot) {
+    static create(store: DocumentStore, snapshot: Value) {
       return store.cell.create(check(snapshot))
-    },
+    }
 
-    bind(store, ref) {
-      const read = (): Value => {
-        return check(store.cell.get(ref))
-      }
+    static bind(store: DocumentStore, ref: Ref) {
+      return new this(store, ref)
+    }
 
-      return {
-        get: read,
-        snapshot: read,
-        set(value) {
-          check(value)
-          store.transact(() => store.cell.set(ref, value))
-        },
-      }
-    },
+    constructor(
+      private store: DocumentStore,
+      private ref: Ref,
+    ) {}
+
+    get(): Value {
+      return check(this.store.cell.get(this.ref))
+    }
+
+    snapshot(): Value {
+      return this.get()
+    }
+
+    set(value: Value) {
+      check(value)
+      this.store.transact(() => this.store.cell.set(this.ref, value))
+    }
   }
 }

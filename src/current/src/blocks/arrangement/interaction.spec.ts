@@ -124,7 +124,10 @@ function fixture(
     feedbacksSchema: arrangementFeedbacks,
     initialSnapshot: { content, answers, feedbacks: {}, attempts },
   })
-  return { items: editor.content.children().filter(exerciseBlockSchema.is), editor }
+  return {
+    items: editor.content.children().filter((item) => item instanceof exerciseBlockSchema),
+    editor,
+  }
 }
 
 function task(id: string): SnapshotOf<typeof TextInput> {

@@ -1,33 +1,46 @@
 import type { RichTextEditor, RichTextEditorConfig, RichTextJSON } from "@editor/rich-text"
-import { isRichTextId, type RichTextId } from "@editor/store"
+import { isRichTextId, type DocumentStore, type Ref, type RichTextId } from "@editor/store"
 import type { JSONValue } from "@editor/utils"
 
-import type { Schema, StoredValue } from "./types.ts"
+import type { StoredValueOf } from "./types.ts"
 
-export interface StoredRichText extends StoredValue<RichTextJSON> {
-  readonly id: RichTextId
-  getEditor(): RichTextEditor
-}
+export type StoredRichText = StoredValueOf<ReturnType<typeof richText>>
 
 /** Stores an editor ID in a cell; snapshots contain only ProseMirror JSON. */
-export function richText(config: RichTextEditorConfig): Schema<RichTextJSON, StoredRichText> {
-  return {
-    defaultValue: () => ({
-      type: "doc",
-      content: [{ type: config.definition.mode === "inline" ? "inlineBlock" : "paragraph" }],
-    }),
+export function richText(config: RichTextEditorConfig) {
+  return class {
+    static defaultValue(): RichTextJSON {
+      return {
+        type: "doc",
+        content: [{ type: config.definition.mode === "inline" ? "inlineBlock" : "paragraph" }],
+      }
+    }
 
-    create(store, content) {
+    static create(store: DocumentStore, content: RichTextJSON) {
       const editorId = store.editor.create({ ...config, defaultContent: content })
       return store.cell.create({ kind: "richText", editorId })
-    },
+    }
 
-    bind(store, ref) {
-      const id = readRichTextId(store.cell.get(ref))
-      const getEditor = () => store.editor.get(id, config)
+    static bind(store: DocumentStore, ref: Ref) {
+      return new this(store, ref)
+    }
 
-      return { id, getEditor, snapshot: () => getEditor().getDocJSON() as RichTextJSON }
-    },
+    readonly id: RichTextId
+
+    constructor(
+      private store: DocumentStore,
+      ref: Ref,
+    ) {
+      this.id = readRichTextId(store.cell.get(ref))
+    }
+
+    getEditor(): RichTextEditor {
+      return this.store.editor.get(this.id, config)
+    }
+
+    snapshot(): RichTextJSON {
+      return this.getEditor().getDocJSON() as RichTextJSON
+    }
   }
 }
 

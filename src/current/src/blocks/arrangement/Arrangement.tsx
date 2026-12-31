@@ -47,8 +47,9 @@ export function Arrangement<Root extends BlockDefinition>({
   emptyReading?: ReactNode
 }) {
   const { mode } = useEditor()
-  const exercises = items.filter(exerciseBlockSchema.is)
-  const hasInteractiveItems = exercises.length > 0 || items.some(InteractiveVideo.is)
+  const exercises = items.filter((item) => item instanceof exerciseBlockSchema)
+  const hasInteractiveItems =
+    exercises.length > 0 || items.some((item) => item instanceof InteractiveVideo)
   if (mode === EditorMode.EditingContent) {
     return (
       <div className={styles.workspace} data-story-fit>
@@ -120,7 +121,7 @@ function Practice({
   for (const { id } of exercises) {
     if (isExhausted(editor.attempts.get(id)?.get() ?? 0, retries)) exhausted.add(id)
   }
-  const hasAutomaticExercises = exercises.some(({ definition }) => definition.supportsEvaluation)
+  const hasAutomaticExercises = exercises.some((item) => item.constructor.supportsEvaluation)
 
   function act() {
     if (reviewing) {
@@ -170,7 +171,7 @@ function Reading({
         const props = { value: item, review: reviewing || exhausted?.has(item.id) }
         return (
           <div className={styles.item} key={item.id} data-id={item.id}>
-            {createElement(item.definition.render, props)}
+            {createElement(item.constructor.render, props)}
           </div>
         )
       })}
