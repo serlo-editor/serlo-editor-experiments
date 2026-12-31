@@ -163,14 +163,14 @@ function Learner({
         comment={comment}
         start={startFeedback && submitted ? startFeedback : undefined}
       />
-      {(submitted || onSubmit) && (
+      {(submitted || (onSubmit && canSubmit)) && (
         <div className={styles.action} data-submitted={submitted || undefined}>
           {submitted ? (
             <p role="status" className={styles.receipt}>
               🥳 Danke für deine Antwort!
             </p>
           ) : (
-            <button type="button" disabled={!canSubmit} onClick={() => canSubmit && onSubmit?.()}>
+            <button type="button" onClick={onSubmit}>
               <CheckCheck aria-hidden="true" size={20} />
               Abschicken
             </button>
