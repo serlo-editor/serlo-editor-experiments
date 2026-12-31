@@ -6,6 +6,7 @@ import { array, openRoot, richText } from "@editor/schema"
 import { describeWithStores } from "@editor/test-utils"
 import { mountEditor, useTestDom } from "@editor/test-utils/dom"
 import { createPeer } from "@editor/test-utils/yjs-peer"
+import { isApple } from "prosekit/core"
 import { TextSelection } from "prosekit/pm/state"
 
 import { type DocumentStore, FlatDocumentStore } from "./index.ts"
@@ -85,6 +86,28 @@ describe("mounted rich-text editors", () => {
           ],
         },
       ])
+    })
+  })
+
+  describeWithStores("history", (getStore) => {
+    test("keyboard shortcuts undo and redo typing", () => {
+      const root = openRoot(getStore(), schema, content("Hi"))
+      const editor = mountEditor(root.getEditor())
+      const press = (key: string, shiftKey = false) => {
+        const event = new window.KeyboardEvent("keydown", {
+          key,
+          shiftKey,
+          ctrlKey: !isApple,
+          metaKey: isApple,
+        })
+        editor.view.someProp("handleKeyDown", (handle) => handle(editor.view, event))
+      }
+
+      editor.view.dispatch(editor.state.tr.insertText("!", 3))
+      press("z")
+      expect(root.snapshot()).toEqual(content("Hi"))
+      press("Z", true)
+      expect(root.snapshot()).toEqual(content("Hi!"))
     })
   })
 
