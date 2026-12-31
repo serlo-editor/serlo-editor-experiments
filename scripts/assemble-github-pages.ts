@@ -1,3 +1,5 @@
+// Assemble one Pages site from origin/main and branch previews. Reuse unchanged
+// builds from the last successful deployment and emit workflow outputs only on changes.
 import { existsSync } from "node:fs"
 import { appendFile, lstat, mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -21,10 +23,8 @@ async function main() {
   const origin = run("git", ["remote", "get-url", "origin"])
   const temp = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "pages-"))
   const site = join(temp, "site")
-  let previous: Map<string, BranchBuild> | undefined
-  if (process.env.PAGES_FULL_REBUILD !== "true") {
-    previous = await restoreSite(temp, site, basePath)
-  }
+  const previous =
+    process.env.PAGES_FULL_REBUILD === "true" ? undefined : await restoreSite(temp, site, basePath)
   if (!previous) {
     console.info("No reusable Pages artifact; building all remote branches.")
     await rm(site, { recursive: true, force: true })
@@ -38,13 +38,11 @@ async function main() {
     Failed: new Array<string>(),
     "Failed previously (skipped)": new Array<string>(),
   }
-  let changed = false
   try {
     for (const name of previous?.keys() ?? []) {
       if (branches.has(name)) continue
       await rm(join(site, previewPath(name)), { recursive: true, force: true })
       summary.Deleted.push(name)
-      changed = true
     }
 
     for (const [name, sha] of branches) {
@@ -55,7 +53,6 @@ async function main() {
         continue
       }
 
-      changed = true
       const isMain = name === "main"
       const path = isMain ? "" : previewPath(name)
       const destination = join(site, path)
@@ -72,6 +69,7 @@ async function main() {
       }
 
       if (isMain) {
+        // Replacing the root must not discard previews restored from the artifact.
         const previews = join(site, "previews")
         if (existsSync(previews)) await rename(previews, join(output, "previews"))
         await rm(site, { recursive: true, force: true })
@@ -91,7 +89,8 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, text)
   }
 
-  if (!changed) return
+  // Record fresh failures too so unchanged failed commits aren't retried on every run.
+  if (!summary.Built.length && !summary.Deleted.length && !summary.Failed.length) return
   // Reconcile missing PR comments even for previews reused from the last deployment.
   const previews = [...results]
     .filter(([name, build]) => name !== "main" && build.status === "built")

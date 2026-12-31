@@ -1,5 +1,7 @@
 name: Comment with branch preview
 
+# Link a live Pages preview when a same-repository PR opens or reopens.
+# Deploy GitHub Pages also calls this workflow for open PRs after publishing.
 on:
   pull_request:
     types: [opened, reopened]
@@ -14,7 +16,7 @@ on:
 
 jobs:
   comment:
-    # The deploy workflow supplies previews for PRs it has already filtered.
+    # The deploy caller has already checked that the PR comes from this repository.
     if: >-
       inputs.preview_url != '' ||
       (github.event_name == 'pull_request' &&
@@ -23,40 +25,48 @@ jobs:
       contents: read
       pages: read
       pull-requests: write
-    # Opening the PR and publishing its preview can happen at the same time.
+    # Serialize the comment check and write: both triggers can target the same PR.
     concurrency:
       group: preview-comment-${{ inputs.pr || github.event.pull_request.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the preview path helper from main
+        uses: actions/checkout@v4
         if: inputs.preview_url == ''
         with:
           ref: main
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - name: Set up Bun to resolve the preview path
+        uses: oven-sh/setup-bun@v2
         if: inputs.preview_url == ''
         with:
           bun-version-file: .tool-versions
-      - name: Link the published preview
+      - name: Check whether the branch preview is live
+        id: live_preview
+        if: inputs.preview_url == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          [[ "$BRANCH" != main ]] || exit 0
+          page_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url')
+          preview_path=$(bun -e 'import { previewPath } from "./scripts/pages-index"; console.log(previewPath(process.argv[1]))' -- "$BRANCH")
+          url="${page_url%/}/$preview_path"
+          # Allow a short delay for Pages to serve the URL; otherwise defer to the deploy caller.
+          if curl --head --fail --silent --show-error --max-time 10 \
+            --retry 2 --retry-all-errors --retry-delay 3 "$url" >/dev/null; then
+            echo "url=$url" >> "$GITHUB_OUTPUT"
+          else
+            echo "Preview isn't reachable yet; a later deployment can post the link."
+          fi
+      - name: Post the preview URL unless the bot already linked it
+        if: inputs.preview_url != '' || steps.live_preview.outputs.url != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
-          BRANCH: ${{ github.event.pull_request.head.ref }}
-          URL: ${{ inputs.preview_url }}
+          URL: ${{ inputs.preview_url || steps.live_preview.outputs.url }}
         run: |
-          if [[ -z "$URL" ]]; then
-            [[ "$BRANCH" != main ]] || exit 0
-            page_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url')
-            path=$(bun -e 'import { previewPath } from "./scripts/pages-index"; console.log(previewPath(process.argv[1]))' -- "$BRANCH")
-            URL="${page_url%/}/$path"
-            # Allow for a short delay between deployment and Pages serving the URL.
-            if ! curl --head --fail --silent --show-error --max-time 10 \
-              --retry 2 --retry-all-errors --retry-delay 3 "$URL" >/dev/null; then
-              echo "Preview isn't reachable yet; a later deployment can post the link."
-              exit 0
-            fi
-          fi
           body="Preview: $URL"
           endpoint="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
           comments=$(gh api --paginate "$endpoint" \
