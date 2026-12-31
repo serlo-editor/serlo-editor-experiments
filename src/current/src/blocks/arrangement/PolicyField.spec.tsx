@@ -20,6 +20,10 @@ test("switching practice modes restores the last retry limit", () => {
     }),
   })
   using page = mountEditorView(editor)
+  const settings = page.control<HTMLDetailsElement>("details")
+  expect(settings.open).toBe(false)
+  expect(settings.querySelector("summary")?.textContent).toBe("Aufgabeneinstellungen")
+  settings.open = true
   const mode = page.control<HTMLSelectElement>("select")
   const changeMode = (value: string) =>
     flushSync(() => {
