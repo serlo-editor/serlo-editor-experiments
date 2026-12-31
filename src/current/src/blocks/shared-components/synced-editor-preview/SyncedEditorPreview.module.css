@@ -17,7 +17,26 @@
 }
 
 .authoring,
-.screen {
+.toasts {
+  grid-area: 1 / 1;
+}
+
+.toasts {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  place-self: end center;
+  padding: 0 1rem 1.5rem;
+  pointer-events: none;
+}
+
+.toasts:empty {
+  padding: 0;
+}
+
+.authoring {
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -62,53 +81,6 @@
   outline-offset: 3px;
 }
 
-.device {
-  --bezel: #404040;
-  position: relative;
-  width: min(100%, 27rem);
-  height: 42rem;
-  min-height: 0;
-  margin-inline: auto;
-  border: 6px solid var(--bezel);
-  border-radius: 2.5rem;
-  background: var(--color-surface);
-  container-type: inline-size;
-}
-
-.device::before,
-.device::after {
-  position: absolute;
-  left: -10px;
-  width: 4px;
-  border-radius: 4px 0 0 4px;
-  background: var(--bezel);
-  content: "";
-}
-
-.device::before {
-  top: 12%;
-  height: 7%;
-}
-
-.device::after {
-  top: 22%;
-  height: 9%;
-}
-
-.screen {
-  --preview-screen-gutter: 1.5rem;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-  height: 100%;
-  padding: 1.75rem var(--preview-screen-gutter) 0;
-  clip-path: inset(0 round calc(2.5rem - 6px));
-  font-size: 1.25rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
 @container (max-width: 800px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -118,12 +90,5 @@
   .preview {
     border-top: 1px solid #686868;
     border-left: 0;
-  }
-}
-
-@container (max-width: 360px) {
-  .screen {
-    --preview-screen-gutter: 1rem;
-    padding-top: 1.5rem;
   }
 }

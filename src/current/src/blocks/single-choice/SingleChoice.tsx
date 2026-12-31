@@ -4,15 +4,18 @@ import { exercise, string } from "@editor/schema"
 import {
   ChoiceAuthoring,
   ChoiceLearner,
-  choiceComment,
-  choiceFields,
   isVisible,
+  singleChoiceFields,
 } from "../shared-components/choice/Choice.tsx"
+import {
+  ExerciseReview,
+  exerciseComment,
+} from "../shared-components/exercise-comment/ExerciseComment.tsx"
 
 export const SingleChoice = exercise({
-  unit: { type: "single-choice", fields: choiceFields },
+  unit: { type: "single-choice", fields: singleChoiceFields },
   answer: { fields: { selected: string() } },
-  feedback: { fields: { comment: choiceComment } },
+  feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ options }, { selected }) =>
     selected !== "" && options.some((option) => option.id === selected && isVisible(option)),
   prepareEvaluation({ options }, { selected }) {
@@ -25,7 +28,8 @@ export const SingleChoice = exercise({
     if (!solution) return
     return () => {
       const correct = selected === solution.id
-      return { correct, incorrectSelections: new Set(correct ? [] : [selected]) }
+      const feedback = options.find(({ id }) => id === selected)?.feedback.trim() || undefined
+      return { correct, incorrectSelections: new Set(correct ? [] : [selected]), feedback }
     }
   },
   render({ mode, unit, answer, feedback, automaticFeedback, setAnswer, setFeedback }) {
@@ -33,18 +37,20 @@ export const SingleChoice = exercise({
       return <ChoiceAuthoring single task={unit.task} options={unit.options} />
 
     return (
-      <ChoiceLearner
-        single
-        task={unit.task}
-        options={unit.options.snapshot().filter(isVisible)}
-        selected={answer?.selected ? [answer.selected] : []}
-        automaticFeedback={automaticFeedback}
-        onSelect={setAnswer && ((selected) => setAnswer({ selected }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: choiceComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <ChoiceLearner
+          single
+          task={unit.task}
+          options={unit.options.children().filter((option) => isVisible(option.snapshot()))}
+          selected={answer?.selected ? [answer.selected] : []}
+          automaticFeedback={automaticFeedback}
+          onSelect={setAnswer && ((selected) => setAnswer({ selected }))}
+        />
+      </ExerciseReview>
     )
   },
 })

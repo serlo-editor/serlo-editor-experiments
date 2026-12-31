@@ -1,12 +1,13 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
-import { array, exercise, record, string, type StoredValueOf } from "@editor/schema"
-import { Plus, Trash2 } from "lucide-react"
-import { useId, useMemo, useState, type DragEvent } from "react"
+import { exercise, record, string, type StoredValueOf } from "@editor/schema"
+import { useId, useMemo, type DragEvent } from "react"
 
-import { chipSchema, type Chip } from "../common/definitions.ts"
+import { chipsSchema, type Chip } from "../common/definitions.ts"
+import { useShuffledChips } from "../common/use-shuffled-chips.ts"
+import { DistractorsField } from "../shared-components/distractors-field/DistractorsField.tsx"
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { gapDocument, gapText } from "../shared-components/rich-text-field/definition.ts"
@@ -16,7 +17,6 @@ import { normalizeTextAnswer } from "../text-input/TextInput.tsx"
 
 import styles from "./DragAndDropBlanks.module.css"
 
-const distractorsSchema = array(chipSchema, { defaultLength: 0 })
 type Placements = Readonly<Record<string, string>>
 type Gap = { id: string; solution: string }
 type GapResult = "Richtig" | "Falsch" | "Fehlt"
@@ -84,10 +84,7 @@ function evaluatePlacements(
 }
 
 export const DragAndDropBlanks = exercise({
-  unit: {
-    type: "drag-and-drop-blanks",
-    fields: { content: gapText, distractors: distractorsSchema },
-  },
+  unit: { type: "drag-and-drop-blanks", fields: { content: gapText, distractors: chipsSchema } },
   answer: { fields: { placements: record(string()) } },
   feedback: { fields: { comment: exerciseComment } },
   hasAnswer: ({ content, distractors }, { placements }) => {
@@ -105,18 +102,20 @@ export const DragAndDropBlanks = exercise({
       return <Authoring content={unit.content} distractors={unit.distractors} />
 
     return (
-      <Learner
+      <ExerciseReview
         exerciseId={unit.id}
-        content={unit.content}
-        distractors={unit.distractors.snapshot()}
-        placements={answer?.placements ?? {}}
-        automaticFeedback={automaticFeedback}
-        onChange={setAnswer && ((placements) => setAnswer({ placements }))}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <Learner
+          exerciseId={unit.id}
+          content={unit.content}
+          distractors={unit.distractors.snapshot()}
+          placements={answer?.placements ?? {}}
+          automaticFeedback={automaticFeedback}
+          onChange={setAnswer && ((placements) => setAnswer({ placements }))}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -126,18 +125,9 @@ function Authoring({
   distractors,
 }: {
   content: StoredValueOf<typeof gapText>
-  distractors: StoredValueOf<typeof distractorsSchema>
+  distractors: StoredValueOf<typeof chipsSchema>
 }) {
   const title = useId()
-  const [draft, setDraft] = useState("")
-
-  function add() {
-    const text = draft.trim()
-    if (!text) return
-    if (!distractors.map((item) => item.text.get()).includes(text))
-      distractors.insert(distractors.length, { ...chipSchema.defaultValue(), text })
-    setDraft("")
-  }
 
   return (
     <section aria-labelledby={title}>
@@ -155,60 +145,10 @@ function Authoring({
       <div className={styles.editorField}>
         <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
       </div>
-      <fieldset className={styles.answers}>
-        <legend className={styles.fieldLabel}>Falsche Antworten</legend>
-        <p className={styles.hint}>
-          Zusätzliche Antworten, die in keine Lücke passen. Sie werden mit den richtigen Antworten
-          gemischt angeboten.
-        </p>
-        {distractors.length ? (
-          <ul className={styles.tags}>
-            {distractors.map((item, index) => {
-              const text = item.text.get()
-              return (
-                <li className={styles.tag} key={item.id}>
-                  {text}
-                  <button
-                    type="button"
-                    aria-label={`${text} entfernen`}
-                    title={`${text} entfernen`}
-                    onClick={() => distractors.remove(index)}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className={styles.empty}>Noch keine falschen Antworten.</p>
-        )}
-        <label className={styles.addLabel} htmlFor={`${title}-answer`}>
-          Antwort hinzufügen
-        </label>
-        <div className={styles.addRow}>
-          <input
-            id={`${title}-answer`}
-            aria-label="Falsche Antwort"
-            placeholder="Eine falsche Antwort"
-            value={draft}
-            onChange={(event) => setDraft(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing || event.key !== "Enter") return
-              event.preventDefault()
-              add()
-            }}
-          />
-          <button
-            type="button"
-            aria-label="Antwort hinzufügen"
-            disabled={!draft.trim()}
-            onClick={add}
-          >
-            <Plus size={20} aria-hidden="true" />
-          </button>
-        </div>
-      </fieldset>
+      <DistractorsField
+        distractors={distractors}
+        hint="Zusätzliche Antworten, die in keine Lücke passen. Sie werden mit den richtigen Antworten gemischt angeboten."
+      />
     </section>
   )
 }
@@ -220,8 +160,6 @@ function Learner({
   placements,
   automaticFeedback,
   onChange,
-  comment,
-  startFeedback,
 }: {
   exerciseId: string
   content: StoredValueOf<typeof gapText>
@@ -229,22 +167,11 @@ function Learner({
   placements: Placements
   automaticFeedback: Evaluation | undefined
   onChange: ((placements: Placements) => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
 }) {
   const title = useId()
   const doc = content.getEditor().state.doc
   const gaps = useMemo(() => readGaps(doc), [doc])
-  const [seed] = useState(Math.random)
-  const chips = useMemo(() => {
-    const rank = (id: string) => {
-      let hash = Math.floor(seed * 2 ** 31)
-      for (const char of id)
-        hash = (Math.imul(hash ^ char.charCodeAt(0), 2654435761) >>> 0) % 2 ** 31
-      return hash
-    }
-    return chipsFor(gaps, distractors).sort((a, b) => rank(a.id) - rank(b.id))
-  }, [gaps, distractors, seed])
+  const chips = useShuffledChips(chipsFor(gaps, distractors))
   const valid = validPlacements(gaps, chips, placements)
   const occupied = new Set(Object.values(valid))
 
@@ -344,7 +271,11 @@ function Learner({
                     {selectedText}
                   </button>
                 )}
-                {result && <small id={description}>{result}</small>}
+                {result && (
+                  <small id={description} hidden>
+                    {result}
+                  </small>
+                )}
               </span>
             )
           }}
@@ -390,7 +321,6 @@ function Learner({
             ? "Genau richtig!"
             : "Deine Antworten sind noch nicht ganz richtig.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }

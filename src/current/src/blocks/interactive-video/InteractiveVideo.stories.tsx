@@ -6,7 +6,7 @@ import { SingleElement } from "../single-element/SingleElement.tsx"
 import { firstVideo } from "./story-fixture.ts"
 
 const content = SingleElement.createSnapshot({
-  policy: { type: "practice", retries: 1 },
+  policy: { type: "practice", retries: "unlimited" },
   element: firstVideo,
 })
 const schemas = {
@@ -15,13 +15,8 @@ const schemas = {
   feedbacksSchema: arrangementFeedbacks,
 }
 
-export const Authoring = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.EditingContent,
-  initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
-})
-export const Answering = createEditorStory({
-  ...schemas,
-  mode: EditorMode.Answering,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })

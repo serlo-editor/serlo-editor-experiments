@@ -39,6 +39,7 @@
 }
 
 .gap {
+  position: relative;
   display: inline-block;
   max-width: 100%;
   margin: 0.2rem 0.25rem;
@@ -58,9 +59,9 @@
   font: inherit;
 }
 
-.gap input:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.gap input:focus {
+  box-shadow: 0 0 0 1px #bcbcc0;
+  outline: none;
 }
 
 .gap[data-result="Richtig"] input {
@@ -71,12 +72,6 @@
 .gap:is([data-result="Falsch"], [data-result="Fehlt"]) input {
   border-color: #ecc7ae;
   background: #fbf0e8;
-}
-
-.gap small {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 700;
 }
 
 .result {

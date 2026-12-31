@@ -5,9 +5,10 @@ import {
   expectNoElement,
   testStory,
   waitForText,
+  switchMode,
 } from "@editor/test-utils/gallery-e2e"
 
-const story = "blocks/free-text/FreeText/GivingFeedback"
+const story = "blocks/free-text/FreeText/SubmittedAnswer"
 const content = "[data-editor-story-content]"
 
 testStory(
@@ -15,13 +16,13 @@ testStory(
   "reviewers write formatted feedback that learners can read but not edit",
   async (view) => {
     await waitForText(view, content, "Gemeinsam füreinander einstehen.")
-    await clickInView(view, `${content} section button`)
+    await clickInView(view, `${content} button`)
     const comment = `${content} [role=textbox][aria-label="Rückmeldung"]`
     await expectElement(view, `${comment}:focus`)
     await clickInView(view, `${content} button[aria-label="Fett"]`)
     await view.type("Danke für deine Gedanken!")
 
-    await clickInView(view, `[data-story-mode="${EditorMode.ViewingFeedback}"]`)
+    await switchMode(view, EditorMode.ViewingFeedback)
     await waitForText(view, `${content} p strong`, "Danke für deine Gedanken!")
     await expectNoElement(view, comment)
     await expectElement(view, `${content} textarea[readonly]`)

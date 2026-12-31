@@ -40,35 +40,38 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.25rem;
 }
 
 .answerField {
   display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--color-border-emphasized);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-surface);
 }
 
-.answerField:focus-within {
-  border-color: var(--color-accent);
+.answerField:has(.answerText:focus-within) {
+  border-color: var(--color-border-emphasized);
+  box-shadow: 0 0 0 1px var(--color-border-emphasized);
 }
 
-.answerField input {
-  width: 100%;
+.answerField .answerText:focus-visible {
+  outline: none;
+}
+
+.answerText {
+  flex: 1;
   min-width: 0;
   min-height: 44px;
   padding: 0.5rem 1rem;
-  color: inherit;
-  font: inherit;
-  background: transparent;
-  border: 0;
-  border-radius: inherit;
+  line-height: 1.75rem;
 }
 
-.answerField button,
+.answerField > button,
+.row > button,
 .actions button {
   display: inline-flex;
   align-items: center;
@@ -84,8 +87,16 @@
   cursor: pointer;
 }
 
-.answerField button {
+.answerField > button,
+.row > button {
   min-width: 44px;
+  color: var(--color-text-muted);
+}
+
+/* like the toolbar of rich-text fields, tools keep their space while hidden */
+.answerField:not(:focus-within) > button,
+.answerField:has(.correctness :focus) > button {
+  visibility: hidden;
 }
 
 .actions button {
@@ -99,9 +110,20 @@
   color: var(--color-accent);
 }
 
-.answerField button:hover,
+.answerField > button:hover,
+.row > button:hover,
 .actions button:hover {
   background: var(--color-accent-subtle);
+}
+
+.answerField > button:hover,
+.row > button:hover {
+  color: var(--color-text);
+}
+
+.answerField > button[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
 }
 
 .correctnessSlot {
@@ -186,6 +208,10 @@
   box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
 }
 
+.cardText {
+  min-width: 0;
+}
+
 .card:has(:enabled) {
   cursor: pointer;
 }
@@ -205,21 +231,17 @@
   background: #fbf0e8;
 }
 
-.optionResult {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
 .result {
   margin: 1rem 0 0;
+  white-space: pre-line;
 }
 
 .result:empty {
   margin: 0;
 }
 
-.answerField :focus-visible,
+.answerField > button:focus-visible,
+.row > button:focus-visible,
 .actions :focus-visible,
 .correctness:has(:focus-visible),
 .card:has(:focus-visible) {
@@ -237,10 +259,13 @@
   white-space: nowrap;
 }
 
-@container (width < 22rem) {
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
+@container (width < 26rem) {
+  .answerField {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .answerText {
+    flex-basis: 100%;
   }
 }

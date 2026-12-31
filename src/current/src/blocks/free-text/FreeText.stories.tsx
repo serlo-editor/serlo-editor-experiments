@@ -20,20 +20,23 @@ export const element = {
   minLength: 10,
 } satisfies SnapshotOf<typeof FreeText>
 
-const content = SingleElement.createSnapshot({ policy: { type: "practice", retries: 0 }, element })
+const content = SingleElement.createSnapshot({
+  policy: { type: "practice", retries: "unlimited" },
+  element,
+})
 const schemas = {
   schema: SingleElement,
   answersSchema: record(FreeText.answer),
   feedbacksSchema: record(FreeText.feedback),
 }
 
-export const Answering = createEditorStory({
+export const Default = createEditorStory({
   ...schemas,
   mode: EditorMode.Answering,
   initialSnapshot: { content, answers: {}, feedbacks: {}, attempts: {} },
 })
 
-export const GivingFeedback = createEditorStory({
+export const SubmittedAnswer = createEditorStory({
   ...schemas,
   mode: EditorMode.GivingFeedback,
   initialSnapshot: {
@@ -47,5 +50,6 @@ export const GivingFeedback = createEditorStory({
     },
     feedbacks: {},
     attempts: {},
+    answeredAt: { "essay-answer": new Date("2026-12-01T10:30").getTime() },
   },
 })

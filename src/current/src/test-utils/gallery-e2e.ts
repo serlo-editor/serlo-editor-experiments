@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
 
+import type { EditorMode } from "@editor/editor"
+
 type ElementRect = Omit<DOMRectReadOnly, "toJSON">
 
 export function testStory(
@@ -20,6 +22,12 @@ export function testStory(
 }
 
 export async function clickInView(view: Bun.WebView, selector: string) {
+  // Editors handle selection changes a frame late and then scroll to the cursor, moving the target.
+  await view.evaluate(
+    "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+  )
+  // WebView also clicks disabled buttons, such as the toolbar while its editor mounts.
+  await waitFor(view, `${query(selector)}?.matches(":not(:disabled)")`)
   await view.scrollTo(selector, { timeout: 3000 })
   await view.click(selector, { timeout: 3000 })
 }
@@ -30,6 +38,16 @@ export async function replaceText(view: Bun.WebView, selector: string, text: str
   await view.press("Home")
   await view.press("End", { modifiers: ["Shift"] })
   await view.type(text)
+}
+
+export async function switchMode(view: Bun.WebView, mode: EditorMode) {
+  // Native select popups are not part of the page, so set the value directly.
+  await view.evaluate(`(() => {
+    const select = ${query("select[data-story-mode]")}
+    select.focus()
+    select.value = ${JSON.stringify(mode)}
+    select.dispatchEvent(new Event("change", { bubbles: true }))
+  })()`)
 }
 
 export function waitForText(view: Bun.WebView, selector: string, text: string) {

@@ -9,7 +9,7 @@ import { imageExercise } from "./story-fixture.ts"
 
 useTestDom()
 
-test("removing an authored image zone removes it from the learner preview", () => {
+test("confirming the removal of an authored image zone removes it from the learner preview", () => {
   using page = mountEditorView(
     new Editor({
       schema: SingleElement,
@@ -22,8 +22,14 @@ test("removing an authored image zone removes it from the learner preview", () =
   )
   const preview = '[aria-label="Lernvorschau"]'
   expect(page.control(`${preview} [aria-label="Zone 1: Planeten"]`)).toBeDefined()
+  expect(page.control(`${preview} img`).getAttribute("alt")).toBe(imageExercise.imageAlt)
 
   page.click('[aria-label="Zone 1 Planeten bearbeiten"]')
+  window.confirm = () => false
+  page.click('[aria-label="Zone löschen"]')
+  expect(page.host.querySelector(`${preview} [aria-label="Zone 1: Planeten"]`)).not.toBeNull()
+
+  window.confirm = () => true
   page.click('[aria-label="Zone löschen"]')
 
   expect(page.host.querySelector(`${preview} [aria-label$=": Planeten"]`)).toBeNull()

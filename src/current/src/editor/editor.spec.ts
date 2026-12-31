@@ -65,7 +65,7 @@ test("a batch of attempt writes notifies once with both values readable", () => 
   editor.dispose()
 })
 
-test("document snapshots round-trip all four sections with stable IDs", () => {
+test("document snapshots round-trip all five sections with stable IDs", () => {
   const schema = block({ type: "question", fields: { prompt: string() }, render: () => null })
   const options = { schema, answersSchema: record(string()), feedbacksSchema: record(string()) }
   const content = schema.createSnapshot({ prompt: "Question" })
@@ -74,6 +74,7 @@ test("document snapshots round-trip all four sections with stable IDs", () => {
     answers: { [content.id]: "Response" },
     feedbacks: { [content.id]: "Feedback" },
     attempts: { [content.id]: 1 },
+    answeredAt: { [content.id]: 1 },
   }
   const editor = new Editor({ ...options, initialSnapshot })
 

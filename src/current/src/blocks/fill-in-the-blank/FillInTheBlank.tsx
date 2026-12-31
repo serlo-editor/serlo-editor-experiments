@@ -1,13 +1,15 @@
 import { EditorMode } from "@editor/editor"
 import { readGaps } from "@editor/rich-text/gaps"
 import { exercise, record, string, type StoredValueOf } from "@editor/schema"
+import { isSameValue } from "@editor/utils"
 import { useId, useMemo } from "react"
 
 import {
-  ExerciseComment,
+  ExerciseReview,
   exerciseComment,
 } from "../shared-components/exercise-comment/ExerciseComment.tsx"
 import { gapDocument, gapText } from "../shared-components/rich-text-field/definition.ts"
+import { GapOverlay } from "../shared-components/rich-text-field/GapOverlay.tsx"
 import { RichTextField } from "../shared-components/rich-text-field/RichTextField.tsx"
 import { RichTextWithGaps } from "../shared-components/rich-text-field/RichTextWithGaps.tsx"
 
@@ -24,12 +26,12 @@ export const FillInTheBlank = exercise({
     () => {
       const gaps = readGaps(gapDocument(content))
       const results = new Map<string, GapResult>(
-        gaps.map(({ id, solution }) => {
+        gaps.map(({ id, solution, alternatives, acceptsSameValue }) => {
           const answer = normalize(answerFor(values, id))
-          return [
-            id,
-            answer === "" ? "Fehlt" : answer === normalize(solution) ? "Richtig" : "Falsch",
-          ]
+          const correct = [solution, ...alternatives].some(
+            (text) => normalize(text) === answer || (acceptsSameValue && isSameValue(text, answer)),
+          )
+          return [id, answer === "" ? "Fehlt" : correct ? "Richtig" : "Falsch"]
         }),
       )
       return { correct: [...results.values()].every((result) => result === "Richtig"), results }
@@ -38,16 +40,18 @@ export const FillInTheBlank = exercise({
     if (mode === EditorMode.EditingContent) return <Authoring content={unit.content} />
 
     return (
-      <Learner
-        content={unit.content}
-        values={answer?.values}
-        automaticFeedback={automaticFeedback}
-        onChange={setAnswer && ((values) => setAnswer({ values }))}
+      <ExerciseReview
+        exerciseId={unit.id}
         comment={feedback?.comment}
-        startFeedback={
-          setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))
-        }
-      />
+        start={setFeedback && (() => setFeedback({ comment: exerciseComment.defaultValue() }))}
+      >
+        <Learner
+          content={unit.content}
+          values={answer?.values}
+          automaticFeedback={automaticFeedback}
+          onChange={setAnswer && ((values) => setAnswer({ values }))}
+        />
+      </ExerciseReview>
     )
   },
 })
@@ -68,7 +72,9 @@ function Authoring({ content }: { content: StoredValueOf<typeof gapText> }) {
         </span>
       </span>
       <div className={styles.authoringField}>
-        <RichTextField value={content} mode="edit" label="Lückentext bearbeiten" />
+        <RichTextField value={content} mode="edit" label="Lückentext bearbeiten">
+          <GapOverlay />
+        </RichTextField>
       </div>
     </section>
   )
@@ -82,15 +88,11 @@ function Learner({
   values,
   automaticFeedback,
   onChange,
-  comment,
-  startFeedback,
 }: {
   content: StoredValueOf<typeof gapText>
   values: Values | undefined
   automaticFeedback: { correct: boolean; results: ReadonlyMap<string, GapResult> } | undefined
   onChange: ((values: Values) => void) | undefined
-  comment: StoredValueOf<typeof exerciseComment> | undefined
-  startFeedback: (() => void) | undefined
 }) {
   const title = useId()
   const doc = content.getEditor().state.doc
@@ -138,7 +140,11 @@ function Learner({
                     )
                   }}
                 />
-                {result && <small id={description}>{result}</small>}
+                {result && (
+                  <small id={description} hidden>
+                    {result}
+                  </small>
+                )}
               </span>
             )
           }}
@@ -150,7 +156,6 @@ function Learner({
             ? "🥳 Genau richtig!"
             : "🐸 Das stimmt leider noch nicht ganz.")}
       </p>
-      <ExerciseComment comment={comment} start={startFeedback} />
     </section>
   )
 }
