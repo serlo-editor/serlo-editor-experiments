@@ -1,3 +1,5 @@
+// Assemble one Pages site from origin/main and branch previews. Reuse unchanged
+// builds from the last successful deployment and emit workflow outputs only on changes.
 import { existsSync } from "node:fs"
 import { appendFile, lstat, mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -21,10 +23,10 @@ async function main() {
   const origin = run("git", ["remote", "get-url", "origin"])
   const temp = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "pages-"))
   const site = join(temp, "site")
-  let previous: Map<string, BranchBuild> | undefined
-  if (process.env.PAGES_FULL_REBUILD !== "true") {
-    previous = await restoreSite(temp, site, basePath)
-  }
+  const fullRebuild = process.env.PAGES_FULL_REBUILD === "true"
+  const prunePreviews = process.env.PAGES_PRUNE_PREVIEWS === "true"
+  // Even a full rebuild needs the artifact to keep previews of deleted branches.
+  const previous = await restoreSite(temp, site, basePath)
   if (!previous) {
     console.info("No reusable Pages artifact; building all remote branches.")
     await rm(site, { recursive: true, force: true })
@@ -38,24 +40,25 @@ async function main() {
     Failed: new Array<string>(),
     "Failed previously (skipped)": new Array<string>(),
   }
-  let changed = false
   try {
-    for (const name of previous?.keys() ?? []) {
+    for (const [name, old] of previous ?? []) {
       if (branches.has(name)) continue
-      await rm(join(site, previewPath(name)), { recursive: true, force: true })
-      summary.Deleted.push(name)
-      changed = true
+      if (prunePreviews) {
+        await rm(join(site, previewPath(name)), { recursive: true, force: true })
+        summary.Deleted.push(name)
+      } else {
+        results.set(name, old)
+      }
     }
 
     for (const [name, sha] of branches) {
       const old = previous?.get(name)
-      if (old?.sha === sha) {
+      if (!fullRebuild && old?.sha === sha) {
         results.set(name, old)
         summary[old.status === "built" ? "Reused" : "Failed previously (skipped)"].push(name)
         continue
       }
 
-      changed = true
       const isMain = name === "main"
       const path = isMain ? "" : previewPath(name)
       const destination = join(site, path)
@@ -72,6 +75,7 @@ async function main() {
       }
 
       if (isMain) {
+        // Replacing the root must not discard previews restored from the artifact.
         const previews = join(site, "previews")
         if (existsSync(previews)) await rename(previews, join(output, "previews"))
         await rm(site, { recursive: true, force: true })
@@ -91,7 +95,8 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, text)
   }
 
-  if (!changed) return
+  // Record fresh failures too so unchanged failed commits aren't retried on every run.
+  if (!summary.Built.length && !summary.Deleted.length && !summary.Failed.length) return
   // Reconcile missing PR comments even for previews reused from the last deployment.
   const previews = [...results]
     .filter(([name, build]) => name !== "main" && build.status === "built")
@@ -145,8 +150,8 @@ function lastDeployedRun() {
   const endpoint = `repos/${repository}/deployments`
   const server = process.env.GITHUB_SERVER_URL || "https://github.com"
   const runPrefix = `${server}/${repository}/actions/runs/`
-  // Older deployments can't have an artifact within our seven-day retention window.
-  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
+  // Match deploy-pages.yml's retention window, with room for a weekly cleanup.
+  const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000
   for (let page = 1; ; page++) {
     const deployments = run("gh", [
       "api",

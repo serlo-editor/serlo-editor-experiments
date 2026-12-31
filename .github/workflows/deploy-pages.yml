@@ -1,13 +1,21 @@
+# Reconcile the main site and branch previews against origin, then link published
+# previews from open same-repository PRs.
 name: Deploy GitHub Pages
 
 on:
   push:
     branches: [main]
+  # Start previews alongside branch checks; publish based on the Pages build itself.
   workflow_run:
     workflows: [Check current]
     types: [requested]
     branches-ignore: [main]
-  delete:
+  workflow_call:
+    inputs:
+      prune_previews:
+        description: Remove previews for branches no longer on origin
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       full_rebuild:
@@ -18,11 +26,12 @@ on:
 permissions: {}
 
 concurrency:
-  # Filter before entering the shared queue: even skipped jobs can replace a pending run.
+  # Filter here as well as on the build job: even a skipped run can replace a
+  # pending run in the shared queue. Cleanup shares this queue with regular deploys.
   group: >-
     ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
       github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      inputs.prune_previews ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.head_branch != '' &&
         github.event.workflow_run.head_repository.id == github.repository_id)
@@ -31,10 +40,12 @@ concurrency:
 
 jobs:
   build:
+    name: Assemble main site and branch previews
+    # Keep this eligibility check in sync with the workflow concurrency group.
     if: >-
       github.ref == 'refs/heads/main' && github.run_attempt == 1 && (
         github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+        inputs.prune_previews ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
           github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.head_branch != '' &&
           github.event.workflow_run.head_repository.id == github.repository_id)
@@ -48,26 +59,32 @@ jobs:
       publish: ${{ steps.assemble.outputs.site != '' }}
       previews: ${{ steps.assemble.outputs.previews }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out trusted assembly code from main
+        uses: actions/checkout@v4
         with:
           ref: main
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
+      - name: Install Bun for site assembly
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .tool-versions
-      - id: assemble
+      - name: Reconcile remote branches with the last published site
+        id: assemble
         run: bun scripts/assemble-github-pages.ts
         env:
           GH_TOKEN: ${{ github.token }}
           PAGES_FULL_REBUILD: ${{ inputs.full_rebuild }}
+          PAGES_PRUNE_PREVIEWS: ${{ inputs.prune_previews }}
           PUBLIC_SYNC_HOST: ${{ vars.PUBLIC_SYNC_HOST }}
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload the changed site for Pages
+        uses: actions/upload-pages-artifact@v3
         if: steps.assemble.outputs.site != ''
         with:
           path: ${{ steps.assemble.outputs.site }}
-          retention-days: 7
+          retention-days: 14
 
   deploy:
+    name: Publish the changed site
     needs: build
     if: needs.build.outputs.publish == 'true'
     permissions:
@@ -80,20 +97,23 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - id: deployment
+      - name: Deploy the assembled Pages artifact
+        id: deployment
         uses: actions/deploy-pages@v4
 
   find_preview_prs:
+    name: Match published previews to open PRs
+    # Include reused previews so a later publish can backfill missing links.
     needs: [build, deploy]
     if: needs.build.outputs.previews != '' && needs.build.outputs.previews != '[]'
     permissions:
       pull-requests: read
     outputs:
-      matrix: ${{ steps.preview_comments.outputs.matrix }}
+      matrix: ${{ steps.match.outputs.matrix }}
     runs-on: ubuntu-latest
     steps:
-      - name: Find open PRs with published previews
-        id: preview_comments
+      - name: Build the comment matrix from all pages of open PRs
+        id: match
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEWS: ${{ needs.build.outputs.previews }}
@@ -101,15 +121,16 @@ jobs:
         run: |
           prs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100")
           matrix=$(jq -c --argjson previews "$PREVIEWS" --arg base "${PAGE_URL%/}/" '
-            ($previews | map({key: .[0], value: .[1]}) | from_entries) as $paths |
-            [.[][] | select(.head.repo.id == .base.repo.id) |
-              $paths[.head.ref] as $path | select($path != null) |
+            INDEX($previews[]; .[0]) as $by_branch |
+            [flatten(1)[] | select(.head.repo.id == .base.repo.id) |
+              $by_branch[.head.ref][1] as $path | select($path != null) |
               {pr: .number, url: ($base + $path)}]
           ' <<< "$prs")
           echo "Found $(jq length <<< "$matrix") open same-repository PR(s) with published previews."
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   comment:
+    name: "Link published preview on PR #${{ matrix.pr }}"
     needs: find_preview_prs
     if: needs.find_preview_prs.outputs.matrix != '' && needs.find_preview_prs.outputs.matrix != '[]'
     permissions:
