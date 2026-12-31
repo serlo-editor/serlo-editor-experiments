@@ -1,7 +1,6 @@
-import { expect, expectTypeOf, test } from "bun:test"
+import { expect, test } from "bun:test"
 
 import { Editor, EditorContext, EditorMode } from "@editor/editor"
-import { describeWithStores } from "@editor/test-utils"
 import { useTestDom } from "@editor/test-utils/dom"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
@@ -10,7 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { arrangementAnswers, arrangementFeedbacks } from "../blocks/arrangement/responses.ts"
 import { FreeText } from "../blocks/free-text/FreeText.tsx"
 import { SingleChoice } from "../blocks/single-choice/SingleChoice.tsx"
-import { BlockView, openRoot, type SnapshotOf, type StoredValueOf } from "./index.ts"
+import { BlockView, type SnapshotOf } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 const product = {
   ...SingleChoice.defaultValue(),
@@ -31,18 +31,9 @@ const teacherFeedback = {
   },
 } satisfies SnapshotOf<typeof arrangementFeedbacks>
 
+testSchemaInstance("exercise", SingleChoice, product)
+
 useTestDom()
-
-describeWithStores("stored exercise definitions", (getStore) => {
-  test("direct binding keeps the exercise definition", () => {
-    const value = openRoot(getStore(), SingleChoice, product)
-
-    expect(value.constructor).toBe(SingleChoice)
-    expectTypeOf<StoredValueOf<typeof SingleChoice>["constructor"]>().toEqualTypeOf<
-      typeof SingleChoice
-    >()
-  })
-})
 
 test.each([
   { mode: EditorMode.EditingContent, learnerChoice: false, editable: false, feedback: false },

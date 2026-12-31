@@ -3,6 +3,14 @@ import { describe, expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, object, openRoot, string } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
+
+testSchemaInstance(
+  "object",
+  object({ name: string() }),
+  { name: "Ada" },
+  object({ name: string() }),
+)
 
 describeWithStores("object schemas", (getStore) => {
   test("reads typed fields", () => {

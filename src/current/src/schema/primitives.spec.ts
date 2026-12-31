@@ -3,18 +3,15 @@ import { describe, expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { boolean, count, identifier, literal, openRoot, string } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
+
+testSchemaInstance("boolean", boolean(), false, boolean())
+testSchemaInstance("count", count(), 1, count())
 
 describe("string()", () => {
+  testSchemaInstance("string", string(), "Ada", string())
+
   describeWithStores("documents", (getStore) => {
-    test("binds a value to its schema class", () => {
-      const schema = string()
-      const value = openRoot(getStore(), schema, "Ada")
-
-      expect(value instanceof schema).toBe(true)
-      expect(value instanceof string()).toBe(false)
-      expect(value.constructor).toBe(schema)
-    })
-
     test("reads the initial value", () => {
       const root = openRoot(getStore(), string(), "Ada")
 

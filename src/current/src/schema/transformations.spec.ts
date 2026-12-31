@@ -6,6 +6,7 @@ import { array } from "./array.ts"
 import { object } from "./object.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 import { bindAsSnapshot, mapSnapshot } from "./transformations.ts"
 
 const namesSchema = mapSnapshot(array(string()), {
@@ -34,14 +35,9 @@ describe("mapSnapshot()", () => {
     expect(namesSchema.defaultValue()).toEqual({ names: [""] })
   })
 
+  testSchemaInstance("mapped schema", namesSchema, { names: ["Ada"] })
+
   describeWithStores("documents", (getStore) => {
-    test("binds a value to the mapped schema class", () => {
-      const root = openRoot(getStore(), namesSchema, { names: ["Ada"] })
-
-      expect(root instanceof namesSchema).toBe(true)
-      expect(root.constructor).toBe(namesSchema)
-    })
-
     test("round-trips an initial public snapshot", () => {
       const root = openRoot(getStore(), namesSchema, { names: ["Ada", "Grace"] })
 

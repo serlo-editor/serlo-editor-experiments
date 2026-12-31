@@ -3,21 +3,15 @@ import { expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { openRoot, record, string } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 test("record().defaultValue() returns no entries", () => {
   expect(record(string()).defaultValue()).toEqual({})
 })
 
+testSchemaInstance("record", record(string()), {}, record(string()))
+
 describeWithStores("record()", (getStore) => {
-  test("binds a value to its schema class", () => {
-    const schema = record(string())
-    const value = openRoot(getStore(), schema, {})
-
-    expect(value instanceof schema).toBe(true)
-    expect(value instanceof record(string())).toBe(false)
-    expect(value.constructor).toBe(schema)
-  })
-
   test("looking up a missing entry does not create one", () => {
     const answers = openRoot(getStore(), record(string()), { task: "Saved" })
 

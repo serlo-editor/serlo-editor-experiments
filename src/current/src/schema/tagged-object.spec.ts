@@ -5,9 +5,11 @@ import { describeWithStores } from "@editor/test-utils"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 import { taggedObject } from "./tagged-object.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 import type { StoredValueOf } from "./types.ts"
 
 const choice = taggedObject({ type: "choice", fields: { response: string() } })
+testSchemaInstance("tagged object", choice, { type: "choice", response: "First" })
 
 describeWithStores("tagged objects", (getStore) => {
   let value: StoredValueOf<typeof choice>

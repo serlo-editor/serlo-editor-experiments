@@ -9,46 +9,53 @@ export function literal<Value extends Primitive>(value: Value) {
     throw new TypeError("Expected a finite literal number.")
   }
 
-  return bindAsSnapshot(primitive("literal", (v): v is Value => v === value, value))
+  return bindAsSnapshot(
+    primitive({ name: "literal", isValue: (v): v is Value => v === value, defaultValue: value }),
+  )
 }
 
 export function identifier() {
   return bindAsSnapshot(
-    primitive(
-      "identifier",
-      isString,
-      () => crypto.randomUUID(),
-      (id) => id.length > 0,
-    ),
+    primitive({
+      name: "identifier",
+      isValue: isString,
+      defaultValue: () => crypto.randomUUID(),
+      validate: (id) => id.length > 0,
+    }),
   )
 }
 
 export function string(defaultValue: string | (() => string) = "") {
-  return primitive("string", isString, defaultValue)
+  return primitive({ name: "string", isValue: isString, defaultValue })
 }
 
 export function boolean() {
-  return primitive("boolean", isBoolean, false)
+  return primitive({ name: "boolean", isValue: isBoolean, defaultValue: false })
 }
 
 export function count() {
-  return primitive(
-    "count",
-    (value): value is number => typeof value === "number",
-    0,
-    (value) => Number.isSafeInteger(value) && value >= 0,
-  )
+  return primitive({
+    name: "count",
+    isValue: (value): value is number => typeof value === "number",
+    defaultValue: 0,
+    validate: (value) => Number.isSafeInteger(value) && value >= 0,
+  })
 }
 
-function primitive<Value extends Primitive>(
-  expected: string,
-  isValue: Guard<Value>,
-  defaultValue: Value | (() => Value),
-  validate?: (value: Value) => boolean,
-) {
+function primitive<Value extends Primitive>({
+  name,
+  isValue,
+  defaultValue,
+  validate,
+}: {
+  name: string
+  isValue: Guard<Value>
+  defaultValue: Value | (() => Value)
+  validate?: (value: Value) => boolean
+}) {
   const check = (value: unknown): Value => {
     if (!isValue(value) || (validate && !validate(value))) {
-      throw new TypeError(`Expected ${expected} cell.`)
+      throw new TypeError(`Expected ${name} cell.`)
     }
     return value
   }

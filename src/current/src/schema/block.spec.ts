@@ -3,12 +3,15 @@ import { describe, expect, test } from "bun:test"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array, block, openRoot, string, type SnapshotOf } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 const choice = block({
   type: "choice",
   fields: { question: string(), answers: array(string()) },
   render: ({ value }) => value.question.get(),
 })
+
+testSchemaInstance("block", choice, choice.defaultValue())
 
 describeWithStores("block schemas", (getStore) => {
   test(".snapshot() preserves a saved block snapshot", () => {

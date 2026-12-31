@@ -6,6 +6,9 @@ import { array } from "./array.ts"
 import { object } from "./object.ts"
 import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
+import { testSchemaInstance } from "./test-utils.ts"
+
+testSchemaInstance("array", array(string()), ["Ada"], array(string()))
 
 describeWithStores("array schemas", (getStore) => {
   test(".children() returns children in array order", () => {

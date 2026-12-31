@@ -40,12 +40,14 @@ export function mapSnapshot<
     static bind(store: DocumentStore, ref: Ref): Omit<Stored, "snapshot"> & StoredValue<Snapshot> {
       const handler = schema.bind(store, ref)
       const snapshot = handler.snapshot.bind(handler)
+      // Identify the bound handler as Mapped, including its constructor and instanceof checks.
       Object.setPrototypeOf(handler, Mapped.prototype)
       return Object.assign<Omit<Stored, "snapshot">, StoredValue<Snapshot>>(handler, {
         snapshot: () => mapping.fromStored(snapshot()),
       })
     }
   }
+  // Preserve the original handler methods and instanceof relationship after rebinding its prototype.
   Object.setPrototypeOf(Mapped.prototype, schema.prototype)
   return Mapped
 }

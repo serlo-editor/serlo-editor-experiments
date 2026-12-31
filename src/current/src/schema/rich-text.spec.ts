@@ -4,6 +4,7 @@ import { richTextDefinition, type RichTextJSON } from "@editor/rich-text"
 import { describeWithStores } from "@editor/test-utils"
 
 import { array, openRoot, richText } from "./index.ts"
+import { testSchemaInstance } from "./test-utils.ts"
 
 const inline = richText({ definition: richTextDefinition.inline() })
 
@@ -21,14 +22,9 @@ describe("richText().defaultValue()", () => {
   })
 })
 
+testSchemaInstance("rich text", inline, inline.defaultValue())
+
 describeWithStores("rich-text schemas", (getStore) => {
-  test("binds a value to its schema class", () => {
-    const value = openRoot(getStore(), inline, inline.defaultValue())
-
-    expect(value instanceof inline).toBe(true)
-    expect(value.constructor).toBe(inline)
-  })
-
   test("copying a snapshot preserves its content", () => {
     const content: RichTextJSON = {
       type: "doc",

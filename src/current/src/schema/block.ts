@@ -45,11 +45,7 @@ export function block<const Type extends string, Fields extends ObjectFields>({
     }
 
     static override bind(store: DocumentStore, ref: Ref): StoredBlock<Type, Fields> {
-      const value = super.bind(store, ref) as StoredBlock<Type, Fields>
-      // Validate identity on bind without forcing reads of the content fields.
-      void value.id
-      void value.type
-      return value
+      return super.bind(store, ref) as StoredBlock<Type, Fields>
     }
   }
 }
