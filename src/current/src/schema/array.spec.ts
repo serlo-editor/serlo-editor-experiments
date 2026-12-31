@@ -8,7 +8,7 @@ import { openRoot } from "./open-root.ts"
 import { string } from "./primitives.ts"
 import { testSchemaInstance } from "./test-utils.ts"
 
-testSchemaInstance("array", array(string()), ["Ada"], array(string()))
+testSchemaInstance({ name: "array", schema: array(string()), snapshot: ["Ada"] })
 
 describeWithStores("array schemas", (getStore) => {
   test(".children() returns children in array order", () => {

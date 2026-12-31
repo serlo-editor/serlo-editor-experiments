@@ -9,7 +9,7 @@ test("record().defaultValue() returns no entries", () => {
   expect(record(string()).defaultValue()).toEqual({})
 })
 
-testSchemaInstance("record", record(string()), {}, record(string()))
+testSchemaInstance({ name: "record", schema: record(string()), snapshot: {} })
 
 describeWithStores("record()", (getStore) => {
   test("looking up a missing entry does not create one", () => {

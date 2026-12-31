@@ -31,7 +31,7 @@ const teacherFeedback = {
   },
 } satisfies SnapshotOf<typeof arrangementFeedbacks>
 
-testSchemaInstance("exercise", SingleChoice, product)
+testSchemaInstance({ name: "exercise", schema: SingleChoice, snapshot: product })
 
 useTestDom()
 

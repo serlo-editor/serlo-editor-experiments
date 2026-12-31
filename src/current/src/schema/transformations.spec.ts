@@ -35,7 +35,7 @@ describe("mapSnapshot()", () => {
     expect(namesSchema.defaultValue()).toEqual({ names: [""] })
   })
 
-  testSchemaInstance("mapped schema", namesSchema, { names: ["Ada"] })
+  testSchemaInstance({ name: "mapped schema", schema: namesSchema, snapshot: { names: ["Ada"] } })
 
   describeWithStores("documents", (getStore) => {
     test("round-trips an initial public snapshot", () => {

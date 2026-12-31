@@ -11,7 +11,7 @@ const choice = block({
   render: ({ value }) => value.question.get(),
 })
 
-testSchemaInstance("block", choice, choice.defaultValue())
+testSchemaInstance({ name: "block", schema: choice, snapshot: choice.defaultValue() })
 
 describeWithStores("block schemas", (getStore) => {
   test(".snapshot() preserves a saved block snapshot", () => {
@@ -38,12 +38,6 @@ describeWithStores("block schemas", (getStore) => {
     expect(value.id).toBe("saved-id")
     expect(value.type).toBe("choice")
     expect(value.question.get()).toBe("Which answer?")
-  })
-
-  test("exposes the block definition", () => {
-    const value = openRoot(getStore(), choice, choice.defaultValue())
-
-    expect(value.constructor).toBe(choice)
   })
 })
 

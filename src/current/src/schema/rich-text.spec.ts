@@ -22,7 +22,7 @@ describe("richText().defaultValue()", () => {
   })
 })
 
-testSchemaInstance("rich text", inline, inline.defaultValue())
+testSchemaInstance({ name: "rich text", schema: inline, snapshot: inline.defaultValue() })
 
 describeWithStores("rich-text schemas", (getStore) => {
   test("copying a snapshot preserves its content", () => {
