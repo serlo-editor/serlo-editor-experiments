@@ -83,31 +83,43 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  comment:
+  find_preview_prs:
     needs: [build, deploy]
-    if: needs.build.outputs.new_previews != '[]'
+    if: needs.build.outputs.new_previews != '' && needs.build.outputs.new_previews != '[]'
     permissions:
-      pull-requests: write
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.preview_comments.outputs.matrix }}
     runs-on: ubuntu-latest
     steps:
-      - name: Link new previews in open pull requests
+      - name: Find open PRs with new previews
+        id: preview_comments
         env:
           GH_TOKEN: ${{ github.token }}
           NEW_PREVIEWS: ${{ needs.build.outputs.new_previews }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
-          set -o pipefail
-          jq -r '.[] | @tsv' <<< "$NEW_PREVIEWS" | while IFS=$'\t' read -r branch path; do
-            prs=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/pulls" \
-              -f state=open -f "head=$GITHUB_REPOSITORY_OWNER:$branch" --jq '.[].number')
-            body="Preview: ${PAGE_URL%/}/$path"
-            for pr in $prs; do
-              endpoint="repos/$GITHUB_REPOSITORY/issues/$pr/comments"
-              # A full rebuild or a missing artifact can mark an existing preview as new.
-              comments=$(gh api --paginate "$endpoint" \
-                --jq '.[] | select(.user.login == "github-actions[bot]") | .body')
-              if ! grep -Fxq -- "$body" <<< "$comments"; then
-                gh api "$endpoint" -f "body=$body" >/dev/null
-              fi
-            done
-          done
+          prs=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100")
+          matrix=$(jq -c --argjson previews "$NEW_PREVIEWS" --arg base "${PAGE_URL%/}/" '
+            ($previews | map({key: .[0], value: .[1]}) | from_entries) as $paths |
+            [.[][] | select(.head.repo.id == .base.repo.id) |
+              $paths[.head.ref] as $path | select($path != null) |
+              {pr: .number, url: ($base + $path)}]
+          ' <<< "$prs")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: find_preview_prs
+    if: needs.find_preview_prs.outputs.matrix != '' && needs.find_preview_prs.outputs.matrix != '[]'
+    permissions:
+      contents: read
+      pages: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.find_preview_prs.outputs.matrix) }}
+    uses: ./.github/workflows/comment-preview.yml
+    with:
+      pr: ${{ matrix.pr }}
+      preview_url: ${{ matrix.url }}
